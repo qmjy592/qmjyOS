@@ -19,7 +19,7 @@ Ring 3 基础特权级切换与系统调用返回链路已经在 QEMU 中实际�
 
 关键串口输出：
 
-\`\`\`text
+```text
 Physical page allocator self-test: PASS
 Paging manager self-test: PASS
 GDT and TSS initialized.
@@ -40,7 +40,7 @@ Starting cooperative Ring 0 scheduler.
 [task B] running
 [task A] running
 [task B] running
-\`\`\`
+```
 
 ## 已验证
 
@@ -93,5 +93,8 @@ Cooperative scheduler initialized (2 tasks).
 Starting cooperative Ring 0 scheduler.
 [task A] running
 [task B] running
-抢占式调度。
-注意：make test-paging 是主机端页表逻辑测试，不能单独作为真实 CPU 权限隔离的证明。
+```
+
+注意：本段为 2026-11-10 的历史验收记录。它证明当时记录的基础往返路径，不代表当前完整进程运行时、抢占式调度或安全边界全部通过。`make test-paging` 是主机端页表逻辑测试，不能单独作为真实 CPU 权限隔离的证明。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

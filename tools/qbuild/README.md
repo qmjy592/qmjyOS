@@ -93,3 +93,13 @@ QBuild 代码版本设为 1.0.0；正式对外发布仍须在目标 Termux 环�
 - AArch64: configuration rejection tests; no supported build/runtime target yet.
 
 CI must build host-test executables on the runner instead of executing checked-in host binaries. Test executables are generated under `build/tests/host/`; legacy root-level test binaries are cleaned by `clean-host-test-artifacts`.
+
+
+## Additional CI checks — 2026-12-04
+
+The QBuild default host suite now includes `test-scheduler-policy`, backed by `sched/policies/round_robin.c`, and `test-usercopy-source`, which validates the x86_64 fault-safe copy assembly/exception-resume source contract. The GitHub Actions source stage also runs `tools/ci/check_docs.py`; source syntax validation no longer requires a `.git` directory, so extracted source snapshots can be checked locally.
+
+
+The ASan/UBSan CI target also covers process-runtime, scheduler/address-space, scheduler-policy, usercopy fault-frame, syscall ABI and SMP primitive host tests. BIOS and UEFI runtime jobs continue to require actual QEMU/OVMF serial markers.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

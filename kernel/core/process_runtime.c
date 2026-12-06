@@ -25,6 +25,7 @@ struct runtime_record {
     qm_bool_t used;
     qm_bool_t address_space_valid;
     qm_process_handle_t id;
+    qm_process_handle_t parent_id;
     qm_elf64_image_t image;
     vm_address_space_t address_space;
     qm_u64_t stack_pointer;
@@ -34,7 +35,16 @@ struct runtime_record {
     qm_u32_t segment_count;
 };
 
+struct runtime_exit_event {
+    qm_bool_t used;
+    qm_bool_t completed;
+    qm_process_handle_t child_id;
+    qm_process_handle_t parent_id;
+    qm_s32_t exit_code;
+};
+
 static struct runtime_record g_runtime[QM_PROCESS_RUNTIME_MAX];
+static struct runtime_exit_event g_exit_events[QM_PROCESS_MAX];
 static qm_bool_t g_runtime_initialized;
 static int g_current_runtime = -1;
 
@@ -65,6 +75,39 @@ static struct runtime_record *find_runtime(qm_process_handle_t id)
             return &g_runtime[i];
     }
     return NULL;
+}
+
+static struct runtime_exit_event *find_exit_event(qm_process_handle_t child)
+{
+    qm_u32_t i;
+    for (i = 0; i < QM_PROCESS_MAX; ++i) {
+        if (g_exit_events[i].used && g_exit_events[i].child_id == child)
+            return &g_exit_events[i];
+    }
+    return NULL;
+}
+
+static struct runtime_exit_event *find_free_exit_event(void)
+{
+    qm_u32_t i;
+    for (i = 0; i < QM_PROCESS_MAX; ++i) {
+        if (!g_exit_events[i].used)
+            return &g_exit_events[i];
+    }
+    return NULL;
+}
+
+static void complete_exit_event(struct runtime_record *record,
+                                qm_s32_t exit_code)
+{
+    struct runtime_exit_event *event;
+    if (record == NULL || record->parent_id == 0)
+        return;
+    event = find_exit_event(record->id);
+    if (event == NULL)
+        return;
+    event->exit_code = exit_code;
+    event->completed = QM_TRUE;
 }
 
 static struct runtime_record *find_free_runtime(void)
@@ -431,6 +474,8 @@ qm_status_t qm_process_runtime_init(void)
         return QM_ERR_STATE;
     for (i = 0; i < QM_PROCESS_RUNTIME_MAX; ++i)
         zero_bytes(&g_runtime[i], sizeof(g_runtime[i]));
+    for (i = 0; i < QM_PROCESS_MAX; ++i)
+        zero_bytes(&g_exit_events[i], sizeof(g_exit_events[i]));
     g_current_runtime = -1;
     g_runtime_initialized = QM_TRUE;
     return QM_OK;
@@ -451,7 +496,7 @@ qm_status_t qm_process_runtime_load(const char *name,
     qm_status_t status;
 
     if (!g_runtime_initialized || name == NULL || elf_bytes == NULL ||
-        elf_size == 0 || out_id == NULL || g_current_runtime >= 0)
+        elf_size == 0 || out_id == NULL)
         return QM_ERR_INVALID;
     record = find_free_runtime();
     if (record == NULL)
@@ -546,6 +591,145 @@ qm_status_t qm_process_runtime_user_range_check(qm_process_handle_t id,
                                length, write_access);
 }
 
+qm_status_t qm_process_runtime_copy_from_user(void *kernel_destination,
+                                             qm_u64_t user_source,
+                                             qm_size_t length)
+{
+    struct runtime_record *record;
+
+    if (kernel_destination == NULL && length != 0)
+        return QM_ERR_INVALID;
+    if (g_current_runtime < 0 ||
+        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        return QM_ERR_STATE;
+
+    record = &g_runtime[g_current_runtime];
+    if (!record->used || !record->address_space_valid ||
+        vm_current_root_physical() != record->address_space.root_physical)
+        return QM_ERR_STATE;
+
+    return qm_copy_from_user(&record->address_space, kernel_destination,
+                             user_source, length);
+}
+
+qm_status_t qm_process_runtime_copy_to_user(qm_u64_t user_destination,
+                                           const void *kernel_source,
+                                           qm_size_t length)
+{
+    struct runtime_record *record;
+
+    if (kernel_source == NULL && length != 0)
+        return QM_ERR_INVALID;
+    if (g_current_runtime < 0 ||
+        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        return QM_ERR_STATE;
+
+    record = &g_runtime[g_current_runtime];
+    if (!record->used || !record->address_space_valid ||
+        vm_current_root_physical() != record->address_space.root_physical)
+        return QM_ERR_STATE;
+
+    return qm_copy_to_user(&record->address_space, user_destination,
+                           kernel_source, length);
+}
+
+qm_status_t qm_process_runtime_validate_user_context(qm_u64_t user_rip,
+                                                     qm_u64_t user_rsp,
+                                                     qm_u64_t user_rflags)
+{
+    struct runtime_record *record;
+    qm_u64_t physical = 0;
+    qm_u64_t flags = 0;
+    const qm_u64_t forbidden_rflags = (3ULL << 12) | (1ULL << 14) |
+                                      (1ULL << 17);
+
+    if (g_current_runtime < 0 ||
+        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        return QM_ERR_STATE;
+    if ((user_rflags & forbidden_rflags) != 0 ||
+        user_rsp <= VM_USER_MIN_VA || user_rsp > VM_USER_MAX_VA)
+        return QM_ERR_PERMISSION;
+
+    record = &g_runtime[g_current_runtime];
+    if (!record->used || !record->address_space_valid ||
+        vm_current_root_physical() != record->address_space.root_physical)
+        return QM_ERR_STATE;
+
+    if (vm_address_space_query_page(&record->address_space,
+                                    user_rip, &physical, &flags) != VM_OK ||
+        !(flags & VM_PRESENT) || !(flags & VM_USER) ||
+        (flags & VM_NO_EXECUTE) != 0)
+        return QM_ERR_PERMISSION;
+
+    return qm_user_range_check(&record->address_space, user_rsp - 1U, 1U, 1);
+}
+
+qm_status_t qm_process_runtime_set_parent(qm_process_handle_t child,
+                                          qm_process_handle_t parent)
+{
+    struct runtime_record *child_record = find_runtime(child);
+    struct runtime_record *parent_record = find_runtime(parent);
+    struct runtime_exit_event *event;
+    qm_process_info_t child_info;
+    qm_process_info_t parent_info;
+
+    if (!g_runtime_initialized || child == 0 || parent == 0 || child == parent)
+        return QM_ERR_INVALID;
+    if (child_record == NULL || parent_record == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (child_record->parent_id != 0 || find_exit_event(child) != NULL)
+        return QM_ERR_EXISTS;
+    if (qm_process_query(child, &child_info) != QM_OK ||
+        qm_process_query(parent, &parent_info) != QM_OK)
+        return QM_ERR_NOT_FOUND;
+    if (child_info.state != QM_PROCESS_READY ||
+        parent_info.state != QM_PROCESS_RUNNING)
+        return QM_ERR_STATE;
+    event = find_free_exit_event();
+    if (event == NULL)
+        return QM_ERR_NO_SPACE;
+
+    zero_bytes(event, sizeof(*event));
+    event->used = QM_TRUE;
+    event->child_id = child;
+    event->parent_id = parent;
+    child_record->parent_id = parent;
+    return QM_OK;
+}
+
+qm_status_t qm_process_runtime_cancel_child(qm_process_handle_t child)
+{
+    struct runtime_record *record = find_runtime(child);
+    struct runtime_exit_event *event = find_exit_event(child);
+    if (record == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (event != NULL && event->completed)
+        return QM_ERR_BUSY;
+    if (event != NULL)
+        zero_bytes(event, sizeof(*event));
+    record->parent_id = 0;
+    return QM_OK;
+}
+
+qm_status_t qm_process_runtime_wait(qm_process_handle_t parent,
+                                    qm_process_handle_t child,
+                                    qm_s32_t *out_exit_code)
+{
+    struct runtime_exit_event *event;
+    if (parent == 0 || child == 0 || parent == child || out_exit_code == NULL)
+        return QM_ERR_INVALID;
+    event = find_exit_event(child);
+    if (event == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (event->parent_id != parent)
+        return QM_ERR_PERMISSION;
+    if (!event->completed)
+        return QM_ERR_BUSY;
+    *out_exit_code = event->exit_code;
+    zero_bytes(event, sizeof(*event));
+    return QM_OK;
+}
+
 qm_status_t qm_process_runtime_activate(qm_process_handle_t id)
 {
     struct runtime_record *record = find_runtime(id);
@@ -565,6 +749,116 @@ qm_status_t qm_process_runtime_activate(qm_process_handle_t id)
     }
     g_current_runtime = (int)(record - g_runtime);
     return QM_OK;
+}
+
+qm_status_t qm_process_runtime_switch(qm_process_handle_t id)
+{
+    struct runtime_record *target = NULL;
+    struct runtime_record *previous = NULL;
+    qm_process_info_t target_info;
+    qm_status_t status;
+    int target_index = -1;
+
+    if (!g_runtime_initialized)
+        return QM_ERR_STATE;
+
+    if (g_current_runtime >= 0) {
+        if ((qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+            return QM_ERR_CORRUPT;
+        previous = &g_runtime[g_current_runtime];
+        if (!previous->used || !previous->address_space_valid ||
+            vm_current_root_physical() !=
+                previous->address_space.root_physical)
+            return QM_ERR_STATE;
+        if (id != 0 && previous->id == id)
+            return QM_OK;
+    }
+
+    if (id != 0) {
+        target = find_runtime(id);
+        if (target == NULL || !target->address_space_valid)
+            return QM_ERR_NOT_FOUND;
+        if (qm_process_query(id, &target_info) != QM_OK ||
+            target_info.state != QM_PROCESS_READY)
+            return QM_ERR_STATE;
+        target_index = (int)(target - g_runtime);
+        status = (qm_status_t)vm_address_space_activate(
+            &target->address_space);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+    } else {
+        status = (qm_status_t)vm_activate();
+        if (status != QM_OK)
+            return QM_ERR_IO;
+    }
+
+    if (previous != NULL) {
+        status = qm_process_mark_ready(previous->id);
+        if (status != QM_OK) {
+            (void)vm_address_space_activate(&previous->address_space);
+            return status;
+        }
+    }
+
+    if (target != NULL) {
+        status = qm_process_mark_running(target->id);
+        if (status != QM_OK) {
+            if (previous != NULL) {
+                (void)qm_process_mark_running(previous->id);
+                (void)vm_address_space_activate(&previous->address_space);
+                g_current_runtime = (int)(previous - g_runtime);
+            } else {
+                (void)vm_activate();
+                g_current_runtime = -1;
+            }
+            return status;
+        }
+        g_current_runtime = target_index;
+    } else {
+        g_current_runtime = -1;
+    }
+
+    return QM_OK;
+}
+
+
+qm_status_t qm_process_runtime_block_current(void)
+{
+    struct runtime_record *record;
+    qm_status_t status;
+
+    if (g_current_runtime < 0 ||
+        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        return QM_ERR_STATE;
+    record = &g_runtime[g_current_runtime];
+    if (!record->used || !record->address_space_valid ||
+        vm_current_root_physical() != record->address_space.root_physical)
+        return QM_ERR_STATE;
+
+    /* Never suspend a process while its private CR3 is the active root. */
+    if (vm_activate() != VM_OK)
+        return QM_ERR_IO;
+    status = qm_process_block(record->id);
+    if (status != QM_OK) {
+        (void)vm_address_space_activate(&record->address_space);
+        return status;
+    }
+    g_current_runtime = -1;
+    return QM_OK;
+}
+
+qm_status_t qm_process_runtime_wake(qm_process_handle_t id)
+{
+    struct runtime_record *record = find_runtime(id);
+    qm_process_info_t process_info;
+
+    if (record == NULL || !record->address_space_valid)
+        return QM_ERR_NOT_FOUND;
+    if (qm_process_query(id, &process_info) != QM_OK)
+        return QM_ERR_NOT_FOUND;
+    if (process_info.state != QM_PROCESS_BLOCKED)
+        return QM_ERR_STATE;
+    return qm_process_wake(id);
 }
 
 qm_status_t qm_process_runtime_exit_current(qm_s32_t exit_code)
@@ -588,8 +882,17 @@ qm_status_t qm_process_runtime_exit_current(qm_s32_t exit_code)
         (void)vm_address_space_activate(&record->address_space);
         return status;
     }
+    complete_exit_event(record, exit_code);
     g_current_runtime = -1;
     return QM_OK;
+}
+
+qm_status_t qm_process_runtime_fault_current(qm_u32_t exception_vector)
+{
+    if (exception_vector >= 32U)
+        return QM_ERR_INVALID;
+    return qm_process_runtime_exit_current(
+        (qm_s32_t)(-128 - (qm_s32_t)exception_vector));
 }
 
 qm_status_t qm_process_runtime_terminate(qm_process_handle_t id,
@@ -605,7 +908,8 @@ qm_status_t qm_process_runtime_terminate(qm_process_handle_t id,
     if (process_info.state == QM_PROCESS_EXITED)
         return QM_OK;
     if (process_info.state != QM_PROCESS_READY &&
-        process_info.state != QM_PROCESS_RUNNING)
+        process_info.state != QM_PROCESS_RUNNING &&
+        process_info.state != QM_PROCESS_BLOCKED)
         return QM_ERR_STATE;
 
     if (vm_current_root_physical() == record->address_space.root_physical) {
@@ -615,7 +919,12 @@ qm_status_t qm_process_runtime_terminate(qm_process_handle_t id,
     if (g_current_runtime >= 0 &&
         &g_runtime[g_current_runtime] == record)
         g_current_runtime = -1;
-    return qm_process_exit(id, exit_code);
+    {
+        qm_status_t status = qm_process_exit(id, exit_code);
+        if (status == QM_OK)
+            complete_exit_event(record, exit_code);
+        return status;
+    }
 }
 
 qm_status_t qm_process_runtime_reap(qm_process_handle_t id)

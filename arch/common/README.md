@@ -75,3 +75,5 @@ qm_arch_ops_t 是架构能力的统一注册接口。
 此文档描述目标边界，不代表两个架构均已完成。
 
 当前实际可构建目标以 QBuild 配置和模块状态清单为准。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

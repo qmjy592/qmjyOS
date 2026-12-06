@@ -14,13 +14,33 @@ for f in kernel.elf kernel64.elf kernel64.bin; do
     [ -s "$f" ] || fail "$f 不存在或为空"
 done
 
-command -v llvm-readelf >/dev/null || fail "缺少 llvm-readelf"
-command -v llvm-nm >/dev/null || fail "缺少 llvm-nm"
+READELF="${READELF:-}"
+NM="${NM:-}"
+
+if [ -z "$READELF" ]; then
+    if command -v llvm-readelf >/dev/null 2>&1; then
+        READELF="$(command -v llvm-readelf)"
+    elif command -v readelf >/dev/null 2>&1; then
+        READELF="$(command -v readelf)"
+    else
+        fail "缺少 llvm-readelf/readelf"
+    fi
+fi
+
+if [ -z "$NM" ]; then
+    if command -v llvm-nm >/dev/null 2>&1; then
+        NM="$(command -v llvm-nm)"
+    elif command -v nm >/dev/null 2>&1; then
+        NM="$(command -v nm)"
+    else
+        fail "缺少 llvm-nm/nm"
+    fi
+fi
 command -v python3 >/dev/null || fail "缺少 python3"
 
-llvm-readelf -h kernel.elf > ./.qmjyos-elf32.txt
-llvm-readelf -h kernel64.elf > ./.qmjyos-elf64.txt
-llvm-readelf -S kernel.elf > ./.qmjyos-sections.txt
+"$READELF" -h kernel.elf > ./.qmjyos-elf32.txt
+"$READELF" -h kernel64.elf > ./.qmjyos-elf64.txt
+"$READELF" -S kernel.elf > ./.qmjyos-sections.txt
 
 grep -Eqi 'Entry point address:.*0x10000c' \
     ./.qmjyos-elf32.txt ||
@@ -62,7 +82,7 @@ BIN_SIZE="$(wc -c < kernel64.bin | tr -d ' ')"
 [ "$BIN_SIZE" -gt 0 ] || fail "64 位内核映像为空"
 [ "$BIN_SIZE" -lt 1048576 ] || fail "64 位内核映像异常过大"
 
-llvm-nm -n kernel64.elf > ./.qmjyos-symbols.txt
+"$NM" -n kernel64.elf > ./.qmjyos-symbols.txt
 
 get_symbol() {
     awk -v name="$1" '$3 == name {print $1; exit}' \

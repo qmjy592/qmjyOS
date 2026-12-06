@@ -85,3 +85,5 @@ Current implementation maturity and verification evidence must follow
 The process-runtime milestone now includes ELF-to-runtime integration, a private page-table root, USER/RW/NX stack validation, CR3 activation, CPL3 entry, test syscall echo/exit, and process page reclamation. Host regression tests cover process runtime, scheduler address-space switching, and syscall frame mapping. The latest QEMU BIOS run was user-reported as passing; its raw serial log is not in the review snapshot.
 
 These changes do not establish a production process model, concurrent user processes, preemption, fault-safe user-copy, complete user exception recovery, or a security audit.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

@@ -11,13 +11,17 @@
 #include "qmjy/x86_64_trap.h"
 #include "qmjy/syscall_x86_64.h"
 #include "qmjy/process_runtime.h"
+#include "qmjy/user_access.h"
+#include "qmjy/smp.h"
 #include "../../fs/core/fs_init.h"
 #include "../../fs/qfs/qfs.h"
 #include "../../fs/partition/mbr.h"
 #include "../../drivers/block/ide_pio.h"
+#include "../../drivers/storage/pci_ide.h"
 #include <stdint.h>
 
 extern void gdt_load_and_reload_cs(const void *gdtr);
+static void serial_put_hex32(uint32_t value);
 
 // 分配 16KB 内核栈，用于 Ring 3 中断时切换回来
 uint8_t kernel_stack[16384] __attribute__((aligned(16)));
@@ -37,6 +41,15 @@ struct tss_entry {
 } __attribute__((packed));
 
 struct tss_entry tss;
+
+/* Updated by the scheduler before switching to a task. */
+void qm_x86_64_tss_set_rsp0(uint64_t rsp0)
+{
+    if (rsp0 == 0 || (rsp0 & 0xFULL) != 0)
+        return;
+
+    tss.rsp0 = rsp0;
+}
 
 // GDT 表 (7个条目)
 // 0: null
@@ -166,6 +179,11 @@ struct ring3_elf64_program_header {
 static uint8_t g_ring3_elf_file[RING3_ELF_CAPACITY]
     __attribute__((aligned(16)));
 
+#define RING3_USER_PROCESS_COUNT 2U
+static qm_process_handle_t g_ring3_process_ids[RING3_USER_PROCESS_COUNT];
+static qm_process_runtime_info_t
+    g_ring3_process_info[RING3_USER_PROCESS_COUNT];
+
 static size_t ring3_build_elf_image(void)
 {
     struct ring3_elf64_header *header =
@@ -223,6 +241,8 @@ static size_t ring3_build_elf_image(void)
 static qm_syscall_result_t syscall_test_exit(
     const qm_syscall_context_t *context)
 {
+    serial_puts("[Ring 3 DEBUG] Exit handler entered.\n");
+
     if (context == NULL || context->number != QM_SYSCALL_TEST_EXIT)
         return QM_ERR_INVALID;
     if (qm_process_runtime_exit_current((qm_s32_t)context->arguments[0]) != QM_OK)
@@ -239,6 +259,189 @@ static qm_syscall_result_t syscall_test_echo(
     return (qm_syscall_result_t)context->arguments[0];
 }
 
+/* First pointer-taking syscall: bounded stdout/stderr write via safe copy. */
+static qm_syscall_result_t syscall_write(
+    const qm_syscall_context_t *context)
+{
+    char buffer[QM_SYSCALL_WRITE_MAX];
+    qm_u64_t fd;
+    qm_u64_t user_buffer;
+    qm_u64_t length;
+    qm_status_t status;
+    qm_u64_t i;
+
+    if (context == NULL || context->number != QM_SYSCALL_WRITE)
+        return QM_ERR_INVALID;
+
+    fd = context->arguments[0];
+    user_buffer = context->arguments[1];
+    length = context->arguments[2];
+
+    if (fd != 1U && fd != 2U)
+        return QM_ERR_NOT_SUPPORTED;
+    if (length > QM_SYSCALL_WRITE_MAX)
+        return QM_ERR_RANGE;
+    if (length == 0)
+        return 0;
+
+    status = qm_process_runtime_copy_from_user(
+        buffer, user_buffer, (size_t)length);
+    if (status != QM_OK)
+        return status;
+
+    for (i = 0; i < length; ++i)
+        serial_putc(buffer[i]);
+    return (qm_syscall_result_t)length;
+}
+
+
+static qm_syscall_result_t syscall_getpid(
+    const qm_syscall_context_t *context)
+{
+    uint64_t process_id;
+    if (context == NULL || context->number != QM_SYSCALL_GETPID)
+        return QM_ERR_INVALID;
+    process_id = task_current_process_id();
+    return process_id != 0 ? (qm_syscall_result_t)process_id :
+                            (qm_syscall_result_t)QM_ERR_PERMISSION;
+}
+
+static qm_syscall_result_t syscall_yield(
+    const qm_syscall_context_t *context)
+{
+    if (context == NULL || context->number != QM_SYSCALL_YIELD)
+        return QM_ERR_INVALID;
+    if (task_current_process_id() == 0)
+        return QM_ERR_PERMISSION;
+    task_yield();
+    return 0;
+}
+
+static qm_syscall_result_t syscall_sleep(
+    const qm_syscall_context_t *context)
+{
+    uint64_t ticks;
+    if (context == NULL || context->number != QM_SYSCALL_SLEEP)
+        return QM_ERR_INVALID;
+    if (task_current_process_id() == 0)
+        return QM_ERR_PERMISSION;
+    ticks = context->arguments[0];
+    if (ticks > QM_SYSCALL_SLEEP_MAX_TICKS)
+        return QM_ERR_RANGE;
+    return task_sleep_current(ticks) == 0 ? 0 : QM_ERR_STATE;
+}
+
+static qm_syscall_result_t syscall_spawn(
+    const qm_syscall_context_t *context)
+{
+    char process_name[QM_SYSCALL_PROCESS_NAME_MAX];
+    void *elf_copy;
+    qm_process_handle_t process_id = 0;
+    uint64_t name_address;
+    uint64_t elf_address;
+    uint64_t elf_size;
+    uint32_t task_id;
+    qm_status_t status;
+    size_t i;
+
+    if (context == NULL || context->number != QM_SYSCALL_SPAWN)
+        return QM_ERR_INVALID;
+    if (task_current_process_id() == 0)
+        return QM_ERR_PERMISSION;
+
+    name_address = context->arguments[0];
+    elf_address = context->arguments[1];
+    elf_size = context->arguments[2];
+    if (name_address == 0 || elf_address == 0 ||
+        elf_size < 64U || elf_size > QM_SYSCALL_SPAWN_MAX_ELF_SIZE)
+        return QM_ERR_RANGE;
+
+    for (i = 0; i < sizeof(process_name); ++i) {
+        status = qm_process_runtime_copy_from_user(
+            &process_name[i], name_address + i, 1U);
+        if (status != QM_OK)
+            return status;
+        if (process_name[i] == '\0')
+            break;
+        if ((unsigned char)process_name[i] < 0x21U ||
+            (unsigned char)process_name[i] > 0x7EU)
+            return QM_ERR_INVALID;
+    }
+    if (i == 0 || i == sizeof(process_name))
+        return QM_ERR_RANGE;
+
+    elf_copy = kmalloc((size_t)elf_size);
+    if (elf_copy == NULL)
+        return QM_ERR_NO_MEMORY;
+    status = qm_process_runtime_copy_from_user(
+        elf_copy, elf_address, (size_t)elf_size);
+    if (status != QM_OK) {
+        (void)kfree(elf_copy);
+        return status;
+    }
+
+    status = qm_process_runtime_load(process_name, elf_copy,
+                                     (size_t)elf_size, &process_id);
+    (void)kfree(elf_copy);
+    if (status != QM_OK)
+        return status;
+
+    status = qm_process_runtime_set_parent(process_id,
+                                           task_current_process_id());
+    if (status != QM_OK) {
+        if (qm_process_runtime_terminate(process_id, -1) == QM_OK)
+            (void)qm_process_runtime_reap(process_id);
+        return status;
+    }
+
+    if (task_spawn_user_process(process_id, &task_id) != 0) {
+        (void)qm_process_runtime_cancel_child(process_id);
+        if (qm_process_runtime_terminate(process_id, -1) == QM_OK)
+            (void)qm_process_runtime_reap(process_id);
+        return QM_ERR_NO_SPACE;
+    }
+    return (qm_syscall_result_t)process_id;
+}
+
+static qm_syscall_result_t syscall_wait(
+    const qm_syscall_context_t *context)
+{
+    uint64_t parent_id;
+    uint64_t child_id;
+    uint64_t user_exit_code;
+    uint32_t tick;
+    qm_s32_t exit_code = 0;
+    qm_status_t status;
+
+    if (context == NULL || context->number != QM_SYSCALL_WAIT)
+        return QM_ERR_INVALID;
+    parent_id = task_current_process_id();
+    child_id = context->arguments[0];
+    user_exit_code = context->arguments[1];
+    if (parent_id == 0 || child_id == 0 || parent_id == child_id)
+        return QM_ERR_PERMISSION;
+
+    for (tick = 0; tick <= QM_SYSCALL_WAIT_MAX_TICKS; ++tick) {
+        status = qm_process_runtime_wait(parent_id, child_id, &exit_code);
+        if (status == QM_OK) {
+            if (user_exit_code != 0) {
+                status = qm_process_runtime_copy_to_user(
+                    user_exit_code, &exit_code, sizeof(exit_code));
+                if (status != QM_OK)
+                    return status;
+            }
+            return (qm_syscall_result_t)child_id;
+        }
+        if (status != QM_ERR_BUSY)
+            return (qm_syscall_result_t)status;
+        if (tick == QM_SYSCALL_WAIT_MAX_TICKS)
+            return QM_ERR_TIMEOUT;
+        if (task_sleep_current(1U) != 0)
+            return QM_ERR_STATE;
+    }
+    return QM_ERR_TIMEOUT;
+}
+
 qm_u64_t ring3_syscall_handler(qm_x86_64_trap_frame_t *frame)
 {
     qm_syscall_context_t context = {0};
@@ -248,8 +451,31 @@ qm_u64_t ring3_syscall_handler(qm_x86_64_trap_frame_t *frame)
     if (qm_syscall_context_from_x86_64_frame(frame, &context) != QM_OK)
         return (qm_u64_t)QM_ERR_PERMISSION;
 
+    if (qm_process_runtime_validate_user_context(
+            context.user_instruction_pointer, context.user_stack_pointer,
+            context.flags) != QM_OK) {
+        serial_puts("[Ring 3] Invalid syscall return context rejected.\n");
+        return (qm_u64_t)QM_ERR_PERMISSION;
+    }
+
+    if (context.number == QM_SYSCALL_TEST_EXIT)
+        serial_puts("[Ring 3 DEBUG] Exit syscall dispatched.\n");
+
     active_root = vm_current_root_physical();
+    if (context.number == QM_SYSCALL_YIELD ||
+        context.number == QM_SYSCALL_SLEEP ||
+        context.number == QM_SYSCALL_TEST_EXIT) {
+        serial_puts("[Ring 3 DEBUG] syscall number=");
+        serial_put_hex32((uint32_t)context.number);
+        serial_puts("\n");
+    }
     result = qm_syscall_dispatch(&context);
+    if (context.number == QM_SYSCALL_YIELD ||
+        context.number == QM_SYSCALL_SLEEP) {
+        serial_puts("[Ring 3 DEBUG] syscall returned=");
+        serial_put_hex32((uint32_t)result);
+        serial_puts("\n");
+    }
     if (active_root != vm_root_physical() &&
         vm_current_root_physical() == vm_root_physical())
         return QM_X86_64_TRAP_EXIT_TO_KERNEL;
@@ -258,17 +484,18 @@ qm_u64_t ring3_syscall_handler(qm_x86_64_trap_frame_t *frame)
     return (qm_u64_t)result;
 }
 
-static int ring3_prepare_and_run(void)
+static int ring3_prepare_processes(void)
 {
-    qm_process_handle_t process_id = 0;
-    qm_process_runtime_info_t runtime_info;
+    static const char *const process_names[RING3_USER_PROCESS_COUNT] = {
+        "ring3-worker-a", "ring3-worker-b"
+    };
     uint64_t physical = 0;
     uint64_t flags = 0;
     size_t elf_size;
-    int result = -1;
-    int process_loaded = 0;
+    unsigned int i;
+    unsigned int loaded = 0;
 
-    serial_puts("\n[Ring 3] Preparing ELF-backed isolated process.\n");
+    serial_puts("\n[Ring 3] Preparing independent ELF processes for scheduler.\n");
     if (!vm_nx_enabled()) {
         serial_puts("[Ring 3] ERROR: CPU NX support or EFER.NXE unavailable.\n");
         return -1;
@@ -277,83 +504,94 @@ static int ring3_prepare_and_run(void)
         serial_puts("[Ring 3] ERROR: kernel page-table initialization failed.\n");
         return -1;
     }
+    if (vm_activate() != VM_OK) {
+        serial_puts("[Ring 3] ERROR: kernel page-table activation failed.\n");
+        return -1;
+    }
     if (qm_process_runtime_init() != QM_OK) {
         serial_puts("[Ring 3] ERROR: process runtime initialization failed.\n");
         return -1;
     }
+
+    /* Exercise both supervisor copy-fault recovery directions before user tasks start. */
+    {
+        qm_status_t usercopy_status = qm_usercopy_fault_self_test();
+        if (usercopy_status != QM_OK) {
+            serial_puts("[Usercopy] Recoverable supervisor page-fault copy fixup: FAIL status=");
+            serial_put_hex32((uint32_t)usercopy_status);
+            serial_puts("\n");
+            return -1;
+        }
+    }
+    serial_puts("[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.\n");
 
     elf_size = ring3_build_elf_image();
     if (elf_size == 0) {
         serial_puts("[Ring 3] ERROR: ELF smoke image construction failed.\n");
         return -1;
     }
-    if (qm_process_runtime_load("ring3-elf-smoke", g_ring3_elf_file,
-                                elf_size, &process_id) != QM_OK) {
-        serial_puts("[Ring 3] ERROR: ELF-to-process load failed.\n");
-        return -1;
-    }
-    process_loaded = 1;
 
-    if (qm_process_runtime_query(process_id, &runtime_info) != QM_OK ||
-        runtime_info.entry != RING3_CODE_VA ||
-        runtime_info.owned_page_count != 2U ||
-        runtime_info.user_stack_pointer == 0) {
-        serial_puts("[Ring 3] ERROR: process runtime metadata invalid.\n");
-        goto cleanup;
+    for (i = 0; i < RING3_USER_PROCESS_COUNT; ++i) {
+        qm_process_runtime_info_t *info = &g_ring3_process_info[i];
+        if (qm_process_runtime_load(process_names[i], g_ring3_elf_file,
+                                    elf_size, &g_ring3_process_ids[i]) != QM_OK) {
+            serial_puts("[Ring 3] ERROR: ELF-to-process load failed.\n");
+            goto cleanup;
+        }
+        ++loaded;
+
+        if (qm_process_runtime_query(g_ring3_process_ids[i], info) != QM_OK ||
+            info->entry != RING3_CODE_VA || info->owned_page_count != 2U ||
+            info->user_stack_pointer == 0 || info->root_physical == 0) {
+            serial_puts("[Ring 3] ERROR: process runtime metadata invalid.\n");
+            goto cleanup;
+        }
+        if (qm_process_runtime_query_page(g_ring3_process_ids[i],
+                                          RING3_CODE_VA,
+                                          &physical, &flags) != QM_OK ||
+            !(flags & VM_USER) || (flags & VM_WRITE) ||
+            (flags & VM_NO_EXECUTE)) {
+            serial_puts("[Ring 3] ERROR: ELF text mapping is not USER/RX.\n");
+            goto cleanup;
+        }
+        if (qm_process_runtime_query_page(g_ring3_process_ids[i],
+                info->user_stack_pointer & ~(VM_PAGE_SIZE - 1U),
+                &physical, &flags) != QM_OK ||
+            !(flags & VM_USER) || !(flags & VM_WRITE) ||
+            !(flags & VM_NO_EXECUTE)) {
+            serial_puts("[Ring 3] ERROR: process stack mapping is not USER/RW/NX.\n");
+            goto cleanup;
+        }
+        if (qm_process_runtime_query_page(g_ring3_process_ids[i],
+                                          0x00200000ULL,
+                                          &physical, &flags) != QM_OK ||
+            (flags & VM_USER)) {
+            serial_puts("[Ring 3] ERROR: shared kernel mapping is user-accessible.\n");
+            goto cleanup;
+        }
     }
-    if (qm_process_runtime_query_page(process_id, RING3_CODE_VA,
-                                      &physical, &flags) != QM_OK ||
-        !(flags & VM_USER) || (flags & VM_WRITE) ||
-        (flags & VM_NO_EXECUTE)) {
-        serial_puts("[Ring 3] ERROR: ELF text mapping is not USER/RX.\n");
-        goto cleanup;
-    }
-    if (qm_process_runtime_query_page(process_id,
-            runtime_info.user_stack_pointer & ~(VM_PAGE_SIZE - 1U),
-            &physical, &flags) != QM_OK ||
-        !(flags & VM_USER) || !(flags & VM_WRITE) ||
-        !(flags & VM_NO_EXECUTE)) {
-        serial_puts("[Ring 3] ERROR: process stack mapping is not USER/RW/NX.\n");
-        goto cleanup;
-    }
-    if (qm_process_runtime_query_page(process_id, 0x00200000ULL,
-                                      &physical, &flags) != QM_OK ||
-        (flags & VM_USER)) {
-        serial_puts("[Ring 3] ERROR: shared kernel mapping is user-accessible.\n");
+
+    if (g_ring3_process_info[0].root_physical ==
+        g_ring3_process_info[1].root_physical) {
+        serial_puts("[Ring 3] ERROR: user processes share a page-table root.\n");
         goto cleanup;
     }
 
-    serial_puts("[Ring 3] ELF loader committed private RX segment.\n");
-    serial_puts("[Ring 3] Private PML4 and USER/RW/NX stack: ready.\n");
-    serial_puts("[Ring 3] Kernel identity mapping remains supervisor-only.\n");
-
-    if (qm_process_runtime_activate(process_id) != QM_OK) {
-        serial_puts("[Ring 3] ERROR: private CR3 activation failed.\n");
-        goto cleanup;
-    }
-    serial_puts("[Ring 3] Private CR3 activated. Entering CPL3.\n");
-    ring3_enter(runtime_info.user_stack_pointer, runtime_info.entry);
-
-    if (vm_current_root_physical() != vm_root_physical()) {
-        serial_puts("[Ring 3] ERROR: returned without restoring kernel CR3.\n");
-        goto cleanup;
-    }
-    if (qm_process_runtime_reap(process_id) != QM_OK) {
-        serial_puts("[Ring 3] ERROR: exited process resource reclamation failed.\n");
-        return -1;
-    }
-    process_loaded = 0;
-    serial_puts("[Ring 3] ELF process exit and page reclamation: PASS.\n");
-    result = 0;
-    return result;
+    serial_puts("[Ring 3] ELF loader committed private RX segments.\n");
+    serial_puts("[Ring 3] Private PML4 and USER/RW/NX stacks: ready.\n");
+    serial_puts("[Ring 3] Kernel identity mappings remain supervisor-only.\n");
+    serial_puts("[Ring 3] Two independent process address spaces prepared.\n");
+    return 0;
 
 cleanup:
-    if (process_loaded) {
-        if (qm_process_runtime_terminate(process_id, -1) != QM_OK ||
-            qm_process_runtime_reap(process_id) != QM_OK)
+    while (loaded != 0) {
+        --loaded;
+        if (qm_process_runtime_terminate(g_ring3_process_ids[loaded], -1) != QM_OK ||
+            qm_process_runtime_reap(g_ring3_process_ids[loaded]) != QM_OK)
             serial_puts("[Ring 3] WARNING: failed process cleanup; resources retained.\n");
+        g_ring3_process_ids[loaded] = 0;
     }
-    return result;
+    return -1;
 }
 
 static void serial_put_hex32(uint32_t value) {
@@ -441,9 +679,22 @@ static void storage_init(void)
     qm_u32_t partition_count = 0;
     qm_u32_t i;
     int result;
+    uint32_t pci_device_count = 0U;
+    uint32_t legacy_ide_count = 0U;
 
-    serial_puts("\n[Storage] Initializing IDE block devices.\n");
+    serial_puts("\n[Storage] Enumerating PCI devices and binding IDE backend.\n");
+    result = qm_pci_ide_discover(&pci_device_count, &legacy_ide_count);
+    if (result == QM_OK) {
+        serial_puts("[PCI] Devices enumerated: ");
+        serial_put_hex32(pci_device_count);
+        serial_puts("; legacy IDE controllers bound: ");
+        serial_put_hex32(legacy_ide_count);
+        serial_puts("\n");
+    } else {
+        serial_puts("[PCI] Hardware enumeration unavailable; attempting legacy IDE fallback.\n");
+    }
 
+    serial_puts("[Storage] Initializing IDE block devices.\n");
     result = qm_ide_pio_init();
 
     if (result != 0) {
@@ -516,6 +767,13 @@ static qm_status_t kernel_init_early(void)
 static qm_status_t kernel_init_arch(void)
 {
     init_gdt_and_tss();
+    qm_smp_cpu_local_reset();
+    if (qm_smp_cpu_local_register(0U, qm_smp_apic_id_current(), 1,
+                                  kernel_stack_top, kernel_stack_top) != QM_OK) {
+        serial_puts("[SMP] BSP per-CPU record initialization failed.\n");
+        return QM_ERR_STATE;
+    }
+    serial_puts("[SMP] BSP per-CPU record initialized; AP startup remains gated.\n");
     pic_remap();
     idt_init();
     timer_init(100);
@@ -585,7 +843,27 @@ static qm_status_t kernel_init_core(void)
         serial_puts("[SYSCALL] ERROR: test-echo registration failed.\n");
         return status;
     }
-    serial_puts("[SYSCALL] Generic dispatcher initialized; Ring 3 ABI probes registered.\n");
+    status = qm_syscall_register(QM_SYSCALL_WRITE, syscall_write);
+    if (status != QM_OK) {
+        serial_puts("[SYSCALL] ERROR: bounded write registration failed.\n");
+        return status;
+    }
+    status = qm_syscall_register(QM_SYSCALL_GETPID, syscall_getpid);
+    if (status != QM_OK)
+        return status;
+    status = qm_syscall_register(QM_SYSCALL_YIELD, syscall_yield);
+    if (status != QM_OK)
+        return status;
+    status = qm_syscall_register(QM_SYSCALL_SLEEP, syscall_sleep);
+    if (status != QM_OK)
+        return status;
+    status = qm_syscall_register(QM_SYSCALL_SPAWN, syscall_spawn);
+    if (status != QM_OK)
+        return status;
+    status = qm_syscall_register(QM_SYSCALL_WAIT, syscall_wait);
+    if (status != QM_OK)
+        return status;
+    serial_puts("[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.\n");
     return QM_OK;
 }
 
@@ -627,14 +905,30 @@ static void kernel_run_after_boot_info(void)
     }
     serial_puts("[KERNEL] Ordered initialization registry: PASS.\n");
 
-    if (ring3_prepare_and_run() == 0)
-        serial_puts("[Ring 3] Basic privilege transition: PASS.\n");
-    else
-        serial_puts("[Ring 3] Test did not complete successfully.\n");
+    if (ring3_prepare_processes() != 0)
+        serial_puts("[Ring 3] User-process preparation failed; continuing with kernel tasks only.\n");
 
     task_init();
-    serial_puts("Starting cooperative Ring 0 scheduler.\n");
-    __asm__ volatile("sti" ::: "memory");
+    if (g_ring3_process_ids[0] != 0 &&
+        task_configure_user_process(TASK_USER_FIRST_ID,
+            g_ring3_process_ids[0],
+            g_ring3_process_info[0].user_stack_pointer,
+            g_ring3_process_info[0].entry) != 0) {
+        serial_puts("[Ring 3] ERROR: first user process task configuration failed.\n");
+        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+    }
+    if (g_ring3_process_ids[1] != 0 &&
+        task_configure_user_process(TASK_USER_FIRST_ID + 1U,
+            g_ring3_process_ids[1],
+            g_ring3_process_info[1].user_stack_pointer,
+            g_ring3_process_info[1].entry) != 0) {
+        serial_puts("[Ring 3] ERROR: second user process task configuration failed.\n");
+        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+    }
+    if (g_ring3_process_ids[0] != 0 && g_ring3_process_ids[1] != 0)
+        serial_puts("[Ring 3] User process tasks configured: PASS.\n");
+    serial_puts("Starting unified preemptive task scheduler.\n");
+    /* New task trampolines enable interrupts only after their context is active. */
     task_start();
 }
 

@@ -1,6 +1,7 @@
 #include "serial.h"
 #include "qmjy/process_runtime.h"
 #include "qmjy/x86_64_trap.h"
+#include "qmjy/user_access.h"
 #include <stdint.h>
 
 static const char *exception_messages[] = {
@@ -40,16 +41,21 @@ static void panic_hex(uint64_t value)
         panic_putc(digits[(value >> (60U - i * 4U)) & 0x0FU]);
 }
 
-qm_u64_t exception_handler(const qm_x86_64_trap_frame_t *frame)
+qm_u64_t exception_handler(qm_x86_64_trap_frame_t *frame)
 {
     uint64_t cr2 = 0;
     if (frame == NULL)
         goto kernel_panic;
 
+    /* QM_USERCOPY_R1_20261121: recover only registered kernel copy spans. */
+    if (frame->vector == 14U && (frame->cs & 3U) == 0U &&
+        qm_usercopy_handle_page_fault(frame))
+        return QM_X86_64_TRAP_RESUME;
+
     /* A CPL3 exception belongs to the current user process, not the kernel. */
     if ((frame->cs & 3U) == 3U) {
-        qm_s32_t exit_code = (qm_s32_t)(-128 - (qm_s32_t)frame->vector);
-        if (qm_process_runtime_exit_current(exit_code) == QM_OK) {
+        if (qm_process_runtime_fault_current((qm_u32_t)frame->vector) ==
+            QM_OK) {
             panic_puts("\n[Ring 3] User process faulted; isolated process terminated.\n");
             return QM_X86_64_TRAP_EXIT_TO_KERNEL;
         }

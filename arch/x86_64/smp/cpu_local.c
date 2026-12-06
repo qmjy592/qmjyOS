@@ -1,0 +1,165 @@
+#include "qmjy/smp.h"
+#include "qmjy/spinlock.h"
+
+#include <stddef.h>
+
+static qm_smp_cpu_local_t g_cpu_local[QM_SMP_MAX_CPUS];
+static qm_spinlock_t g_cpu_local_lock = QM_SPINLOCK_INITIALIZER;
+static volatile uint32_t g_online_count;
+
+void qm_smp_cpu_local_reset(void)
+{
+    uintptr_t flags = qm_spin_lock_irqsave(&g_cpu_local_lock);
+    uint32_t i;
+
+    for (i = 0; i < QM_SMP_MAX_CPUS; ++i) {
+        g_cpu_local[i].logical_id = i;
+        g_cpu_local[i].apic_id = 0;
+        g_cpu_local[i].boot_stack_top = 0;
+        g_cpu_local[i].interrupt_stack_top = 0;
+        g_cpu_local[i].current_task = NULL;
+        g_cpu_local[i].timer_ticks = 0;
+        __atomic_store_n(&g_cpu_local[i].online, 0U, __ATOMIC_RELEASE);
+        __atomic_store_n(&g_cpu_local[i].registered, 0U, __ATOMIC_RELEASE);
+    }
+    __atomic_store_n(&g_online_count, 0U, __ATOMIC_RELEASE);
+    qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+}
+
+qm_status_t qm_smp_cpu_local_register(uint32_t logical_id,
+                                      uint32_t apic_id,
+                                      int online,
+                                      uint64_t boot_stack_top,
+                                      uint64_t interrupt_stack_top)
+{
+    qm_smp_cpu_local_t *slot;
+    uintptr_t flags;
+    uint32_t i;
+    uint32_t was_online;
+
+    if (logical_id >= QM_SMP_MAX_CPUS || (online != 0 && online != 1))
+        return QM_ERR_RANGE;
+    if (online && (boot_stack_top == 0 || interrupt_stack_top == 0 ||
+                   (boot_stack_top & 0xFULL) != 0 ||
+                   (interrupt_stack_top & 0xFULL) != 0))
+        return QM_ERR_INVALID;
+
+    flags = qm_spin_lock_irqsave(&g_cpu_local_lock);
+    slot = &g_cpu_local[logical_id];
+    for (i = 0; i < QM_SMP_MAX_CPUS; ++i) {
+        if (i != logical_id && g_cpu_local[i].registered &&
+            g_cpu_local[i].apic_id == apic_id) {
+            qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+            return QM_ERR_EXISTS;
+        }
+    }
+
+    was_online = __atomic_load_n(&slot->online, __ATOMIC_RELAXED);
+    if (slot->registered && slot->apic_id != apic_id) {
+        qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+        return QM_ERR_BUSY;
+    }
+
+    slot->logical_id = logical_id;
+    slot->apic_id = apic_id;
+    slot->boot_stack_top = boot_stack_top;
+    slot->interrupt_stack_top = interrupt_stack_top;
+    __atomic_store_n(&slot->registered, 1U, __ATOMIC_RELEASE);
+    __atomic_store_n(&slot->online, (uint32_t)online, __ATOMIC_RELEASE);
+    if (was_online == 0U && online != 0)
+        __atomic_add_fetch(&g_online_count, 1U, __ATOMIC_RELEASE);
+    else if (was_online != 0U && online == 0)
+        __atomic_sub_fetch(&g_online_count, 1U, __ATOMIC_RELEASE);
+
+    qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+    return QM_OK;
+}
+
+qm_smp_cpu_local_t *qm_smp_cpu_local_by_index(uint32_t logical_id)
+{
+    if (logical_id >= QM_SMP_MAX_CPUS ||
+        !__atomic_load_n(&g_cpu_local[logical_id].registered,
+                         __ATOMIC_ACQUIRE))
+        return NULL;
+    return &g_cpu_local[logical_id];
+}
+
+qm_smp_cpu_local_t *qm_smp_cpu_local_by_apic_id(uint32_t apic_id)
+{
+    uint32_t i;
+    for (i = 0; i < QM_SMP_MAX_CPUS; ++i) {
+        if (__atomic_load_n(&g_cpu_local[i].registered, __ATOMIC_ACQUIRE) &&
+            g_cpu_local[i].apic_id == apic_id)
+            return &g_cpu_local[i];
+    }
+    return NULL;
+}
+
+uint32_t qm_smp_cpu_local_online_count(void)
+{
+    return __atomic_load_n(&g_online_count, __ATOMIC_ACQUIRE);
+}
+
+uint32_t qm_smp_apic_id_current(void)
+{
+#if defined(QM_SPINLOCK_HOST_TEST) && !defined(__x86_64__)
+    /* Host-side primitive tests model a single CPU and need no APIC query. */
+    return 0U;
+#elif defined(__x86_64__)
+    uint32_t max_leaf;
+    uint32_t eax, ebx, ecx, edx;
+
+    __asm__ volatile("cpuid"
+        : "=a"(max_leaf), "=b"(ebx), "=c"(ecx), "=d"(edx)
+        : "a"(0), "c"(0));
+    if (max_leaf >= 0x0BU) {
+        eax = 0x0BU;
+        ecx = 0;
+        __asm__ volatile("cpuid"
+            : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+        if ((ebx & 0xFFFFU) != 0U)
+            return edx;
+    }
+
+    eax = 1U;
+    ecx = 0;
+    __asm__ volatile("cpuid"
+        : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+    return (ebx >> 24) & 0xFFU;
+#else
+    /* This file is x86 SMP support; non-x86 host tests use CPU 0. */
+    return 0U;
+#endif
+}
+
+qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
+{
+    return qm_smp_cpu_local_by_apic_id(qm_smp_apic_id_current());
+}
+
+qm_status_t qm_smp_cpu_local_set_task(uint32_t logical_id, void *task)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    __atomic_store_n(&cpu->current_task, task, __ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_set_current_task(void *task)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    __atomic_store_n(&cpu->current_task, task, __ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_tick(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    __atomic_add_fetch(&cpu->timer_ticks, 1U, __ATOMIC_RELAXED);
+    return QM_OK;
+}

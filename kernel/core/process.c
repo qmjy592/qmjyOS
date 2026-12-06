@@ -185,6 +185,48 @@ qm_status_t qm_process_mark_running(qm_process_handle_t id)
     return QM_OK;
 }
 
+qm_status_t qm_process_mark_ready(qm_process_handle_t id)
+{
+    struct process_record *process;
+    if (!g_initialized)
+        return QM_ERR_STATE;
+    process = find_process(id);
+    if (process == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (process->info.state != QM_PROCESS_RUNNING)
+        return QM_ERR_STATE;
+    process->info.state = QM_PROCESS_READY;
+    return QM_OK;
+}
+
+qm_status_t qm_process_block(qm_process_handle_t id)
+{
+    struct process_record *process;
+    if (!g_initialized)
+        return QM_ERR_STATE;
+    process = find_process(id);
+    if (process == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (process->info.state != QM_PROCESS_RUNNING)
+        return QM_ERR_STATE;
+    process->info.state = QM_PROCESS_BLOCKED;
+    return QM_OK;
+}
+
+qm_status_t qm_process_wake(qm_process_handle_t id)
+{
+    struct process_record *process;
+    if (!g_initialized)
+        return QM_ERR_STATE;
+    process = find_process(id);
+    if (process == NULL)
+        return QM_ERR_NOT_FOUND;
+    if (process->info.state != QM_PROCESS_BLOCKED)
+        return QM_ERR_STATE;
+    process->info.state = QM_PROCESS_READY;
+    return QM_OK;
+}
+
 qm_status_t qm_process_exit(qm_process_handle_t id, qm_s32_t exit_code)
 {
     struct process_record *process;
@@ -194,7 +236,8 @@ qm_status_t qm_process_exit(qm_process_handle_t id, qm_s32_t exit_code)
     if (process == NULL)
         return QM_ERR_NOT_FOUND;
     if (process->info.state != QM_PROCESS_READY &&
-        process->info.state != QM_PROCESS_RUNNING)
+        process->info.state != QM_PROCESS_RUNNING &&
+        process->info.state != QM_PROCESS_BLOCKED)
         return QM_ERR_STATE;
     process->info.exit_code = exit_code;
     process->info.state = QM_PROCESS_EXITED;

@@ -71,3 +71,5 @@ The code is a local validation candidate until target-Termux checks and the new 
 ## Current CI note — 2026-11-21
 
 GitHub Actions [Run #19](https://github.com/qmjy592/qmjyOS/actions/runs/44794506369) for commit `927eb3665cb2a9b83670749ed84e2555709ba255` was in progress when checked. Code/QBuild and BIOS build/QEMU passed; UEFI/OVMF was still running. This is a dated snapshot, not a live status.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

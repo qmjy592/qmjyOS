@@ -3,6 +3,25 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* Single-core protection for allocator metadata once PIT preemption is active. */
+#if defined(__x86_64__) && !__STDC_HOSTED__
+static qm_u64_t qm_heap_irq_save(void)
+{
+    qm_u64_t flags;
+    __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags) :: "memory");
+    return flags;
+}
+
+static void qm_heap_irq_restore(qm_u64_t flags)
+{
+    if (flags & (1ULL << 9))
+        __asm__ volatile("sti" ::: "memory");
+}
+#else
+static qm_u64_t qm_heap_irq_save(void) { return 0; }
+static void qm_heap_irq_restore(qm_u64_t flags) { (void)flags; }
+#endif
+
 #define QM_HEAP_MAGIC 0x514D4A5948454150ULL
 #define QM_HEAP_FREE 0U
 #define QM_HEAP_USED 1U
@@ -156,7 +175,7 @@ static qm_status_t qm_heap_split(struct qm_heap_block *block, qm_size_t wanted)
     return QM_OK;
 }
 
-void *kmalloc(qm_size_t size)
+static void *qm_heap_alloc_unlocked(qm_size_t size)
 {
     struct qm_heap_block *block;
     qm_size_t wanted;
@@ -180,6 +199,14 @@ void *kmalloc(qm_size_t size)
     }
 
     return NULL;
+}
+
+void *kmalloc(qm_size_t size)
+{
+    qm_u64_t flags = qm_heap_irq_save();
+    void *result = qm_heap_alloc_unlocked(size);
+    qm_heap_irq_restore(flags);
+    return result;
 }
 
 void *kcalloc(qm_size_t count, qm_size_t size)
@@ -229,7 +256,7 @@ static void qm_heap_merge_next(struct qm_heap_block *block)
     next->reserved = 0;
 }
 
-qm_status_t kfree(void *pointer)
+static qm_status_t qm_heap_free_unlocked(void *pointer)
 {
     struct qm_heap_block *block;
     uintptr_t address;
@@ -269,7 +296,15 @@ qm_status_t kfree(void *pointer)
     return QM_OK;
 }
 
-qm_status_t qm_heap_get_stats(qm_heap_stats_t *stats)
+qm_status_t kfree(void *pointer)
+{
+    qm_u64_t flags = qm_heap_irq_save();
+    qm_status_t result = qm_heap_free_unlocked(pointer);
+    qm_heap_irq_restore(flags);
+    return result;
+}
+
+static qm_status_t qm_heap_stats_unlocked(qm_heap_stats_t *stats)
 {
     struct qm_heap_block *block;
     qm_size_t visited = 0;
@@ -304,4 +339,13 @@ qm_status_t qm_heap_get_stats(qm_heap_stats_t *stats)
 
     *stats = result;
     return QM_OK;
+}
+
+
+qm_status_t qm_heap_get_stats(qm_heap_stats_t *stats)
+{
+    qm_u64_t flags = qm_heap_irq_save();
+    qm_status_t result = qm_heap_stats_unlocked(stats);
+    qm_heap_irq_restore(flags);
+    return result;
 }

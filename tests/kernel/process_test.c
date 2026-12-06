@@ -43,12 +43,20 @@ int main(void)
     assert(qm_process_register_image("second", &image, &first) == QM_ERR_EXISTS);
     assert(qm_process_mark_running(second) == QM_OK);
     assert(qm_process_mark_running(second) == QM_ERR_STATE);
+    assert(qm_process_block(second) == QM_OK);
+    assert(qm_process_query(second, &info) == QM_OK);
+    assert(info.state == QM_PROCESS_BLOCKED);
+    assert(qm_process_mark_ready(second) == QM_ERR_STATE);
+    assert(qm_process_wake(second) == QM_OK);
+    assert(qm_process_query(second, &info) == QM_OK);
+    assert(info.state == QM_PROCESS_READY);
+    assert(qm_process_mark_running(second) == QM_OK);
     assert(qm_process_exit(second, 7) == QM_OK);
     assert(qm_process_query(second, &info) == QM_OK);
     assert(info.state == QM_PROCESS_EXITED && info.exit_code == 7);
     assert(qm_process_reap(second) == QM_OK);
     assert(qm_process_query(second, &info) == QM_ERR_NOT_FOUND);
 
-    puts("Process metadata lifecycle and validation tests: PASS");
+    puts("Process metadata lifecycle, block/wake and validation tests: PASS");
     return 0;
 }

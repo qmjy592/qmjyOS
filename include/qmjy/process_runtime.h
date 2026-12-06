@@ -37,8 +37,32 @@ qm_status_t qm_process_runtime_user_range_check(qm_process_handle_t id,
                                                 qm_u64_t user_address,
                                                 qm_size_t length,
                                                 int write_access);
+/* Copy only from the currently active process address space. */
+qm_status_t qm_process_runtime_copy_from_user(void *kernel_destination,
+                                             qm_u64_t user_source,
+                                             qm_size_t length);
+qm_status_t qm_process_runtime_copy_to_user(qm_u64_t user_destination,
+                                           const void *kernel_source,
+                                           qm_size_t length);
+/* Validate CPL3 return state against the active process mappings and RFLAGS. */
+qm_status_t qm_process_runtime_validate_user_context(qm_u64_t user_rip,
+                                                     qm_u64_t user_rsp,
+                                                     qm_u64_t user_rflags);
+/* Parent/child accounting for the bounded spawn/wait syscall lifecycle. */
+qm_status_t qm_process_runtime_set_parent(qm_process_handle_t child,
+                                          qm_process_handle_t parent);
+qm_status_t qm_process_runtime_cancel_child(qm_process_handle_t child);
+qm_status_t qm_process_runtime_wait(qm_process_handle_t parent,
+                                    qm_process_handle_t child,
+                                    qm_s32_t *out_exit_code);
 qm_status_t qm_process_runtime_activate(qm_process_handle_t id);
+/* Switch the active runtime to id, or to the shared kernel root when id is 0. */
+qm_status_t qm_process_runtime_switch(qm_process_handle_t id);
+qm_status_t qm_process_runtime_block_current(void);
+qm_status_t qm_process_runtime_wake(qm_process_handle_t id);
 qm_status_t qm_process_runtime_exit_current(qm_s32_t exit_code);
+/* Convert a CPL3 architectural exception vector into an isolated process exit. */
+qm_status_t qm_process_runtime_fault_current(qm_u32_t exception_vector);
 qm_status_t qm_process_runtime_terminate(qm_process_handle_t id,
                                          qm_s32_t exit_code);
 qm_status_t qm_process_runtime_reap(qm_process_handle_t id);

@@ -39,3 +39,5 @@ Runtime verification requires an actual supported runtime environment.
 Do not restore or copy the historical status table into current reports.
 Update `config/modules.status` only when implementation evidence justifies
 a status transition.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

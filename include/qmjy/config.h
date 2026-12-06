@@ -37,12 +37,23 @@
     #define QMjy_KERNEL_VERBOSE 1
 #endif
 
+/* Per-CPU data and SMP locks are present; AP bring-up remains separately gated. */
 #ifndef QMjy_SMP_ENABLED
-    #define QMjy_SMP_ENABLED 1
+    #define QMjy_SMP_ENABLED 0
 #endif
 
+/* Full dynamic process/thread preemption is not enabled yet. */
 #ifndef QMjy_PREEMPTION_ENABLED
     #define QMjy_PREEMPTION_ENABLED 0
+#endif
+
+/* Explicitly expose the smaller x86_64 fixed Ring 0 PIT-preemption demo. */
+#ifndef QMjy_FIXED_RING0_PIT_PREEMPTION_ENABLED
+    #if defined(QMjy_ARCH_X86_64)
+        #define QMjy_FIXED_RING0_PIT_PREEMPTION_ENABLED 1
+    #else
+        #define QMjy_FIXED_RING0_PIT_PREEMPTION_ENABLED 0
+    #endif
 #endif
 
 #endif

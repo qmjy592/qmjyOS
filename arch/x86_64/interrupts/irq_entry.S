@@ -33,6 +33,7 @@ irq_common:
     push %r15
 
     mov 120(%rsp), %rdi
+    mov 144(%rsp), %rsi  /* interrupted CS: CPL3 means TSS.RSP0 was used */
 
     /* Preserve the original interrupt frame. */
     mov %rsp, %r12

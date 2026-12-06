@@ -27,9 +27,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check tracked shell and Python scripts
+      - name: Check shell and Python source syntax
         run: |
           bash tools/ci/check_sources.sh
+
+      - name: Validate Markdown documentation and local links
+        run: |
+          python3 tools/ci/check_docs.py
 
       - name: Validate QBuild configuration
         run: |
@@ -170,15 +174,13 @@ jobs:
             kernel.elf
             kernel64.elf
             kernel64.bin
-
-
             build/qbuild/reports/**
             build/test-evidence/host-sanitizers/**
             build/qfs-crash-tests/**
             build/test-evidence/qboot-bios/**
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
-            build/phase12-unified/qfs-ide-*/runtime/**
+            build/phase12-unified/qfs-ide-*/**
   uefi-build-and-test:
     name: x86_64 UEFI build and OVMF boot test
     runs-on: ubuntu-latest
@@ -244,4 +246,4 @@ jobs:
             build/test-evidence/qboot-bios/**
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
-            build/phase12-unified/qfs-ide-*/runtime/**
+            build/phase12-unified/qfs-ide-*/**

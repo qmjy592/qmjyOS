@@ -1183,9 +1183,32 @@ isr_common:
     cld
     call exception_handler
     mov %r12, %rsp
+    # QM_USERCOPY_R1_20261121: permit only the explicit fixup resume sentinel.
     movabsq $0x8000000000000000, %rdx
     cmpq %rdx, %rax
     je ring3_resume_kernel
+    movabsq $0x8000000000000001, %rdx
+    cmpq %rdx, %rax
+    je .Lexception_resume
 1:  cli
     hlt
     jmp 1b
+
+.Lexception_resume:
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %r11
+    pop %r10
+    pop %r9
+    pop %r8
+    pop %rbp
+    pop %rdi
+    pop %rsi
+    pop %rdx
+    pop %rcx
+    pop %rbx
+    pop %rax
+    addq $16, %rsp
+    iretq

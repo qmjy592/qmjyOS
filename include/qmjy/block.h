@@ -6,6 +6,10 @@
 
 typedef qm_u64_t qm_block_device_id_t;
 
+#define QM_BLOCK_FLAG_READ_ONLY 0x00000001U
+#define QM_BLOCK_FLAG_REMOVABLE 0x00000002U
+#define QM_BLOCK_FLAG_BOOT_DEVICE 0x00000004U
+
 typedef struct qm_block_device_info {
     qm_block_device_id_t id;
     qm_u64_t block_count;

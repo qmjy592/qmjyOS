@@ -33,7 +33,8 @@ LOG_FILE="$BUILD_DIR/run.log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 echo "[QFS TEST] Evidence log: $LOG_FILE"
 
-COMMON=( -std=c11 -Wall -Wextra -Werror -I. -Iinclude )
+# Host tests must not execute privileged CLI/STI instructions from the kernel spinlock wrapper.
+COMMON=( -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude )
 
 "$HOST_CC" "${COMMON[@]}" \
     -o "$BUILD_DIR/qfs-host-test" \

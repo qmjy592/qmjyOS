@@ -1,4 +1,5 @@
 #include "ide_pio.h"
+#include "qmjy/error.h"
 
 /* Primary IDE channel ports. */
 #define IDE_DATA        0x1F0
@@ -514,7 +515,7 @@ static qm_status_t ide_register_disk(
         status = qm_block_device_unregister(id);
         if (status != 0)
             return status;
-    } else if (status != (qm_status_t)-1) {
+    } else if (status != QM_ERR_NOT_FOUND) {
         return status;
     }
 

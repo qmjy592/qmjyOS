@@ -24,13 +24,16 @@ QFS_FORMAT_DIR="$RUN_ROOT/format"
 QFS_VERIFY_DIR="$RUN_ROOT/verify"
 
 export QFS_IDE_BUILD_ROOT QFS_FORMAT_DIR QFS_VERIFY_DIR
+mkdir -p "$RUN_ROOT"
+QFS_BUILD_LOG="$RUN_ROOT/qfs-build.log"
+QFS_BUILD_MANIFEST="$RUN_ROOT/qfs-build-manifest.txt"
 
 FORMAT_IMAGE="${QFS_FORMAT_IMAGE:-$QFS_FORMAT_DIR/qboot-bios.img}"
 VERIFY_IMAGE="${QFS_VERIFY_IMAGE:-$QFS_VERIFY_DIR/qboot-bios.img}"
 TIMEOUT_SECONDS=20
 
 echo "[QFS IDE TEST] Building independent test kernels."
-bash tools/qboot/build_qfs_ide_images.sh
+bash tools/qboot/build_qfs_ide_images.sh 2>&1 | tee "$QFS_BUILD_LOG"
 
 for tool in qemu-system-x86_64 timeout python3 dd sha256sum cut; do
     command -v "$tool" >/dev/null 2>&1 || {
@@ -48,6 +51,31 @@ done
     echo "[QFS IDE TEST FAIL] Verify boot image missing: $VERIFY_IMAGE" >&2
     exit 1
 }
+
+# Git metadata is optional because handoff source archives omit .git.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    GIT_HEAD="$(git rev-parse HEAD 2>/dev/null || printf '%s' UNKNOWN)"
+    GIT_BRANCH="$(git branch --show-current 2>/dev/null || printf '%s' UNKNOWN)"
+    GIT_STATUS="$(git status --short 2>/dev/null || printf '%s' UNAVAILABLE)"
+else
+    GIT_HEAD="NO_GIT_METADATA (source archive)"
+    GIT_BRANCH="NO_GIT_METADATA"
+    GIT_STATUS="(source archive; .git directory not included)"
+fi
+
+{
+    echo "mode=qfs-ide"
+    echo "timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "git_head=$GIT_HEAD"
+    echo "git_branch=$GIT_BRANCH"
+    echo "git_status_porcelain:"
+    printf '%s\n' "$GIT_STATUS"
+    echo
+    echo "sha256:"
+    sha256sum "$QFS_IDE_BUILD_ROOT/format/kernel64.elf" "$QFS_IDE_BUILD_ROOT/format/kernel64.bin" "$QFS_IDE_BUILD_ROOT/verify/kernel64.elf" "$QFS_IDE_BUILD_ROOT/verify/kernel64.bin" "$FORMAT_IMAGE" "$VERIFY_IMAGE"
+} > "$QFS_BUILD_MANIFEST"
+echo "[QFS IDE TEST] Build manifest: $QFS_BUILD_MANIFEST"
+cat "$QFS_BUILD_MANIFEST"
 
 TEST_DIR="$RUN_ROOT/runtime"
 mkdir -p "$TEST_DIR"

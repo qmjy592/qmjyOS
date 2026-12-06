@@ -385,3 +385,16 @@ The experimental ELF64 process runtime has a private page-table root, user-stack
 This is not a complete userspace or secure sandbox. Fault-safe user copies, comprehensive user-fault recovery, concurrent independent processes, per-task kernel stacks, full thread lifecycle, preemption, SMP, and a production syscall ABI remain incomplete.
 
 The BIOS bootstrap is not a complete QBoot BIOS manager. UEFI hardening, persistent storage, the complete driver ecosystem, desktop, installer, recovery environment, and full security audit remain outstanding.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+
+
+## Runtime status update — 2026-12-07 / 运行时状态更新
+
+Earlier sections that describe only cooperative scheduling or a pre-preemption Ring 3 path are historical descriptions of earlier snapshots. The current x86_64 single-core runtime has a fixed-task PIT-preemptive scheduler. Each task has a normal execution stack and a dedicated TSS.RSP0 interrupt stack; the scheduler updates the active task's interrupt-stack top and Ring 3 continuation. The 2026-12-07 developer-reported BIOS and UEFI QEMU runs passed the CPL3-origin PIT-preemption marker and observed both kernel demonstration tasks running.
+
+前文仅描述协作式调度或尚未加入抢占的 Ring 3 路径，均属于较早源码快照的历史记录。当前 x86_64 单核运行时已具备固定任务 PIT 抢占式调度。每个任务拥有普通执行栈和独立 TSS.RSP0 中断栈；调度器会更新当前任务的中断栈顶及 Ring 3 续执行入口。开发者报告的 2026-12-07 BIOS 与 UEFI QEMU 运行均通过 CPL3 来源 PIT 抢占标记，并观察到两个内核演示任务运行。
+
+This is still a fixed-slot single-core scheduler, not an SMP scheduler. The ACPI MADT parser discovers processor topology but does not start APs. Per-CPU scheduling, INIT/SIPI startup, Local APIC/IOAPIC routing, cross-core synchronization and stress tests remain unimplemented or unaccepted. See [Phase 3 Closeout Status](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md).
+
+这仍是固定任务槽的单核调度器，不是 SMP 调度器。ACPI MADT 解析器只发现处理器拓扑，不负责启动 AP。每 CPU 调度、INIT/SIPI 启动、Local APIC/IOAPIC 路由、跨核同步和压力测试仍未实现或验收。详见[第三阶段收尾状态](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md)。

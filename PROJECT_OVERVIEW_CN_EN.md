@@ -295,3 +295,29 @@ This is a dated snapshot, not a live status. Do not describe the complete workfl
 仍未完成的工作包括 fault-safe user-copy、全面用户异常恢复、多独立进程并发调度、每任务内核栈、完整进程/线程生命周期、生产级 syscall ABI、抢占式调度、SMP、完整 QBoot BIOS 管理器、UEFI 加固、持久化存储、完整驱动生态、桌面、安装器、恢复环境、完整双语体验和全面安全审计。
 
 本次查询时，提交 `927eb3665cb2a9b83670749ed84e2555709ba255` 对应的 [GitHub Actions Run #19](https://github.com/qmjy592/qmjyOS/actions/runs/44794506369) 中，Code and QBuild validation 已通过，x86_64 BIOS build and QEMU boot test 已通过，UEFI/OVMF Job 仍在运行。因此不能将整个 workflow 标记为全绿。
+
+
+## Audit update — 2026-12-04
+
+The x86_64 BIOS and initial UEFI build paths are compile-verified in the review environment. Host tests cover memory management, paging, heap, filesystems, process runtime, scheduler address-space switching, syscall ABI, usercopy fixup frame logic, SMP primitives and service registries. A dedicated round-robin scheduling policy now has its own source and direct host tests. The user-copy assembly/exception resume path also has a static contract regression test wired into QBuild.
+
+The project remains experimental. The latest BIOS runtime evidence supplied by the developer reports a failed usercopy page-fault self-test; the hardware path must be re-tested. The repository has no completed AArch64 boot implementation, complete QBoot manager, dynamic thread system, SMP AP startup, desktop, installer, recovery environment or package manager. Phase 4 is described by a proposed integration plan only.
+
+2026-12-04 复审：x86_64 BIOS 和初步 UEFI 构建路径在本次审计环境中编译通过。主机测试覆盖内存管理、分页、堆、文件系统、进程运行时、调度器地址空间切换、系统调用 ABI、usercopy 异常帧逻辑、SMP 原语和服务注册表。Round-Robin 调度策略现有独立源码及直接主机测试；usercopy 汇编与异常恢复返回路径也已加入静态契约回归测试并接入 QBuild。
+
+项目仍处于实验状态。开发者最近提供的 BIOS 运行证据报告 usercopy 缺页自测试失败，硬件路径必须重新测试。仓库尚无完整 AArch64 启动、完整 QBoot 管理器、动态线程系统、SMP AP 启动、桌面、安装器、恢复环境或软件包管理器。第四阶段目前仅有建议性集成计划。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+
+
+## Current phase status — 2026-12-07 / 当前阶段状态
+
+This dated status supersedes the older Phase 2/3 progress statements earlier in this overview. Phase 1 and Phase 2 are accepted. The current Phase 3 single-core runtime path has developer-reported fresh BIOS and UEFI QEMU validation for user-copy fault fixup, private address-space activation, CPL3 entry, checked write syscall, CPL3-origin PIT preemption on a dedicated TSS.RSP0 stack, process exit/page reclamation and scheduler progress. The host regression set also passed in the isolated review run. Formal Phase 3 acceptance remains pending the SMP/AP-startup, broader concurrent lifecycle and security gates; these are not silently treated as complete.
+
+本节状态覆盖本文较早的第二、三阶段进展描述。第一、二阶段已验收。当前第三阶段单核运行时路径已有开发者报告的新一轮 BIOS 与 UEFI QEMU 验证，覆盖 user-copy 缺页恢复、独立地址空间激活、CPL3 入口、经校验的 write 系统调用、使用独立 TSS.RSP0 栈的 CPL3 来源 PIT 抢占、进程退出/页面回收和调度器推进。隔离审查环境中的主机回归集合也已通过。第三阶段正式验收仍取决于 SMP/AP 启动、更广泛的并发生命周期和安全门槛；本文不把这些未完成项写成已完成。
+
+Phase 4 is now in implementation rather than merely a proposed planning stage. The source includes ACPI MADT topology discovery, PCI configuration and bridge enumeration, BAR probing/restoration, driver binding callbacks, a legacy PCI IDE matcher and block-device active-I/O lifecycle protection. These foundations do not yet constitute complete PCI resource management, a PCI-backed storage stack, AP startup, APIC interrupt routing or a complete QBoot/install/recovery product.
+
+第四阶段已从单纯规划进入实际实现。源码包含 ACPI MADT 拓扑发现、PCI 配置空间及桥接枚举、BAR 探测/恢复、驱动绑定回调、传统兼容 PCI IDE 匹配器和块设备活动 I/O 生命周期保护。这些基础尚不构成完整 PCI 资源管理、PCI 原生存储栈、AP 启动、APIC 中断路由或完整 QBoot/安装/恢复产品。
+
+See [Phase 3 Closeout Status](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md) for test provenance, exact runtime markers, CI coverage and remaining gates.

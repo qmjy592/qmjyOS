@@ -95,9 +95,40 @@ See tests/qtest/README.md for the QTest implementation plan.
 The following host tests are part of QBuild's BIOS test selection:
 
 - `make test-process-runtime`: ELF image to private process address-space runtime and user stack mapping checks.
-- `make test-scheduler-aspace`: task/address-space CR3 association and switching checks under the host test harness.
+- `make test-scheduler-aspace`: task/address-space CR3/TSS switching and PIT preemption quantum under the host test harness.
 - `make test-syscall-x86_64-abi`: x86_64 syscall trap-frame mapping and argument/result checks.
 
 These tests are host-side. The QEMU BIOS/UEFI scripts additionally require the actual serial markers for private CR3 activation, CPL3 entry, process exit/page reclaim, and the existing scheduler runtime.
 
 Host test executables are generated in `build/tests/host/`, not stored as checked-in binaries. Run `make clean-host-test-artifacts` to remove them before a fresh host test pass.
+
+
+## Scheduler policy test — 2026-12-04
+
+`make test-scheduler-policy` verifies round-robin ready-slot selection (including wraparound and idle-slot restart) and quantum-expiry behavior. The kernel scheduler uses the same implementation from `sched/policies/round_robin.c`; the policy remains experimental and is not an SMP scheduler.
+
+`make test-scheduler-policy` 验证 Round-Robin 就绪槽选择（包括环绕和空闲槽重启）以及时间片到期判断。内核调度器使用同一份 `sched/policies/round_robin.c` 实现；该策略仍为实验性实现，不是 SMP 调度器。
+
+
+## User-copy assembly contract test — 2026-12-04
+
+`make test-usercopy-source` checks the x86_64 raw copy fault spans, both fixup stubs, page-fault vector/error-code entry, trap-resume sentinel agreement and self-test ordering. It is a static source-contract test; it does not replace a BIOS/UEFI QEMU runtime run.
+
+`make test-usercopy-source` 检查 x86_64 原始拷贝故障指令范围、两个修复入口、缺页异常向量/错误码入口、trap resume sentinel 一致性和自测试顺序。它是源码静态契约测试，不能替代 BIOS/UEFI QEMU 运行测试。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+
+
+## Current regression coverage — 2026-12-07 / 当前回归覆盖
+
+The QBuild default host-test set contains 24 targets. It covers QBuild self-tests; physical memory, paging and heap; VFS, RAMFS and QFS; public interfaces and kernel foundations; ELF64 and process runtime; scheduler address-space and policy; thread lifecycle; block-device lifecycle; user-access fault fixup and syscall ABI; SMP primitives and ACPI MADT parsing; usercopy assembly contracts; PCI fake-backend discovery/binding; QBoot source contracts; and services.
+
+截至 2026-12-07，QBuild 默认主机测试集合包含 24 个目标，覆盖 QBuild 自测试、物理内存/分页/堆、VFS/RAMFS/QFS、公共接口和内核基础、ELF64 与进程运行时、调度器地址空间及策略、线程生命周期、块设备生命周期、用户访问缺页恢复和系统调用 ABI、SMP 原语与 ACPI MADT 解析、usercopy 汇编契约、PCI 假后端枚举/绑定、QBoot 源码契约及服务。
+
+Run the host suite with:
+
+```sh
+sh tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 2
+```
+
+This command also selects BIOS boot/runtime tests; it therefore requires QEMU and the configured build tools. For a host-only run, use the target list in `tools/qbuild/qbuild_core.py` with `make`. The complete current validation matrix and evidence boundaries are documented in [Phase 3 Closeout Status](../docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md).

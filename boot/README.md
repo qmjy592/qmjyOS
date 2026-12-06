@@ -51,3 +51,5 @@ The firmware entry and ELF format can be built independently. This does not
 constitute a supported release until `make test-qboot-uefi` passes on OVMF and
 BIOS regression tests continue to pass. Secure Boot, runtime services, a full
 boot menu, and final hybrid ISO authoring remain separate work.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

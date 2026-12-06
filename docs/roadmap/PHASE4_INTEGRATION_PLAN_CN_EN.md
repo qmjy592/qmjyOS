@@ -1,0 +1,71 @@
+# qmjyOS Phase 4 Integration Plan / 第四阶段系统集成计划
+
+**Document status:** Proposed scope based on the repository snapshot reviewed on 2026-12-04.
+**Phase status:** Not started as a release-acceptance phase. Individual foundations may already exist, but no Phase 4 completion claim is made.
+
+本文档是根据 2026-12-04 源码快照整理的第四阶段建议范围。当前仓库此前没有正式的 Phase 4 定义；因此这里建立的是可审计的建议验收基线，不把目录、接口或局部实验实现写成已完成产品功能。
+
+## 1. Goal / 目标
+
+Phase 4 should turn the experimental kernel runtime into a coherent, bootable system integration baseline. The focus is integration and end-to-end behavior, not adding empty module declarations.
+
+第四阶段应将实验性内核运行时整合为连贯、可启动、可测试的系统基线，重点是端到端行为，而不是新增空目录或空模块声明。
+
+## 2. Workstreams / 工作流
+
+| Workstream | Required implementation | Acceptance evidence |
+|---|---|---|
+| Device discovery | PCI configuration access, bus/device/function enumeration, resource validation and driver binding contract | Host tests with a fake config-space backend; QEMU device enumeration log |
+| Storage stack | Block-device lifecycle, partition bounds checks, read/write error handling and a safe mount flow | Fault-injected host tests; QEMU disk I/O and filesystem persistence test |
+| Filesystem integration | VFS mount lifecycle, RAMFS and QFS namespace behavior, crash recovery and read-only fallback | Host crash-consistency suite and persistent QEMU disk tests |
+| User-space foundation | ELF loading contract, syscall permissions, process/thread lifecycle, init handoff and user-visible error reporting | Multiple user processes, isolation tests and syscall negative tests |
+| Service foundation | Service registry, dependency ordering, start/stop/restart state and bounded logging/configuration | Deterministic service lifecycle tests and boot integration |
+| QBoot product path | Project-owned BIOS/UEFI selection, configuration, boot entries, recovery entry and verified kernel handoff | BIOS and OVMF end-to-end tests; corruption and invalid-config tests |
+| Install/recovery | Partition selection, explicit destructive-operation confirmation, install rollback and recovery shell | Disposable-disk integration tests; no writes to host disks |
+| Editions | Separate Simplified Chinese and English boot/install/recovery/system strings | Automated untranslated-string checks plus review of both images |
+| Release pipeline | Reproducible images, manifests, checksums, SBOM/inventory and CI artifacts | Repeatable clean builds and published evidence bundle |
+
+## 3. Dependency gates / 依赖门槛
+
+1. Do not begin broad user-space integration until Phase 3 process isolation, fault-safe user-copy, syscall validation and task lifecycle have reliable runtime coverage.
+2. Do not enable SMP by default until AP startup, per-CPU state, interrupt routing, locking and scheduler interactions have stress tests.
+3. Do not mark a storage driver implemented until it passes timeout, partial-transfer, malformed-device and bounds tests.
+4. Do not advertise an installer or recovery environment before disposable-disk end-to-end tests pass.
+5. Do not mark an architecture supported based on headers or a successful configuration-only QBuild plan.
+
+在 Phase 3 的进程隔离、故障安全用户内存拷贝、系统调用校验和任务生命周期获得可靠运行时证据前，不应大规模接入用户空间。SMP、存储、安装器、恢复环境和架构支持均必须满足各自的运行验收门槛。
+
+## 4. Current evidence boundary / 当前证据边界
+
+The reviewed source snapshot contains an experimental x86_64 BIOS path, an initial x86_64 UEFI application/kernel build path, process/address-space and syscall experiments, a fixed PIT scheduler, basic block/IDE code, VFS/RAMFS/QFS code, and experimental service registries. The repository does not yet contain a complete QBoot manager, AArch64 boot path, production driver model, complete dynamic process/thread manager, SMP AP bring-up, desktop, installer, recovery environment or package manager.
+
+本次审计快照中存在实验性的 x86_64 BIOS 路径、初步 x86_64 UEFI 构建路径、进程/地址空间/系统调用实验、固定 PIT 调度器、基础块设备/IDE 代码、VFS/RAMFS/QFS 代码及实验性服务注册表。仓库尚不具备完整 QBoot 管理器、AArch64 启动路径、生产级驱动模型、完整动态进程/线程管理、SMP AP 启动、桌面、安装器、恢复环境或软件包管理器。
+
+## 5. Phase 4 completion rule / 第四阶段完成规则
+
+Phase 4 is complete only when every required workstream has source implementation, dependency wiring, failure-path tests, clean-build CI, and target-runtime evidence. A plan, interface, directory, README or green host-only suite is insufficient.
+
+只有当所有必需工作流均具备真实源码实现、依赖接线、失败路径测试、干净构建 CI 和目标运行环境证据时，第四阶段才可标记完成。规划文档、接口、目录、README 或仅主机侧测试全绿都不足以验收。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+
+## Implementation progress update / 实现进度更新（2026-12-05）
+
+The current source tree now has more than the initial discovery stub: recursive PCI-to-PCI bridge enumeration, multi-function scanning, I/O/32-bit MMIO/64-bit MMIO BAR probing with restore/error checks, a registered driver ID-match/probe/bind/unbind registry, a legacy-mode PCI IDE matcher, and a block-device registry with active-I/O protection. Host fake-backend tests cover bridge topology, BAR layouts, driver binding and callback identity. QFS IDE persistence testing was previously supplied by the user for the preceding snapshot; it is not evidence for a new PCI-backed storage path.
+
+当前源码已超出最初的 PCI 枚举桩：已增加 PCI-to-PCI Bridge 递归遍历、多功能扫描、I/O/32 位 MMIO/64 位 MMIO BAR 探测与恢复检查、驱动 ID 匹配/探测/绑定/解绑注册表、传统兼容模式 PCI IDE 匹配器，以及带活动 I/O 保护的块设备注册表。主机假配置空间测试覆盖桥接拓扑、BAR 布局、驱动绑定和 remove 回调设备身份。用户此前对旧快照提供的 QFS IDE 持久化结果，不等于本批已完成 PCI 原生存储驱动接入。
+
+Remaining Phase 4 blockers are still substantial: BAR address reservation/allocation and MMIO mapping, PCI interrupt routing/MSI, actual PCI IDE-to-block-device registration, native IDE/AHCI/NVMe/DMA drivers, storage-to-VFS failure/recovery integration, complete QBoot boot-entry and recovery management, installer/recovery tools, and release/remote-CI evidence. See [Batch 3 Implementation Report](../development/PHASE3_PHASE4_BATCH3_COMPLETION_REPORT_CN_EN.md) for the exact evidence boundary.
+
+
+## Implementation status update — 2026-12-07 / 实现状态更新
+
+This plan is no longer merely proposed: implementation work is in progress. The current source contains ACPI MADT processor-topology discovery; PCI configuration access, multifunction and bridge traversal, BAR probing/restoration and driver match/bind/unbind callbacks; a legacy-compatible PCI IDE matcher; and block-device active-I/O lifecycle protection.
+
+本计划已不再只是提案，相关实现工作正在进行。当前源码包含 ACPI MADT 处理器拓扑发现、PCI 配置访问、多功能设备与桥接遍历、BAR 探测/恢复、驱动匹配/绑定/解绑回调、传统兼容 PCI IDE 匹配器，以及块设备活动 I/O 生命周期保护。
+
+These are foundations, not a complete Phase 4 system integration. BAR resource allocation/reservation and MMIO mapping, PCI interrupt routing/MSI, actual PCI IDE-to-block-device registration, native IDE/AHCI/NVMe/DMA drivers, storage-to-VFS recovery integration, AP startup and per-CPU scheduling, complete QBoot entry/recovery management, installer/recovery tools and release packaging remain open. Phase 4 is not accepted.
+
+这些属于基础设施，不是完整第四阶段系统集成。BAR 资源分配/保留与 MMIO 映射、PCI 中断路由/MSI、PCI IDE 实际注册到块设备层、原生 IDE/AHCI/NVMe/DMA 驱动、存储到 VFS 的恢复集成、AP 启动与每 CPU 调度、完整 QBoot 启动项/恢复管理、安装器/恢复工具和发布打包仍未完成。第四阶段尚未验收。
+
+For the overall Phase 3/4 status and test provenance, see [Phase 3 Closeout Status](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md).

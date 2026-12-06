@@ -38,7 +38,7 @@ echo "===== qmjyOS host tests: ASan + UBSan ====="
 export ASAN_OPTIONS="detect_leaks=0:halt_on_error=1"
 export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1"
 
-make -B \
+make -B -j2 \
     HOST_CC="$HOST_CC" \
     HOST_TEST_CFLAGS="-std=c11 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer" \
     test-memory \
@@ -51,6 +51,16 @@ make -B \
     test-kernel-foundation \
     test-elf64 \
     test-process \
+    test-process-runtime \
+    test-scheduler-aspace \
+    test-thread-lifecycle \
+    test-block-device \
+    test-scheduler-policy \
+    test-user-access-fault \
+    test-syscall-x86_64-abi \
+    test-smp-primitives \
+    test-acpi-madt \
+    test-pci \
     test-services
 
 echo "[SANITIZER PASS] All host-side test targets passed under ASan and UBSan."

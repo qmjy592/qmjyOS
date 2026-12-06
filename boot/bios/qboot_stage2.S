@@ -150,12 +150,24 @@ load_kernel:
     movl %eax, dap_lba
     movl $0, dap_lba+4
 
+    movb $3, disk_retries
+4:
     movw $dap, %si
     movb boot_drive, %dl
     movb $0x42, %ah
     int $0x13
-    jc 4f
+    jnc 5f
 
+    /* Reset the disk and retry this exact bounded transfer. */
+    xorw %ax, %ax
+    movb boot_drive, %dl
+    int $0x13
+    decb disk_retries
+    jnz 4b
+    stc
+    ret
+
+5:
     movw dap_count, %ax
     subw %ax, sectors_left
 
@@ -171,7 +183,7 @@ load_kernel:
     clc
     ret
 
-4:
+6:
     stc
     ret
 
@@ -210,6 +222,38 @@ protected_entry:
     movl $0x200000, %edi
     movl $(KERNEL_SECTORS * 128), %ecx
     rep movsl
+
+    # Verify the complete sector-padded kernel image with software CRC-32.
+    # This detects accidental disk corruption; it is not an authenticity signature.
+    movl $0x200000, %esi
+    movl $(KERNEL_SECTORS * 512), %ecx
+    movl $0xFFFFFFFF, %eax
+1:
+    xorb (%esi), %al
+    incl %esi
+    movl $8, %edx
+2:
+    shrl $1, %eax
+    jnc 3f
+    xorl $0xEDB88320, %eax
+3:
+    decl %edx
+    jnz 2b
+    decl %ecx
+    jnz 1b
+    notl %eax
+    cmpl $KERNEL_CRC32, %eax
+    jne kernel_crc_fail
+
+    movw $0x00E9, %dx
+    movl $msg_kernel_crc_ok, %esi
+4:
+    lodsb
+    testb %al, %al
+    jz 5f
+    outb %al, %dx
+    jmp 4b
+5:
 
     # Clear three page-table pages at 0x70000.
     movl $0x70000, %edi
@@ -278,6 +322,21 @@ protected_entry:
     movl %eax, %cr0
 
     ljmp $0x08, $long_mode_entry
+
+kernel_crc_fail:
+    movw $0x00E9, %dx
+    movl $msg_kernel_crc_fail, %esi
+6:
+    lodsb
+    testb %al, %al
+    jz 7f
+    outb %al, %dx
+    jmp 6b
+7:
+    cli
+8:
+    hlt
+    jmp 8b
 
 no_long_mode:
     movw $0x00e9, %dx
@@ -370,6 +429,9 @@ dest_segment:
 current_lba:
     .long 0
 
+disk_retries:
+    .byte 0
+
 e820_ptr:
     .word 0
 
@@ -387,6 +449,10 @@ msg_e820:
 
 msg_loaded:
     .asciz "QBOOT_KERNEL_LOADED\n"
+msg_kernel_crc_ok:
+    .asciz "QBOOT_KERNEL_CRC32_OK\n"
+msg_kernel_crc_fail:
+    .asciz "QBOOT_KERNEL_CRC32_FAIL\n"
 
 msg_e820_fail:
     .asciz "QBOOT_E820_FAIL\n"

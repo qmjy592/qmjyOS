@@ -57,7 +57,9 @@ has already been implemented.
 QBuild currently includes these specific host regression tests in the BIOS suite:
 
 - `test-process-runtime` — process image loading/address-space/stack/runtime lifecycle.
-- `test-scheduler-aspace` — task address-space root association and CR3 activation/switch logic.
+- `test-scheduler-aspace` — task address-space root association, CR3/TSS switch logic, and the PIT preemption quantum.
 - `test-syscall-x86_64-abi` — trap-frame register/argument/result mapping.
 
 These targets do not make the planned unified QTest framework implemented. The framework registration/reporting/filtering architecture above remains a plan.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

@@ -10,8 +10,9 @@
  * The first implementation uses a statically reserved arena so it can be
  * brought up before the PMM-backed virtual allocator is complete. All
  * returned pointers are aligned to QM_HEAP_ALIGNMENT (16 bytes on x86_64).
- * The allocator is not internally synchronized: callers must serialize
- * access until the kernel lock/preemption layer is available.
+ * On x86_64, allocator metadata operations mask local interrupts so the
+ * single-core PIT scheduler cannot preempt a metadata update. This is not an
+ * SMP lock and does not protect object lifetime after allocation returns.
  */
 #ifndef QM_HEAP_SIZE
 #define QM_HEAP_SIZE (256U * 1024U)

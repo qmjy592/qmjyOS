@@ -1,25 +1,30 @@
 # qmjyOS — 自研实验性操作系统 / Experimental Operating System
 
-qmjyOS is a self-developed experimental operating-system project, primarily written in freestanding C and x86 assembly. The current development baseline targets x86_64, with BIOS and an initial UEFI boot path under CI validation. The project is building a modular kernel foundation, architecture boundaries, public interfaces, memory management, interrupt handling, filesystems, scheduling, and its own boot infrastructure named QBoot.
+qmjyOS is a self-developed experimental operating-system project, primarily written in freestanding C and x86 assembly. The current development baseline targets x86_64, with BIOS and an initial UEFI boot path validated in developer-reported QEMU/OVMF runs; fresh remote CI for the current commit remains pending. The project is building a modular kernel foundation, architecture boundaries, public interfaces, memory management, interrupt handling, filesystems, scheduling, and its own boot infrastructure named QBoot.
 
-qmjyOS 是一个自研的实验性操作系统项目，主要使用 freestanding C 和 x86 汇编开发。当前开发基线为 x86_64；BIOS 开发引导链和初步 UEFI 引导路径正在 CI 验证。项目逐步建设模块化内核基础设施、架构边界、公共接口、内存管理、中断处理、文件系统、任务调度以及自研启动体系 QBoot。
+qmjyOS 是一个自研的实验性操作系统项目，主要使用 freestanding C 和 x86 汇编开发。当前开发基线为 x86_64；BIOS 开发引导链和初步 UEFI 路径已有开发者报告的 QEMU/OVMF 运行验证，当前提交的远程 CI 仍待执行。项目逐步建设模块化内核基础设施、架构边界、公共接口、内存管理、中断处理、文件系统、任务调度以及自研启动体系 QBoot。
 
-> **Project status / 项目状态:** Phase 1 — System Foundation completed and uploaded on 2026-11-11. The project remains experimental, is not production-ready, and has not undergone a complete security audit.
+> **Current phase status / 当前阶段状态 (2026-12-07):** Phase 1 and Phase 2 are accepted. The Phase 3 single-core runtime path has fresh developer-reported BIOS and UEFI QEMU validation, including Ring 3 entry, checked user-copy syscall, CPL3-origin PIT preemption, process exit/reclamation and scheduler progress. Formal Phase 3 acceptance remains pending the SMP and broader lifecycle/security gates documented below. Phase 4 integration work is in progress and is not accepted.
 >
-> **当前状态：** 第一阶段“系统骨架建设”已于 2026-11-11 完成验收并上传仓库。项目仍处于实验开发阶段，不适合生产环境，尚未完成全面安全审计。
-
-> **Phase 2/3 status (2026-11-21):** the kernel now has a tested host-side ELF-to-process runtime path with private page-table root setup, user stack permission validation, CR3 activation, CPL3 entry, syscall echo/exit probe, and process exit/page reclamation. The user reported an actual QEMU BIOS run passing the new Ring 3 process-runtime markers. The raw serial log was not included in the review snapshot. This is experimental—not a production process manager or security boundary.
-
+> **当前阶段状态：** 第一、二阶段已验收。第三阶段单核运行时路径已有开发者于 2026-12-07 报告的 BIOS 与 UEFI QEMU 新一轮通过记录，覆盖 Ring 3、经校验的 user-copy 系统调用、来自 CPL3 的 PIT 抢占、进程退出与资源回收以及调度器推进。第三阶段正式验收仍受 SMP、完整生命周期及安全边界等门槛约束。第四阶段系统集成工作正在进行，尚未验收。
+>
+> **Evidence boundary / 证据边界:** Host tests, QEMU/OVMF runtime, sanitizer runs and physical-hardware validation are separate evidence types. The raw 2026-12-07 serial and sanitizer logs remain in the developer's Termux `build/test-evidence/` directory; they were not part of the uploaded source archive. A fresh GitHub Actions run against the pushed commit is still required. qmjyOS remains experimental and is not production-ready.
+>
+> **证据边界：** 主机测试、QEMU/OVMF 运行、Sanitizer 测试和真实硬件验证属于不同证据类型。2026-12-07 的串口及 Sanitizer 原始日志仍保存在开发者 Termux 的 `build/test-evidence/` 中，并未包含在本次源码包内。推送后仍需针对新提交运行 GitHub Actions。qmjyOS 仍是实验性项目，不适用于生产环境。
 
 ## Documentation / 文档导航
 
 ### Project and development / 项目与开发
 - [Phase 1 Completion and Acceptance / 第一阶段完成与验收](docs/development/PHASE1_COMPLETION.md)
 - [Phase 2/3 Integration Status / 第二、三阶段集成状态](docs/architecture/PHASE2_PHASE3_INTEGRATION.md)
-- [Phase 3 Runtime Validation / 第三阶段运行时验收](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md)
+- [Phase 3 Closeout Status / 第三阶段收尾状态（2026-12-07）](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md)
+- [Phase 3 Runtime Validation / 第三阶段运行时验收（历史记录）](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md)
+- [Phase 3/4 Execution Log / 第三、四阶段执行记录](docs/development/PHASE3_PHASE4_EXECUTION_LOG_CN_EN.md)
 - [QBuild Documentation / QBuild 构建工具说明](tools/qbuild/README.md)
 - [Build and Test Guide / 构建与测试说明](tests/README.md)
 - [QTest Development Plan / QTest 开发计划](tests/qtest/README.md)
+- [Phase 4 Integration Plan / 第四阶段系统集成计划](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md)
+- [2026-12-04 Source Audit / 2026-12-04 源码审计报告（历史记录）](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md)
 
 ### Architecture and interfaces / 架构与接口
 - [System Layout / 系统目录布局](docs/architecture/SYSTEM_LAYOUT.md)
@@ -33,7 +38,8 @@ qmjyOS 是一个自研的实验性操作系统项目，主要使用 freestanding
 - [QBoot Handoff Protocol / QBoot 内核交接协议](boot/protocols/README.md)
 - [Language Edition Policy / 中英文版本政策](docs/internationalization/LANGUAGE_POLICY.md)
 - [Ring 3 QEMU Milestone Record / Ring 3 QEMU 里程碑记录](RING3_VALIDATION_2026-11-10.md)
-- [Phase 3 Runtime Validation / 第三阶段运行时验收](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md)
+- [Phase 3 Closeout Status / 第三阶段收尾状态（2026-12-07）](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md)
+- [Phase 3 Runtime Validation / 第三阶段运行时验收（历史记录）](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md)
 
 ## Phase 1 — System Foundation / 第一阶段：系统骨架
 
@@ -83,16 +89,16 @@ On 2026-11-11, the following local validation completed successfully:
 
 | Item | Acceptance value |
 |---|---:|
-| Total modules | 58 |
-| Modules with source mappings | 22 |
-| Modules in the current build plan | 17 |
+| Total modules | 59 |
+| Modules with source mappings | 24 |
+| Modules in the current build plan | 19 |
 | Status: implemented | 1 |
-| Status: experimental | 20 |
-| Status: planned | 37 |
+| Status: experimental | 25 |
+| Status: planned | 33 |
 
-These are separate metadata counts reported by QBuild 1.0.0 on 2026-11-21: source mappings, current build-plan membership, and implementation status are not interchangeable. A header, directory, dependency entry, or successful compile does not by itself make a subsystem fully implemented.
+These are separate metadata counts reported by QBuild 1.0.0 on 2026-12-04: source mappings, current build-plan membership, and implementation status are not interchangeable. A header, directory, dependency entry, or successful compile does not by itself make a subsystem fully implemented.
 
-以上是 QBuild 1.0.0 于 2026-11-21 输出的不同维度统计：源码映射数量、当前构建计划模块数量和实现状态数量不能混为一谈。仅有头文件、目录、依赖条目或编译成功，并不意味着子系统已经完整实现。
+以上是 QBuild 1.0.0 于 2026-12-04 输出的不同维度统计：源码映射数量、当前构建计划模块数量和实现状态数量不能混为一谈。仅有头文件、目录、依赖条目或编译成功，并不意味着子系统已经完整实现。
 
 ## Current implementation snapshot / 当前实现概况
 
@@ -105,30 +111,33 @@ The following describes the current source tree and documented test evidence. It
 - CI build/runtime coverage currently targets **x86_64 + BIOS and x86_64 + UEFI** (UEFI remains an initial implementation).
 - The BIOS path contains a Multiboot-based 32-bit development bootstrap and a transition into the 64-bit kernel image.
 - Early boot establishes an identity mapping for the first 1 GiB using 2 MiB pages.
-- The current bootstrap is not the complete QBoot BIOS boot manager.
-- x86_64 UEFI has an initial build/runtime CI path; AArch64 targets remain unsupported and are rejected by QBuild.
+- The current bootstrap is not the complete QBoot BIOS boot manager. The BIOS disk path uses bounded EDD retries for Stage 1 and kernel reads, plus CRC-32 verification of the sector-padded kernel before handoff; CRC-32 detects accidental corruption and is not an authenticity signature.
+- The UEFI loader rejects zero-progress and over-reported file reads. x86_64 UEFI has an initial build/runtime path; AArch64 targets remain unsupported and are rejected by QBuild.
 - QBoot is the project-owned boot-manager direction; GRUB or another third-party boot manager is not the intended final boot manager.
 
 - 当前 CI 构建/运行覆盖目标包括 **x86_64 + BIOS 与 x86_64 + UEFI**（UEFI 仍是初步实现）。
 - BIOS 路径包含基于 Multiboot 的 32 位开发引导程序，并切换到 64 位内核映像。
 - 早期启动使用 2 MiB 页建立前 1 GiB 的恒等映射。
-- 当前 bootstrap 还不是完整的 QBoot BIOS 启动管理器。
-- x86_64 UEFI 已具备初步构建/运行 CI 路径；AArch64 目标仍未支持，QBuild 会明确拒绝。
+- 当前 bootstrap 还不是完整的 QBoot BIOS 启动管理器。BIOS 磁盘路径已为 Stage 1 和内核分块读取增加有限次数 EDD 重试，并在交接前校验按扇区填充后的内核 CRC-32；它只能检测意外损坏，不是身份认证签名。
+- UEFI 加载器现在拒绝零进度读取和超过请求长度的固件读取结果。x86_64 UEFI 已具备初步构建/运行路径；AArch64 目标仍未支持，QBuild 会明确拒绝。
 - QBoot 是项目计划自研的启动管理器，不以 GRUB 或其他第三方启动管理器作为最终方案。
 
 ### CPU, interrupts, and scheduling / CPU、中断与调度
 
 - x86_64 entry code, GDT reload, TSS setup, IDT infrastructure, exception entry stubs, serial diagnostics, PIC remapping, PIT setup, and IRQ entry/dispatch code exist in the source tree.
 - Phase 3 now includes a user-reported QEMU BIOS run of a private process address-space path, USER/RW/NX stack validation, CR3 activation, CPL3 entry, syscall probe, exit and page reclamation (2026-11-21).
-- The Ring 0 scheduler is a two-task cooperative scheduler with an assembly context switch. It is not a preemptive scheduler.
-- The current process runtime does not establish complete multi-process isolation, a production syscall ABI, fault-safe user-copy recovery, or complete user-process exception recovery.
+- The x86_64 single-core scheduler has two kernel demonstration slots and two user-process slots. PIT IRQ preemption uses an assembly context switch and a five-tick quantum; the user slots switch among distinct process address spaces through the process runtime. Dynamic task/thread creation, blocking/wakeup, and SMP-safe scheduling are still absent. Fresh BIOS/UEFI runtime evidence is required before the full hardware path is accepted.
+- Each task has a normal execution stack and a dedicated TSS.RSP0 interrupt stack. The Ring 3 entry continuation is stored per task, and the scheduler updates both the TSS stack top and continuation pointer. Host tests use a TSS setter stub and do not prove a real CPL3-to-CPL0 stack switch on hardware.
+- The initial syscall set includes exit, an ABI echo probe, and a bounded `write` syscall that validates the active process address space and uses fault-recoverable copy-from-user before serial output. This is an initial ABI slice, not a production syscall surface.
+- The process runtime supports switching among prepared process address spaces and reaps exited processes, but full fault recovery, dynamic process/thread lifecycle, broad authorization, and SMP-safe synchronization remain incomplete.
 - The exception path includes a user-fault exit hook, but full fault recovery and safe process continuation are not established; kernel exceptions remain terminal.
 - The keyboard IRQ path does not yet constitute a complete keyboard driver.
 
 - x86_64 入口、GDT 重新加载、TSS 设置、IDT 基础设施、异常入口桩、串口诊断、PIC 重映射、PIT 设置以及 IRQ 入口/分发代码已存在。
 - 2026-11-10 的独立 QEMU 里程碑记录了基础 Ring 0 → Ring 3 → Ring 0 往返、用户代码页、用户栈、CR3 激活及 `int 0x80` 测试系统调用。
-- Ring 0 调度器是带汇编上下文切换的双任务协作式调度器，尚非抢占式调度器。
-- 基础 Ring 3 里程碑不代表完整进程隔离、生产级系统调用 ABI 或可恢复的用户进程故障处理已经完成。
+- 当前单核调度器包含两个 Ring 0 演示任务和两个用户进程任务槽；PIT IRQ 通过五个 tick 的量子触发汇编上下文切换，用户任务通过进程运行时切换不同地址空间。动态任务/线程创建、阻塞/唤醒与 SMP 尚未实现，新的 BIOS/UEFI 抢占路径仍待真实运行验收。
+- 每个任务有普通执行栈和独立 TSS.RSP0 中断栈；Ring 3 入口保存现场也按任务独立。主机测试只验证 setter 调用和地址关系，不能证明真实 CPL3 → CPL0 硬件栈切换。
+- 基础 Ring 3 里程碑不代表生产级系统调用 ABI、完整进程隔离、全面用户故障恢复或多核安全已经完成。
 - 当前异常路径主要提供内核诊断并停止运行，不是完整的用户进程故障恢复系统。
 - 键盘 IRQ 路径尚不构成完整键盘驱动。
 
@@ -137,13 +146,13 @@ The following describes the current source tree and documented test evidence. It
 - The physical page allocator parses the Multiboot memory map and has host-side tests for allocation, release, reservations, malformed maps, and related cases.
 - The 4 KiB paging manager provides page mapping, unmapping, and query operations.
 - `make test-paging` is a host-side test of selected page-table data structures. It does not prove hardware TLB behavior or complete address-space isolation.
-- The separate Ring 3 QEMU milestone records activation of a prepared user address space through CR3. This limited milestone must not be generalized into support for multiple independent processes.
+- The runtime now prepares two independent process roots and has host coverage for switching between them; fresh hardware runtime evidence is still required before claiming robust concurrent process isolation.
 - Kernel heap, slab allocation, and a complete virtual-memory/process address-space subsystem remain planned.
 
 - 物理页分配器解析 Multiboot 内存映射，并具有覆盖分配、释放、保留区间、错误映射等场景的主机侧测试。
 - 4 KiB 分页管理器提供页面映射、解除映射和查询操作。
 - `make test-paging` 是对部分页表数据结构执行的主机侧测试，不能证明硬件 TLB 行为或完整地址空间隔离。
-- 独立的 Ring 3 QEMU 里程碑记录了通过 CR3 激活已准备的用户地址空间；这一有限成果不能扩大解释为已经支持多个独立进程。
+- 运行时现在会准备两个独立进程页表根，并有主机测试覆盖二者之间的切换；在完成新的硬件运行验收前，仍不能宣称已具备稳健的并发进程隔离能力。
 - 内核堆、Slab 分配器和完整虚拟内存/进程地址空间子系统仍待实现。
 
 ### Filesystems and interfaces / 文件系统与接口
@@ -181,7 +190,7 @@ Run from the repository root:
 ./tools/qbuild/qbuild plan --arch x86_64 --boot bios
 ./tools/qbuild/qbuild build --arch x86_64 --boot bios --jobs 4
 ./tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 4
-./tools/qbuild/qbuild clean
+./tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 2
 ```
 
 Direct Makefile build remains available:
@@ -211,6 +220,9 @@ QBuild 当前仍集成现有 Makefile，还不是完全独立的模块链接系�
 | `test-process-runtime` | ELF-to-process runtime/address-space and stack validation under host harness | Complete hardware process isolation |
 | `test-scheduler-aspace` | Task/address-space CR3 behavior in host harness | Concurrent process scheduling or hardware TLB correctness |
 | `test-syscall-x86_64-abi` | x86_64 syscall trap-frame mapping | Production syscall ABI or security model |
+| `test-process-runtime` | Process runtime lifecycle and rejection of invalid user-copy requests | Hardware execution of the new Ring 3 write syscall |
+| `test-kernel-foundation` | Kernel foundation and default capability flags (SMP/full preemption off) | Actual AP bring-up or multicore operation |
+| `test-scheduler-aspace` | PIT quantum, CR3 activation and distinct per-task TSS interrupt-stack addresses under host stub | Actual CPL3-to-CPL0 hardware stack switch |
 
 The full QBuild test command runs the currently integrated tests. The unified QTest runtime framework remains planned; see [tests/qtest/README.md](tests/qtest/README.md). A skipped test is not a pass.
 
@@ -244,13 +256,13 @@ Phase 3 has an experimental ELF64 process-runtime path, but is not complete.
 
 Current priorities:
 
-1. Fault-safe user-memory access and user-exception recovery.
-2. Per-task kernel stacks and process-runtime scheduler integration.
-3. Multiple independent user address spaces and concurrent process scheduling.
-4. Stable syscall ABI, validation rules, and authorization.
-5. Timer-driven preemption and later SMP.
-6. QBoot BIOS completion and UEFI hardening.
-7. QEMU regression evidence and security review.
+1. Extend fault-safe user-memory access to copy-to-user, broader fault cases, and complete user-exception recovery.
+2. Run fresh BIOS/UEFI QEMU tests to prove scheduled CPL3 entry, PIT suspension/resume, and each task’s real TSS.RSP0 interrupt stack.
+3. Extend the two fixed scheduled user-process slots into a dynamic process/thread lifecycle with blocking, wakeup, and safe reaping.
+4. Stabilize the syscall ABI, add authorization, and expand beyond the initial bounded console-write call.
+5. Implement AP startup, per-CPU state, SMP locks, and multicore scheduling; the SMP capability remains disabled.
+6. Complete the self-developed QBoot BIOS manager, including persistent entries, recovery policy, cryptographic image authentication, and broader UEFI firmware compatibility.
+7. Add a negative BIOS image-corruption runtime test, collect fresh BIOS/UEFI evidence, and perform the broader security review.
 
 当前重点为第三阶段：运行时集成与加固。第三阶段已有实验性 ELF64 进程运行时路径，但尚未完成。
 
@@ -299,18 +311,18 @@ Phase 1 system-foundation work has been accepted. Phase 2 kernel-infrastructure 
 - Physical-page allocator, 4 KiB paging manager, and limited kernel-heap foundations.
 - ELF64 loader integrated with an experimental process runtime.
 - Private page-table root, USER/RW/NX user-stack validation, CR3 activation, and CPL3 entry.
-- Test syscall echo/return and exit path, followed by runtime-page reclamation.
-- Ring 0 two-task cooperative scheduling; this is not preemptive scheduling.
+- Test syscall echo/return, bounded checked console-write, and exit path, followed by runtime-page reclamation. The checked write probe requires fresh Ring 3 runtime evidence.
+- PIT-driven preemption for two fixed Ring 0 demo tasks (BIOS/UEFI runtime acceptance is pending); dynamic process/thread scheduling and SMP are not implemented.
 - VFS/RAMFS foundations, QFS host tests, and QBuild 1.0.0 build/test entry points.
 
 Host tests do not prove hardware TLB behavior or complete isolation.
 
 ### Remaining work
 
-- Fault-safe user-copy and comprehensive user-exception recovery.
-- Concurrent independent user processes, per-task kernel stacks, and complete process/thread lifecycle.
-- Stable, documented production syscall ABI and authorization rules.
-- Preemptive scheduling and SMP.
+- Broader user-copy coverage including copy-to-user and comprehensive user-exception recovery; the current copy-from-user fixup and bounded write syscall are only a first slice.
+- Concurrent independent user processes, validated CPL3 interrupt-stack switching under scheduled tasks, and complete process/thread lifecycle.
+- Stable, documented production syscall ABI and authorization rules beyond the initial bounded console-write call.
+- SMP, dynamic process/thread scheduling, and kernel-wide preemption-safe synchronization beyond the fixed demo scheduler.
 - Complete self-developed QBoot BIOS manager; UEFI hardening and compatibility work.
 - Persistent storage, complete driver ecosystem, desktop, installer, recovery, and full bilingual product experience.
 - Full security audit and broader hardware/firmware validation.
@@ -325,13 +337,21 @@ Host tests do not prove hardware TLB behavior or complete isolation.
 
 This is a dated snapshot, not a live status. Do not describe the complete workflow as green until the UEFI job completes.
 
+## Phase 3 unified R2/R6 follow-on — 2026-11-22
+
+The latest source batch now prepares two independent ELF process address spaces before scheduler start and configures them as two user-task slots alongside two Ring 0 demonstration tasks. PIT-driven round-robin scheduling uses a five-tick quantum. Each task has a separate context stack and TSS.RSP0 interrupt stack, and the Ring 3 entry continuation is selected per task. Process exit switches back to the shared kernel root before runtime resources are reaped.
+
+QBoot BIOS now retries Stage 1 and kernel EDD reads and verifies CRC-32 over the complete sector-padded kernel before handoff. The image builder runs a static image/CRC test. UEFI file reads reject zero progress and over-reported transfer lengths.
+
+The review environment passed source syntax, host test suites, QBuild tests, ASan/UBSan, kernel builds, BIOS image validation, UEFI PE validation and ELF layout validation. QEMU was unavailable in that environment, so the new scheduled Ring 3/TSS stack path and BIOS CRC failure path still require fresh BIOS/UEFI runtime tests. CRC-32 is not cryptographic authentication. Dynamic process/thread lifecycle, SMP, complete QBoot menus and persistent entries, Secure Boot, and production syscall authorization remain incomplete. See [the unified R2/R6 batch record](docs/development/PHASE3_R2_R6_UNIFIED_BATCH_2026-11-22.md).
+
 ### 中文：当前阶段与 CI 状态
 
 当前重点为**第三阶段：运行时集成与加固**。第一阶段系统骨架已验收，第二阶段内核基础设施已形成基础，第三阶段已经接通实验性的 ELF64 进程运行时路径，但尚未完成。
 
-已建立基础或有限验证的能力包括：x86_64 BIOS 开发引导、初步 UEFI/OVMF 路径、GDT/TSS/IDT、异常入口、PIC/PIT/IRQ、物理页分配器、4 KiB 分页、有限内核堆、ELF64 加载器、实验性进程运行时、私有页表根、用户栈权限检查、CR3 激活、CPL3 入口、测试 syscall、运行时页回收、Ring 0 协作式调度、VFS/RAMFS、QFS 测试和 QBuild 1.0.0。
+已建立基础或有限验证的能力包括：x86_64 BIOS 开发引导、初步 UEFI/OVMF 路径、GDT/TSS/IDT、异常入口、PIC/PIT/IRQ、物理页分配器、4 KiB 分页、有限内核堆、ELF64 加载器、实验性进程运行时、私有页表根、用户栈权限检查、CR3 激活、CPL3 入口、测试 syscall、运行时页回收、PIT 驱动的固定双 Ring 0 任务抢占式调度（待硬件运行验收）、VFS/RAMFS、QFS 测试和 QBuild 1.0.0。
 
-仍未完成的工作包括 fault-safe user-copy、全面用户异常恢复、多独立进程并发调度、每任务内核栈、完整进程/线程生命周期、生产级 syscall ABI、抢占式调度、SMP、完整 QBoot BIOS 管理器、UEFI 加固、持久化存储、完整驱动生态、桌面、安装器、恢复环境、完整双语体验和全面安全审计。
+仍未完成的工作包括 fault-safe user-copy、全面用户异常恢复、多独立进程并发调度、每任务内核栈、完整进程/线程生命周期、生产级 syscall ABI、动态进程/线程调度、SMP、完整 QBoot BIOS 管理器、UEFI 加固、持久化存储、完整驱动生态、桌面、安装器、恢复环境、完整双语体验和全面安全审计。
 
 本次查询时，提交 `927eb3665cb2a9b83670749ed84e2555709ba255` 对应的 [GitHub Actions Run #19](https://github.com/qmjy592/qmjyOS/actions/runs/44794506369) 中，Code and QBuild validation 已通过，x86_64 BIOS build and QEMU boot test 已通过，UEFI/OVMF Job 仍在运行。因此不能将整个 workflow 标记为全绿。
 
@@ -349,3 +369,16 @@ QBuild 1.0.0 的开发目标是在 v0.5.0 基础上提供稳定的构建与工�
 The host suite includes `test-process-runtime`, `test-scheduler-aspace`, and `test-syscall-x86_64-abi`. BIOS and UEFI QEMU runtime checks require the private CR3, CPL3, process-exit/page-reclamation markers as well as scheduler progress. See [Phase 3 Runtime Validation](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md).
 
 主机侧测试包含 `test-process-runtime`、`test-scheduler-aspace` 和 `test-syscall-x86_64-abi`。BIOS/UEFI QEMU 运行检查要求私有 CR3、CPL3、进程退出/页面回收标志以及调度器持续运行。详见[第三阶段运行时验收](docs/development/PHASE3_RUNTIME_VALIDATION_2026-11-21.md)。
+
+
+## Current verification snapshot — 2026-12-04
+
+The source snapshot review added a separately mapped round-robin PIT scheduling policy and direct host tests for ready-slot selection and quantum expiry, plus a static user-copy assembly/exception return-path contract test. The `check_sources.sh` validator now supports both Git checkouts and source archives without `.git`; `check_docs.py` validates maintained Markdown links, code fences and final newlines. BIOS and UEFI builds, QBuild configuration checks, and the clean host regression suite passed in the review environment.
+
+The usercopy self-test was updated to use the paging subsystem's integer status contract, test both supervisor read and write fault recovery, and emit a numeric failure status. This is a code-side correction, not proof of hardware recovery: the latest user-provided BIOS log showed the previous self-test failing, and this environment cannot run QEMU/OVMF. Phase 3 remains incomplete until BIOS and UEFI runtime markers pass. Phase 4 is currently a proposed scope only; see [the Phase 4 integration plan](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md).
+
+本次源码审计新增独立映射的 Round-Robin PIT 调度策略及其主机测试，并新增 usercopy 汇编/异常返回路径静态契约测试；源码检查脚本支持无 `.git` 的源码快照；新增 Markdown 链接、代码围栏和末尾换行检查。审计环境中的 BIOS/UEFI 构建、QBuild 配置和清理旧测试二进制后的主机回归测试均通过。
+
+usercopy 自测试现已改为使用分页子系统的整数状态接口，同时覆盖 supervisor read/write 两个故障恢复方向，并在失败时输出数值状态码。这些修改不等于硬件恢复已验收：用户最近提供的 BIOS 日志仍显示旧自测试失败，而本环境不能运行 QEMU/OVMF。BIOS 与 UEFI 运行标记通过前，第三阶段仍未完成。第四阶段目前只有建议范围，详见[第四阶段系统集成计划](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md)。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

@@ -62,5 +62,8 @@ _Static_assert(sizeof(qm_x86_64_trap_frame_t) == 176,
 
 /* Reserved internal return value: terminate the current CPL3 activation. */
 #define QM_X86_64_TRAP_EXIT_TO_KERNEL 0x8000000000000000ULL
+/* QM_USERCOPY_R1_20261121 */
+/* Resume the interrupted kernel instruction after a validated fixup. */
+#define QM_X86_64_TRAP_RESUME         0x8000000000000001ULL
 
 #endif

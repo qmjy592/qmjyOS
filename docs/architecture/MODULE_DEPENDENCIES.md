@@ -71,3 +71,17 @@ the machine-readable configuration and QBuild validation take precedence.
 This document is retained as an architectural reference.
 It does not replace the current module status model in
 `docs/architecture/MODULE_STATUS_MODEL.md`.
+
+
+## Scheduler policy mapping — 2026-12-04
+
+`SCHEDULER_PREEMPTIVE` depends directly on `SCHEDULER` and is built from `sched/policies/round_robin.c`. The policy owns ready-slot selection and quantum-expiry decisions; `sched/core/task.c` retains task lifecycle, state transitions, interrupt-stack and address-space switching. This separation is experimental and does not imply a complete thread subsystem or SMP-safe scheduler.
+
+`SCHEDULER_PREEMPTIVE` 直接依赖 `SCHEDULER`，源码映射为 `sched/policies/round_robin.c`。该策略负责就绪槽轮转选择和时间片到期判断；`sched/core/task.c` 仍负责任务生命周期、状态转换、中断栈和地址空间切换。此拆分仍属实验性实现，不代表完整线程子系统或 SMP 安全调度器。
+
+
+## Scheduler policy mapping update — 2026-12-04
+
+`SCHEDULER_PREEMPTIVE` is mapped to `sched/policies/round_robin.c` and depends on `SCHEDULER`. This source mapping provides a separately testable ready-slot selection and quantum policy. It does not implement dynamic thread lifecycle, SMP scheduling or establish hardware preemption acceptance; the module remains `experimental`.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

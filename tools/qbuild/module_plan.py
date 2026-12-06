@@ -23,6 +23,8 @@ SOURCES_64 = {
         ("arch/x86_64/boot/entry64.S", "arch/x86_64/boot/entry64.o"),
         ("arch/x86_64/gdt/gdt_load.S", "arch/x86_64/gdt/gdt_load.o"),
         ("arch/x86_64/cpu/ring3_entry.S", "arch/x86_64/cpu/ring3_entry.o"),
+        # QM_USERCOPY_R1_20261121
+        ("arch/x86_64/cpu/usercopy.S", "arch/x86_64/cpu/usercopy.o"),
         ("arch/x86_64/cpu/switch.S", "arch/x86_64/cpu/switch.o"),
         ("arch/x86_64/idt/idt.c", "arch/x86_64/idt/idt.o"),
         ("arch/x86_64/interrupts/exception.c", "arch/x86_64/interrupts/exception.o"),
@@ -32,11 +34,21 @@ SOURCES_64 = {
         ("arch/x86_64/interrupts/irq.c", "arch/x86_64/interrupts/irq.o"),
         ("arch/x86_64/interrupts/irq_entry.S", "arch/x86_64/interrupts/irq_entry.o"),
     ],
+    "SMP": [
+        ("arch/x86_64/smp/cpu_local.c", "arch/x86_64/smp/cpu_local.o"),
+        ("arch/x86_64/smp/acpi_madt.c", "arch/x86_64/smp/acpi_madt.o"),
+    ],
     "KERNEL_CORE": [
         ("kernel/core/main.c", "kernel/core/main.o"),
         ("kernel/core/boot_info.c", "kernel/core/boot_info.o"),
         ("kernel/core/init_registry.c", "kernel/core/init_registry.o"),
         ("kernel/core/memory_ops.c", "kernel/core/memory_ops.o"),
+    ],
+    "DRIVER_PCI": [
+        ("drivers/pci/pci.c", "drivers/pci/pci.o"),
+    ],
+    "DRIVER_STORAGE": [
+        ("drivers/storage/pci_ide.c", "drivers/storage/pci_ide.o"),
     ],
     "DRIVER_BLOCK": [
         ("drivers/block/block.c", "drivers/block/block.o"),
@@ -62,6 +74,10 @@ SOURCES_64 = {
     ],
     "SCHEDULER": [
         ("sched/core/task.c", "sched/core/task.o"),
+        ("sched/core/thread_manager.c", "sched/core/thread_manager.o"),
+    ],
+    "SCHEDULER_PREEMPTIVE": [
+        ("sched/policies/round_robin.c", "sched/policies/round_robin.o"),
     ],
     "SYSCALL": [
         ("kernel/syscall/syscall.c", "kernel/syscall/syscall.o"),

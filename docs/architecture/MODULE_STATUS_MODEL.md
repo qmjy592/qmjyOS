@@ -66,13 +66,17 @@ This document does not change the current configuration format.
 
 ## Current inventory snapshot
 
-QBuild 1.0.0 reported this metadata on 2026-11-21:
+QBuild 1.0.0 reported this metadata for the reviewed source snapshot on 2026-12-04:
 
-- Total modules: 58
-- Source-mapped modules: 22
-- Modules in current build plan: 17
+- Total modules: 59
+- Source-mapped modules: 24
+- Modules in current BIOS build plan: 19
 - `implemented`: 1
-- `experimental`: 20
-- `planned`: 37
+- `experimental`: 24
+- `planned`: 34
 
-These are configuration counts, not test coverage or runtime completion percentages.
+The `SCHEDULER_PREEMPTIVE` policy now has its own source mapping under `sched/policies/round_robin.c` and is enabled in the x86_64 BIOS build. `QBOOT_UEFI` and `DRIVER_BLOCK` are marked experimental because source and build paths exist but the product-level acceptance scope remains incomplete.
+
+These are configuration counts, not test coverage or runtime completion percentages. A fresh target runtime result is still required for the Ring 3 user-copy fault path.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

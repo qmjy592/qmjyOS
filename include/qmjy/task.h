@@ -43,10 +43,13 @@ qm_status_t qm_thread_create(
 );
 
 qm_status_t qm_thread_exit(int exit_code);
+qm_status_t qm_thread_try_join(qm_thread_id_t thread, int *out_exit_code);
+qm_status_t qm_thread_join(qm_thread_id_t thread, int *out_exit_code);
 
-qm_status_t qm_scheduler_start(void);
+qm_bool_t qm_scheduler_is_started(void);
 qm_status_t qm_scheduler_yield(void);
 
+/* Scheduler-facing handles are qm_thread_id_t values returned by create. */
 qm_status_t qm_scheduler_block(qm_task_id_t task);
 qm_status_t qm_scheduler_wake(qm_task_id_t task);
 

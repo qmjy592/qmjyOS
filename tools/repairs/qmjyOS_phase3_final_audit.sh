@@ -52,8 +52,8 @@ run_optional() {
 }
 
 # 1. Toolchain/configuration and module graph.
-run_check "QBuild doctor" ./qbuild doctor
-run_check "QBuild self-test" ./qbuild self-test
+run_check "QBuild doctor" bash tools/qbuild/qbuild doctor
+run_check "QBuild self-test" bash tools/qbuild/qbuild self-test
 if [ -f tools/qbuild/module_plan.py ]; then
     run_check "Module plan consistency" python3 tools/qbuild/module_plan.py --check
 else
@@ -62,10 +62,10 @@ fi
 run_check "Tracked shell/Python source checks" bash tools/ci/check_sources.sh
 
 # 2. Both x86_64 boot targets: compile/link and their registered test suites.
-run_check "BIOS complete build" ./qbuild build --arch x86_64 --boot bios --jobs 2
-run_check "BIOS complete test suite" ./qbuild test --arch x86_64 --boot bios --jobs 2
-run_check "UEFI complete build" ./qbuild build --arch x86_64 --boot uefi --jobs 2
-run_check "UEFI test suite" ./qbuild test --arch x86_64 --boot uefi --jobs 2
+run_check "BIOS complete build" bash tools/qbuild/qbuild build --arch x86_64 --boot bios --jobs 2
+run_check "BIOS complete test suite" bash tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 2
+run_check "UEFI complete build" bash tools/qbuild/qbuild build --arch x86_64 --boot uefi --jobs 2
+run_check "UEFI test suite" bash tools/qbuild/qbuild test --arch x86_64 --boot uefi --jobs 2
 
 # 3. Explicit format/layout and security-oriented CI checks, when present.
 if [ -f tests/boot/test_uefi_elf_layout.py ] && [ -f kernel64-uefi.elf ]; then

@@ -150,7 +150,27 @@ The user reported the QEMU BIOS serial output passing these markers on Termux: `
 
 Host regression targets include `test-process-runtime`, `test-scheduler-aspace`, and `test-syscall-x86_64-abi`. They do not prove hardware TLB behavior, safe recovery from arbitrary user faults, concurrent process scheduling, or production syscall semantics. User-copy validation currently preflights mappings and then directly copies; complete fault-safe copy recovery is still outstanding.
 
-Remaining Phase 3 work includes fault-safe user copy, broader user exception recovery, process concurrency, per-task kernel stack/context integration, preemptive scheduling, syscall authorization and ABI stabilization, and security review.
+Remaining Phase 3 work at the 2026-11-21 snapshot included fault-safe user copy, broader user exception recovery, process concurrency, per-task kernel stack/context integration, preemptive scheduling, syscall authorization and ABI stabilization, and security review. The following dated update records later work without rewriting this historical account.
+
+## Phase 3 runtime update — 2026-11-22
+
+- The R1 path now has a supervisor page-fault fixup for the explicit user-copy assembly spans and an active-process `qm_process_runtime_copy_from_user()` wrapper.
+- The initial syscall ABI now includes a bounded `write` operation: only descriptors 1 and 2 are accepted; writes are capped at 128 bytes; the user buffer is copied through the active process address space before serial output. The embedded Ring 3 test program exercises it. Host checks reject invalid user ranges and copies without an active process.
+- The first R2/R4 source batch gave each fixed task a normal execution stack and a separate 4 KiB TSS.RSP0 interrupt stack, and added PIT-IRQ-driven preemption for two Ring 0 tasks. Those earlier limits are superseded by the unified batch below; the dated record remains as history.
+- `QMjy_SMP_ENABLED` defaults to 0. No AP startup, APIC implementation, per-CPU state or SMP-safe lock layer is present in this source snapshot.
+
+## Unified R2/R6 follow-on batch — 2026-11-22
+
+- Two independent ELF processes are now prepared before scheduler start and assigned to two user-task slots alongside two Ring 0 demonstration tasks. The Ring 3 smoke programs therefore enter through the scheduler instead of running as a pre-scheduler one-off probe.
+- The process runtime provides a kernel-root/process-root switch operation with READY/RUNNING metadata transitions. Process exit returns to the kernel page-table root before runtime-owned pages are destroyed.
+- Each task has separate context and TSS.RSP0 stacks. `ring3_saved_kernel_rsp_ptr` selects a task-owned Ring 0 continuation slot so a suspended user task can return to its own scheduler context after syscall exit or a contained user fault.
+- PIT scheduling rotates the fixed four slots on a five-tick quantum. Host tests validate runtime switching, address-space activation, TSS setter selection and user-task setup; those tests do not exercise the CPU's real privilege-transition stack path.
+- QBoot BIOS Stage 1 and kernel reads now retry failed EDD operations up to three attempts with drive reset. Stage 2 verifies CRC-32 of the padded kernel before handoff. A host image test checks the stage signatures/sizes, sector layout, CRC constant, an executable model of the assembly CRC loop and image concatenation.
+- The UEFI loader now rejects file reads that make no progress or report more bytes than requested. PE/COFF and ELF layout checks pass.
+- Host regressions and ASan/UBSan pass, and BIOS/UEFI artifacts build. QEMU was unavailable in the review environment; fresh BIOS/UEFI runtime evidence for scheduled user tasks, TSS.RSP0 switching and the CRC failure path is still required.
+- CRC-32 is not cryptographic authentication. Full QBoot menus/entry persistence/Secure Boot, dynamic thread/process lifecycle, AP startup/APIC, per-CPU data and SMP-safe synchronization remain outside this batch.
+
+These increments do not complete Phase 3. Hardware privilege-stack verification, dynamic task/thread lifecycle, production syscall authorization, SMP, complete QBoot and security review remain open.
 
 
 ## Current CI evidence snapshot — 2026-11-21
@@ -158,3 +178,61 @@ Remaining Phase 3 work includes fault-safe user copy, broader user exception rec
 For commit `927eb3665cb2a9b83670749ed84e2555709ba255`, [GitHub Actions Run #19](https://github.com/qmjy592/qmjyOS/actions/runs/44794506369) was in progress when checked. Code/QBuild validation and the x86_64 BIOS build/QEMU boot job had succeeded. The UEFI/OVMF job was still running. Re-check the run before making a final CI claim.
 
 对于提交 `927eb3665cb2a9b83670749ed84e2555709ba255`，查询时 Run #19 仍在运行。代码/QBuild 验证和 BIOS 构建/QEMU 启动已通过，UEFI/OVMF Job 仍在运行。
+
+
+## Unified closeout batch 3 — 2026-11-23
+
+The third unified increment extends the process/runtime and scheduler baseline
+with explicit `BLOCKED` process state, runtime block/wake transitions, loading a
+new private address space while another process is active, reusable user-task
+slots, task sleep deadlines, and scheduler wake-up handling. Syscall ABI v1 now
+reserves and registers the `getpid`, `yield`, `sleep`, and `spawn` service
+numbers alongside the existing exit/echo/write calls. The spawn handler copies
+both the process name and bounded ELF image through the active process's
+fault-safe user-copy path before loading and scheduling the child.
+
+The x86_64 SMP foundation now includes a bounded per-CPU local-record registry,
+CPUID-based APIC ID discovery, per-CPU task/tick fields, and acquire/release
+spinlocks with IRQ-save helpers. The BSP registers its local record during
+architecture initialization. AP startup, Local APIC initialization/IPI routing,
+ACPI MADT enumeration, and cross-core scheduler integration are still gated;
+this increment does not claim that secondary CPUs are online.
+
+QBoot gains a source-contract regression test covering BIOS EDD retries,
+E820 discovery, kernel CRC32 validation, UEFI bounded file reads and the
+ExitBootServices retry contract. The BIOS CRC remains an accidental-corruption
+check, not cryptographic authentication. Boot-menu persistence, signed kernel
+verification/Secure Boot, and full hardware compatibility testing remain part
+of the continuing QBoot work.
+
+Host verification for this increment includes process metadata/runtime tests,
+scheduler block/sleep/wake tests, concurrent SMP spinlock tests, syscall ABI
+registry tests, QBuild module-plan validation, and BIOS/UEFI image builds.
+Real firmware/QEMU execution remains a separate validation step on the target
+Termux environment.
+
+
+## Source audit update — 2026-12-04
+
+The uploaded source snapshot was re-audited. A dedicated round-robin policy source (`sched/policies/round_robin.c`) is now connected to the scheduler and has direct host tests for ready selection and quantum expiry. The module is enabled as an experimental policy in the x86_64 BIOS build. The source-syntax validator now works without `.git`, and CI has a repository-local Markdown link/fence/newline check.
+
+The user-copy runtime self-test had an outstanding failure in the latest user-provided BIOS serial log. The self-test now has an explicit absent-page probe, correct paging-status typing, read-fault and write-fault coverage, and a numeric failure status in serial output. The actual #PF recovery path has not been re-proven in this review environment because QEMU/OVMF are unavailable here. The current host suite passing does not supersede that runtime blocker. Phase 3 is therefore still incomplete; SMP AP startup, dynamic threads, complete QBoot management, comprehensive fault containment and the security audit also remain open.
+
+本次源码快照复审新增独立 Round-Robin 策略源码，并接入调度器和主机测试；无 `.git` 的源码包也可运行语法检查；CI 新增 Markdown 本地链接、代码围栏和换行检查。
+
+用户最近提供的 BIOS 串口日志仍存在 usercopy 运行自测试失败。本次对自测试增加明确的未映射页探测、正确的分页状态类型、读/写故障恢复覆盖和数值失败状态输出。但由于当前审计环境没有 QEMU/OVMF，真实 #PF 恢复路径尚未在本轮重新证明。主机测试通过不能取代该运行时阻塞，因此第三阶段仍未完成；SMP AP 启动、动态线程、完整 QBoot 管理、全面异常隔离和安全审计仍是未完成工作。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+
+
+## Current status addendum — 2026-12-07 / 当前状态补充
+
+This dated addendum supersedes the older 2026-12-04 paragraph that reports the user-copy runtime self-test as still failing. The developer subsequently reported fresh BIOS and UEFI QEMU runs passing the recoverable supervisor page-fault user-copy marker, Ring 3 entry, checked write syscall, CPL3-origin PIT preemption with a dedicated RSP0 stack, process exit/page reclamation and scheduler progress. The raw logs remain in the developer's Termux `build/test-evidence/` directory and were not included in the uploaded source archive.
+
+本补充覆盖本文较早的 2026-12-04 状态段落（其中记录 user-copy 运行自测试仍失败）。开发者随后报告新一轮 BIOS 与 UEFI QEMU 运行通过可恢复 supervisor page-fault user-copy 标记、Ring 3 入口、经校验的 write 系统调用、使用独立 RSP0 栈的 CPL3 来源 PIT 抢占、进程退出/页面回收及调度器推进。原始日志仍保存在开发者 Termux 的 `build/test-evidence/` 中，未包含在本次源码压缩包。
+
+Phase 1 and Phase 2 are accepted. Phase 3 runtime validation has passed for the reported single-core BIOS/UEFI paths, but formal acceptance remains pending the SMP/AP-startup and broader lifecycle/security gates. Phase 4 implementation is in progress; the ACPI/PCI/block-device foundations described in the 2026-12-05 batch report are not a complete hardware storage integration.
+
+第一、二阶段已验收。开发者报告的单核 BIOS/UEFI 路径第三阶段运行时验证已通过，但正式验收仍受 SMP/AP 启动以及更广泛生命周期/安全门槛约束。第四阶段正在实现；2026-12-05 批次报告中的 ACPI/PCI/块设备基础并不等于完整硬件存储集成。
+
+See [Phase 3 Closeout Status](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md) for the authoritative current evidence and remaining gates.

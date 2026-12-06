@@ -68,9 +68,16 @@ static qm_status_t noflush_read(qm_block_device_id_t id, qm_u64_t lba,
     (void)lba; (void)count; (void)buffer;
     return id == NOFLUSH_DEV_ID ? QM_OK : QM_ERR_NOT_FOUND;
 }
+static qm_status_t noflush_write(qm_block_device_id_t id, qm_u64_t lba,
+                                  qm_u32_t count, const void *buffer)
+{
+    (void)lba; (void)count; (void)buffer;
+    return id == NOFLUSH_DEV_ID ? QM_OK : QM_ERR_NOT_FOUND;
+}
+
 static const qm_block_device_ops_t noflush_ops = {
     .read = noflush_read,
-    .write = 0,
+    .write = noflush_write,
     .flush = 0
 };
 
@@ -461,7 +468,7 @@ static int test_legacy_v1_read_only(void)
             "legacy QFS v1 must not accept unsafe mutations");
     REQUIRE(qfs_unmount() == VFS_OK,
             "legacy read-only unmount does not require a flush callback");
-    printf("[QFS CRASH PASS] QFS v1 data remains readable and read-only\\n");
+    printf("[QFS CRASH PASS] QFS v1 data remains readable and read-only\n");
     return 0;
 }
 

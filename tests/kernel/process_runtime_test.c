@@ -67,14 +67,19 @@ int mm_alloc_page(uint64_t *physical_address)
 
 int mm_free_page(uint64_t physical_address)
 {
-    uintptr_t base = (uintptr_t)&physical_pages[0][0];
-    uintptr_t end = (uintptr_t)&physical_pages[TEST_PAGE_COUNT][0];
+    const uintptr_t base = (uintptr_t)physical_pages;
+    const uintptr_t end = base + sizeof(physical_pages);
+    const uintptr_t address = (uintptr_t)physical_address;
+    uintptr_t offset;
     size_t index;
-    if (physical_address < base || physical_address >= end ||
-        ((physical_address - base) & 4095U) != 0)
+
+    if (address < base || address >= end)
         return MM_ERR_ARGUMENT;
-    index = (size_t)((physical_address - base) / 4096U);
-    if (!physical_used[index])
+    offset = address - base;
+    if ((offset & (4096U - 1U)) != 0)
+        return MM_ERR_ARGUMENT;
+    index = (size_t)(offset / 4096U);
+    if (index >= TEST_PAGE_COUNT || !physical_used[index])
         return MM_ERR_ARGUMENT;
     physical_used[index] = 0;
     ++physical_free_count;
@@ -145,8 +150,10 @@ int main(void)
     struct test_phdr *bad_ph;
     qm_process_handle_t first = 0;
     qm_process_handle_t second = 0;
+    qm_process_handle_t third = 0;
     qm_process_runtime_info_t first_info;
     qm_process_runtime_info_t second_info;
+    qm_process_runtime_info_t third_info;
     qm_process_info_t process_info;
     uint64_t first_code_pa = 0;
     uint64_t second_code_pa = 0;
@@ -157,6 +164,10 @@ int main(void)
     assert(vm_init() == VM_OK);
     assert(qm_process_runtime_init() == QM_OK);
     initial_free = mm_free_pages();
+    assert(mm_free_page((uint64_t)(uintptr_t)physical_pages +
+                        sizeof(physical_pages)) == MM_ERR_ARGUMENT);
+    assert(mm_free_page((uint64_t)(uintptr_t)physical_pages + 1U) ==
+           MM_ERR_ARGUMENT);
 
     make_elf(elf);
     assert(qm_process_runtime_load("runtime-one", elf, sizeof(elf),
@@ -196,11 +207,97 @@ int main(void)
 
     assert(qm_process_runtime_activate(first) == QM_OK);
     assert(vm_current_root_physical() == first_info.root_physical);
-    assert(qm_process_runtime_exit_current(17) == QM_OK);
+    {
+        const uint8_t payload[4] = { 'U', 'S', 'E', 'R' };
+        uint8_t copied[4] = { 0, 0, 0, 0 };
+        uint64_t data_pa = 0;
+        uint64_t data_flags = 0;
+        assert(qm_process_runtime_copy_to_user(0x40001010ULL, payload,
+                                               sizeof(payload)) == QM_OK);
+        assert(qm_process_runtime_query_page(first, 0x40001010ULL,
+                                              &data_pa, &data_flags) == QM_OK);
+        assert(((const uint8_t *)(uintptr_t)data_pa)[0] == 'U');
+        assert(qm_process_runtime_copy_from_user(copied, 0x40001010ULL,
+                                                 sizeof(copied)) == QM_OK);
+        assert(copied[0] == 'U' && copied[1] == 'S' &&
+               copied[2] == 'E' && copied[3] == 'R');
+        assert(qm_process_runtime_copy_to_user(0x40000000ULL, payload,
+                                               sizeof(payload)) ==
+               QM_ERR_PERMISSION);
+        assert(qm_process_runtime_validate_user_context(
+                   first_info.entry, first_info.user_stack_pointer,
+                   0x202U) == QM_OK);
+        assert(qm_process_runtime_validate_user_context(
+                   0x40001010ULL, first_info.user_stack_pointer,
+                   0x202U) == QM_ERR_PERMISSION);
+        assert(qm_process_runtime_validate_user_context(
+                   first_info.entry, first_info.user_stack_pointer,
+                   0x3202U) == QM_ERR_PERMISSION);
+    }
+
+    /* Loading a child while a different process is actively running is safe. */
+    assert(qm_process_runtime_load("runtime-three", elf, sizeof(elf),
+                                   &third) == QM_OK);
+    assert(third != 0 && third != first && third != second);
+    assert(vm_current_root_physical() == first_info.root_physical);
+    assert(qm_process_runtime_query(third, &third_info) == QM_OK);
+    assert(third_info.state == QM_PROCESS_READY);
+    assert(qm_process_runtime_set_parent(third, first) == QM_OK);
+    assert(qm_process_runtime_wait(first, third, &process_info.exit_code) ==
+           QM_ERR_BUSY);
+    assert(qm_process_runtime_wait(second, third, &process_info.exit_code) ==
+           QM_ERR_PERMISSION);
+    assert(qm_process_runtime_terminate(third, -3) == QM_OK);
+    assert(qm_process_runtime_wait(first, third, &process_info.exit_code) ==
+           QM_OK);
+    assert(process_info.exit_code == -3);
+    assert(qm_process_runtime_reap(third) == QM_OK);
+    assert(vm_current_root_physical() == first_info.root_physical);
+
+    assert(qm_process_runtime_switch(second) == QM_OK);
+    assert(vm_current_root_physical() == second_info.root_physical);
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_READY);
+    assert(qm_process_query(second, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_RUNNING);
+    assert(qm_process_runtime_switch(first) == QM_OK);
+    assert(vm_current_root_physical() == first_info.root_physical);
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_RUNNING);
+    assert(qm_process_query(second, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_READY);
+    {
+        uint8_t rejected_copy[4] = {0};
+        assert(qm_process_runtime_copy_from_user(NULL, 0x40000000ULL, 1U) ==
+               QM_ERR_INVALID);
+        assert(qm_process_runtime_copy_from_user(rejected_copy, 0x200000ULL,
+                                                 sizeof(rejected_copy)) ==
+               QM_ERR_PERMISSION);
+    }
+    assert(qm_process_runtime_switch(0) == QM_OK);
+    assert(vm_current_root_physical() == vm_root_physical());
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_READY);
+    assert(qm_process_runtime_activate(first) == QM_OK);
+    assert(qm_process_runtime_block_current() == QM_OK);
+    assert(vm_current_root_physical() == vm_root_physical());
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_BLOCKED);
+    assert(qm_process_runtime_wake(first) == QM_OK);
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_READY);
+    assert(qm_process_runtime_activate(first) == QM_OK);
+    assert(vm_current_root_physical() == first_info.root_physical);
+    assert(qm_process_runtime_fault_current(32U) == QM_ERR_INVALID);
+    assert(qm_process_query(first, &process_info) == QM_OK);
+    assert(process_info.state == QM_PROCESS_RUNNING);
+    assert(qm_process_runtime_fault_current(6U) == QM_OK);
+    assert(qm_process_runtime_copy_from_user((uint8_t[1]){0},
+                                             0x40000000ULL, 1U) == QM_ERR_STATE);
     assert(vm_current_root_physical() == vm_root_physical());
     assert(qm_process_query(first, &process_info) == QM_OK);
     assert(process_info.state == QM_PROCESS_EXITED);
-    assert(process_info.exit_code == 17);
+    assert(process_info.exit_code == -134);
     assert(qm_process_runtime_reap(first) == QM_OK);
     assert(mm_free_pages() == initial_free - 3U);
 
@@ -254,6 +351,6 @@ int main(void)
     assert(mm_free_pages() == initial_free);
     assert(vm_tables_used() == 3U);
 
-    puts("ELF-to-process private address-space runtime tests: PASS");
+    puts("ELF runtime, user-copy, context validation, parent/wait and user-exception isolation: PASS");
     return 0;
 }

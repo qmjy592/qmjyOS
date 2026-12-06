@@ -96,6 +96,7 @@ case "$RUN_ID" in
 esac
 
 resolve_ovmf_firmware
+bash tools/qboot/prepare_fresh_artifacts.sh uefi "$EVIDENCE_DIR/build-$RUN_ID.txt" || fail "Fresh UEFI build failed"
 [ -s "$ESP/EFI/BOOT/BOOTX64.EFI" ] || fail "BOOTX64.EFI is missing"
 [ -s "$ESP/EFI/QMJYOS/KERNEL64-UEFI.ELF" ] || fail "kernel ELF is missing from ESP"
 command -v "$QEMU" >/dev/null 2>&1 || fail "QEMU not found"
@@ -135,12 +136,18 @@ require_marker "$SERIAL_LOG" "[QBOOT UEFI] ExitBootServices PASS"
 require_marker "$SERIAL_LOG" "[QBOOT UEFI] qm_boot_info_t validated"
 require_marker "$SERIAL_LOG" "[BOOT] UEFI qm_boot_info_t accepted."
 require_marker "$SERIAL_LOG" "Hello, x86_64 kernel!"
+# QM_USERCOPY_R1_20261121
+require_marker "$SERIAL_LOG" "[Usercopy] Recoverable supervisor page-fault copy fixup: PASS."
 require_marker "$SERIAL_LOG" "Physical page allocator: initialized from qm_boot_info_t memory map."
 require_marker "$SERIAL_LOG" "[Ring 3] Basic privilege transition: PASS."
-require_marker "$SERIAL_LOG" "[Ring 3] Private PML4 and USER/RW/NX stack: ready."
+require_marker "$SERIAL_LOG" "[Ring 3] User process tasks configured: PASS."
+require_marker "$SERIAL_LOG" "[Ring 3] Private PML4 and USER/RW/NX stacks: ready."
 require_marker "$SERIAL_LOG" "[Ring 3] Private CR3 activated. Entering CPL3."
+require_marker "$SERIAL_LOG" "[Ring 3] Checked write syscall via user-copy: PASS."
+require_marker "$SERIAL_LOG" "[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS."
 require_marker "$SERIAL_LOG" "[Ring 3] ELF process exit and page reclamation: PASS."
-require_marker "$SERIAL_LOG" "Starting cooperative Ring 0 scheduler."
+require_marker "$SERIAL_LOG" "Scheduler initialized (2 kernel tasks, 8 user task slots, idle context)."
+require_marker "$SERIAL_LOG" "Starting unified preemptive task scheduler."
 require_marker "$SERIAL_LOG" "[task A] running"
 require_marker "$SERIAL_LOG" "[task B] running"
 

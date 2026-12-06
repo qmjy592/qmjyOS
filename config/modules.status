@@ -3,9 +3,10 @@
 
 QBOOT=planned
 QBOOT_BIOS=experimental
-QBOOT_UEFI=planned
+QBOOT_UEFI=experimental
 ARCH_X86_64=experimental
 ARCH_AARCH64=planned
+SMP=experimental
 KERNEL_CORE=experimental
 KERNEL_SECURITY=planned
 KERNEL_MODULES=planned
@@ -17,12 +18,12 @@ MM_VIRTUAL=planned
 PROCESS=experimental
 THREAD=planned
 SCHEDULER=experimental
-SCHEDULER_PREEMPTIVE=planned
+SCHEDULER_PREEMPTIVE=experimental
 IPC=experimental
 SYSCALL=experimental
 DRIVER_SERIAL=experimental
-DRIVER_PCI=planned
-DRIVER_BLOCK=planned
+DRIVER_PCI=experimental
+DRIVER_BLOCK=experimental
 DRIVER_STORAGE=planned
 DRIVER_NETWORK=planned
 DRIVER_DISPLAY=planned

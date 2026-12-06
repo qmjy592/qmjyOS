@@ -25,3 +25,5 @@ QBuild maps `mm/heap/heap.c` into `MM_HEAP`, and `kernel/core/main.c` initialize
 ## Not claimed
 
 This does not complete `MM_SLAB`, general virtual memory, multi-CPU safety, interrupt-safe allocation, DMA allocation or user-space memory allocation.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

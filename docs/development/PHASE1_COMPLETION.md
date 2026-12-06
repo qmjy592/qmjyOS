@@ -111,3 +111,5 @@ The current BIOS boot path remains a development bootstrap.
 
 The repository worktree is intentionally left uncommitted until the
 maintainer reviews and publishes this phase.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

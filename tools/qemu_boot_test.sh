@@ -25,6 +25,8 @@ esac
 mkdir -p "$EVIDENCE_DIR" || fail "Cannot create evidence directory: $EVIDENCE_DIR"
 [ ! -e "$LOG_FILE" ] || fail "Evidence log already exists; refusing to overwrite it"
 
+bash tools/qboot/prepare_fresh_artifacts.sh qemu "$EVIDENCE_DIR/build-$RUN_ID.txt" || fail "Fresh QEMU build failed"
+
 for file in kernel.elf kernel64.elf kernel64.bin; do
     [ -s "$file" ] || fail "$file does not exist or is empty"
 done
@@ -82,20 +84,26 @@ require_log() {
 
 # Confirm the 64-bit kernel reached its runtime initialization.
 require_log "Hello, x86_64 kernel!"
+# QM_USERCOPY_R1_20261121
+require_log "[Usercopy] Recoverable supervisor page-fault copy fixup: PASS."
 
 # Confirm the isolated Ring 3 transition returned to Ring 0.
 require_log "[Ring 3] Basic privilege transition: PASS."
-require_log "[Ring 3] Private PML4 and USER/RW/NX stack: ready."
+require_log "[Ring 3] User process tasks configured: PASS."
+require_log "[Ring 3] Private PML4 and USER/RW/NX stacks: ready."
 require_log "[Ring 3] Private CR3 activated. Entering CPL3."
 require_log "[Ring 3] ELF process exit and page reclamation: PASS."
+require_log "[Ring 3] Checked write syscall via user-copy: PASS."
+require_log "[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS."
 
-# Confirm the cooperative scheduler started.
-require_log "Starting cooperative Ring 0 scheduler."
+# Confirm the PIT-preemptive scheduler started.
+require_log "Scheduler initialized (2 kernel tasks, 8 user task slots, idle context)."
+require_log "Starting unified preemptive task scheduler."
 
 # Confirm both tasks actually executed.
 require_log "[task A] running"
 require_log "[task B] running"
 
 echo "[QEMU BOOT PASS] Kernel remained alive for ${TIMEOUT_SECONDS}s."
-echo "[QEMU BOOT PASS] BIOS boot, Ring 3 test and two-task scheduling verified."
+echo "[QEMU BOOT PASS] BIOS boot, Ring 3 test and PIT-preemptive two-task scheduling verified."
 echo "[QEMU BOOT] Runtime evidence retained: $LOG_FILE"

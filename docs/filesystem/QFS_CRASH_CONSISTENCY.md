@@ -49,3 +49,5 @@ v1 数据应先备份或导出。当前不进行自动原地迁移。
 此外还会在 journal replay 的每个写入/flush 边界再次中断恢复，验证多次重启后的幂等性。
 测试同时确认 v1 文件仍可读取、v1 修改请求被拒绝，以及缺少 flush 回调的设备不能格式化
 QFS v2。
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

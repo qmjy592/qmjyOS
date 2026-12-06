@@ -522,11 +522,14 @@ static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
 
     offset = 0;
     while (offset < file_size) {
-        EFI_UINTN amount = file_size - offset;
+        EFI_UINTN requested = file_size - offset;
+        EFI_UINTN amount = requested;
         status = file->Read(file, &amount, buffer + offset);
-        if (EFI_ERROR(status) || amount == 0) {
+        if (EFI_ERROR(status) || amount == 0 || amount > requested) {
             bs->FreePool(buffer); file->Close(file); root->Close(root);
-            return EFI_ERROR(status) ? status : 0x8000000000000007ULL;
+            if (EFI_ERROR(status))
+                return status;
+            return amount > requested ? EFI_LOAD_ERROR : 0x8000000000000007ULL;
         }
         offset += amount;
     }

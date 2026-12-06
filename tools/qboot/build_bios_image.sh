@@ -8,7 +8,7 @@ KERNEL_BIN="${KERNEL_BIN:-kernel64.bin}"
 BUILD_DIR="${QBOOT_BUILD_DIR:-build/qboot}"
 QBOOT_IMAGE="${QBOOT_IMAGE:-$BUILD_DIR/qboot-bios.img}"
 
-for tool in clang ld.lld dd od wc tr cat mkdir dirname; do
+for tool in clang ld.lld dd od wc tr cat mkdir dirname python3; do
     command -v "$tool" >/dev/null 2>&1 || {
         echo "[QBOOT BUILD FAIL] Missing tool: $tool" >&2
         exit 1
@@ -32,9 +32,23 @@ if [ "$KERNEL_SECTORS" -lt 1 ] || [ "$KERNEL_SECTORS" -gt 768 ]; then
     exit 1
 fi
 
+dd if="$KERNEL_BIN" of="$BUILD_DIR/kernel.padded" \
+    bs=512 conv=sync status=none
+
+KERNEL_CRC32=$(python3 - "$BUILD_DIR/kernel.padded" <<'PYCRC'
+import pathlib
+import sys
+import zlib
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+print(f"0x{zlib.crc32(data) & 0xffffffff:08X}")
+PYCRC
+)
+
 cat > "$BUILD_DIR/kernel_layout.inc" <<EOF_LAYOUT
 .equ KERNEL_SECTORS, $KERNEL_SECTORS
 .equ KERNEL_LBA, $KERNEL_LBA
+.equ KERNEL_CRC32, $KERNEL_CRC32
 EOF_LAYOUT
 
 clang --target=i386-unknown-none -m32 -c \
@@ -75,9 +89,6 @@ BOOT_SIGNATURE=$(od -An -tx1 -j510 -N2 "$BUILD_DIR/stage1.bin" | tr -d ' \n')
     exit 1
 }
 
-dd if="$KERNEL_BIN" of="$BUILD_DIR/kernel.padded" \
-    bs=512 conv=sync status=none
-
 cat "$BUILD_DIR/stage1.bin" \
     "$BUILD_DIR/stage2.bin" \
     "$BUILD_DIR/kernel.padded" \
@@ -90,6 +101,8 @@ ACTUAL_BYTES=$(wc -c < "$QBOOT_IMAGE" | tr -d ' ')
     echo "[QBOOT BUILD FAIL] Image size mismatch" >&2
     exit 1
 }
+
+python3 tests/boot/test_qboot_bios_image.py "$BUILD_DIR" "$QBOOT_IMAGE"
 
 echo "[QBOOT BUILD PASS] Stage 1: $STAGE1_BYTES bytes"
 echo "[QBOOT BUILD PASS] Stage 2: $STAGE2_BYTES bytes"

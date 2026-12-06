@@ -26,14 +26,26 @@ _start:
     testw $1, %cx
     jz disk_error
 
-    # Load 16 sectors of Stage 2 to 0x8000.
+    # Load 16 sectors of Stage 2 to 0x8000 with bounded BIOS retries.
+    movb $3, disk_retries
+1:
     sti
     movw $dap, %si
     movb boot_drive, %dl
     movb $0x42, %ah
     int $0x13
-    jc disk_error
+    jnc 2f
 
+    # Reset the selected drive before retrying the EDD read.
+    xorw %ax, %ax
+    movb boot_drive, %dl
+    int $0x13
+    decb disk_retries
+    jnz 1b
+    jmp disk_error
+
+2:
+    cli
     ljmp $0x0000, $0x8000
 
 disk_error:
@@ -64,6 +76,8 @@ dap:
     .quad 1
 
 boot_drive:
+    .byte 0
+disk_retries:
     .byte 0
 
 disk_error_message:

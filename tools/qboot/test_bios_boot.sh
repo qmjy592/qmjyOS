@@ -29,6 +29,7 @@ mkdir -p "$EVIDENCE_DIR" || fail "Cannot create evidence directory: $EVIDENCE_DI
 [ ! -e "$SERIAL_LOG" ] && [ ! -e "$DEBUG_LOG" ] ||
     fail "Evidence path already exists; refusing to overwrite previous logs"
 
+bash tools/qboot/prepare_fresh_artifacts.sh bios "$EVIDENCE_DIR/build-$RUN_ID.txt" || fail "Fresh BIOS build failed"
 [ -s "$IMAGE" ] || fail "BIOS image not found"
 command -v qemu-system-x86_64 >/dev/null 2>&1 ||
     fail "qemu-system-x86_64 not installed"
@@ -76,12 +77,18 @@ require_marker "$DEBUG_LOG" "QBOOT_KERNEL_LOADED"
 require_marker "$DEBUG_LOG" "QBOOT_LONG_MODE_HANDOFF"
 
 require_marker "$SERIAL_LOG" "Hello, x86_64 kernel!"
+# QM_USERCOPY_R1_20261121
+require_marker "$SERIAL_LOG" "[Usercopy] Recoverable supervisor page-fault copy fixup: PASS."
 require_marker "$SERIAL_LOG" "Physical page allocator: initialized from Multiboot mmap."
 require_marker "$SERIAL_LOG" "[Ring 3] Basic privilege transition: PASS."
-require_marker "$SERIAL_LOG" "[Ring 3] Private PML4 and USER/RW/NX stack: ready."
+require_marker "$SERIAL_LOG" "[Ring 3] User process tasks configured: PASS."
+require_marker "$SERIAL_LOG" "[Ring 3] Private PML4 and USER/RW/NX stacks: ready."
 require_marker "$SERIAL_LOG" "[Ring 3] Private CR3 activated. Entering CPL3."
+require_marker "$SERIAL_LOG" "[Ring 3] Checked write syscall via user-copy: PASS."
+require_marker "$SERIAL_LOG" "[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS."
 require_marker "$SERIAL_LOG" "[Ring 3] ELF process exit and page reclamation: PASS."
-require_marker "$SERIAL_LOG" "Starting cooperative Ring 0 scheduler."
+require_marker "$SERIAL_LOG" "Scheduler initialized (2 kernel tasks, 8 user task slots, idle context)."
+require_marker "$SERIAL_LOG" "Starting unified preemptive task scheduler."
 require_marker "$SERIAL_LOG" "[task A] running"
 require_marker "$SERIAL_LOG" "[task B] running"
 

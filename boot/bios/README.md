@@ -6,7 +6,8 @@ The current x86_64 BIOS development path contains a Multiboot bootstrap and a se
 
 - Multiboot-compatible development bootstrap into the x86_64 kernel.
 - QBoot BIOS Stage 1 (512-byte) and Stage 2 (8192-byte) disk-image components.
-- Kernel-sector sizing and LBA/image assembly checks.
+- Kernel-sector sizing, LBA/image assembly checks, and bounded EDD retry on Stage 1 and kernel reads.
+- CRC-32 validation of the complete sector-padded kernel image before the protected/long-mode handoff; the build and boot test verify the expected CRC marker.
 - Debugcon and serial markers for boot stages and kernel handoff.
 - Memory/boot handoff foundations and NX feature setup in the BIOS path.
 
@@ -14,7 +15,10 @@ The current x86_64 BIOS development path contains a Multiboot bootstrap and a se
 
 - Full boot manager and user-facing menu.
 - Robust boot-entry persistence and recovery.
+- Cryptographic authenticity/signature verification. CRC-32 detects accidental corruption only and is not a security signature.
 - Release-grade image validation, compatibility and security policy.
 - Secure boot/signature policy and final image packaging.
 
 The existing development bootstrap and QBoot disk path are not yet a completed release boot manager.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

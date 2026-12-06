@@ -16,3 +16,5 @@ then enables CR0.PG and CR0.WP. The static regression test is
 
 This is a source-level and assembly-compilation check. It is not a substitute
 for running the boot image in QEMU or on hardware.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

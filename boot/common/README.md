@@ -18,3 +18,5 @@ inside the corresponding platform directory.
 
 QBoot must be developed by qmjyOS itself.
 GRUB and other third-party bootloaders are not the project boot manager.
+
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).

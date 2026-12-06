@@ -35,6 +35,9 @@ switch_to:
     ret
 
 task_trampoline:
+    /* New tasks can first be entered from a timer IRQ context switch. */
+    sti
+    mov %r13, %rdi
     mov %r12, %rax
     sub $8, %rsp
     call *%rax

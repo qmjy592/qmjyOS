@@ -41,7 +41,7 @@ MODULE_MK := build/modules.mk
 
 .PHONY: all run clean \
         test-memory test-paging test-vfs test-ramfs test-qfs test-boot \
-        test-kernel-foundation clean-memory-test clean-host-test-artifacts module-plan
+        test-kernel-foundation test-qboot-source clean-memory-test clean-host-test-artifacts module-plan
 
 all: kernel.elf
 
@@ -123,10 +123,10 @@ test-qfs: $(HOST_QFS_TEST)
 	./$(HOST_QFS_TEST)
 
 $(HOST_QFS_TEST): tests/filesystem/qfs_host_test.c fs/qfs/qfs.c fs/vfs/vfs.c drivers/block/block.c | $(HOST_TEST_BIN_DIR)
-	$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/filesystem/qfs_host_test.c fs/qfs/qfs.c fs/vfs/vfs.c drivers/block/block.c
+	$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/filesystem/qfs_host_test.c fs/qfs/qfs.c fs/vfs/vfs.c drivers/block/block.c
 
 $(HOST_RAMFS_TEST): tests/filesystem/ramfs_host_test.c fs/vfs/vfs.c fs/ramfs/ramfs.c fs/core/fs_init.c fs/qfs/qfs.c drivers/block/block.c | $(HOST_TEST_BIN_DIR)
-	$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/filesystem/ramfs_host_test.c fs/vfs/vfs.c fs/ramfs/ramfs.c fs/core/fs_init.c fs/qfs/qfs.c drivers/block/block.c
+	$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/filesystem/ramfs_host_test.c fs/vfs/vfs.c fs/ramfs/ramfs.c fs/core/fs_init.c fs/qfs/qfs.c drivers/block/block.c
 
 clean-memory-test:
 	rm -rf $(HOST_TEST_BIN_DIR)
@@ -136,7 +136,10 @@ clean-host-test-artifacts:
 	rm -rf build/tests
 	rm -f .memory-host-test .paging-host-test .vfs-host-test .ramfs-host-test .qfs-host-test .interface-header-test .memory-overlap-test
 
-test-boot: kernel.elf kernel64.elf kernel64.bin qboot-bios
+test-qboot-source:
+	python3 tests/boot/test_qboot_source_contract.py
+
+test-boot: kernel.elf kernel64.elf kernel64.bin qboot-bios test-qboot-source
 	python3 tests/boot/test_phase3_runtime_markers.py
 	python3 tests/boot/test_bios_nxe.py
 	python3 tests/boot/test_qboot_gdt.py
@@ -238,7 +241,8 @@ $(HOST_KERNEL_FOUNDATION_DIR)/kernel-foundation \
 $(HOST_KERNEL_FOUNDATION_DIR)/init-failure \
 $(HOST_KERNEL_FOUNDATION_DIR)/syscall \
 $(HOST_KERNEL_FOUNDATION_DIR)/boot-info-multiboot \
-$(HOST_KERNEL_FOUNDATION_DIR)/boot-info-uefi
+$(HOST_KERNEL_FOUNDATION_DIR)/boot-info-uefi \
+$(HOST_KERNEL_FOUNDATION_DIR)/config-capabilities
 
 .PHONY: test-kernel-foundation
 test-kernel-foundation: $(HOST_KERNEL_FOUNDATION_TESTS)
@@ -261,6 +265,9 @@ $(HOST_KERNEL_FOUNDATION_DIR)/boot-info-multiboot: tests/kernel/boot_info_multib
 
 $(HOST_KERNEL_FOUNDATION_DIR)/boot-info-uefi: tests/kernel/boot_info_uefi_test.c kernel/core/boot_info.c | $(HOST_KERNEL_FOUNDATION_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -Iinclude -o $@ $^
+
+$(HOST_KERNEL_FOUNDATION_DIR)/config-capabilities: tests/kernel/config_capabilities_test.c include/qmjy/config.h | $(HOST_KERNEL_FOUNDATION_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -Iinclude -o $@ tests/kernel/config_capabilities_test.c
 
 
 # qmjyOS MM_HEAP host test
@@ -289,7 +296,8 @@ HOST_PROCESS_TEST := $(HOST_PHASE23_TEST_DIR)/process-test
 HOST_PROCESS_RUNTIME_TEST := $(HOST_PHASE23_TEST_DIR)/process-runtime-test
 HOST_SCHEDULER_ASPACE_TEST := $(HOST_PHASE23_TEST_DIR)/scheduler-aspace-test
 
-.PHONY: test-elf64 test-process test-process-runtime test-scheduler-aspace
+# QM_USERCOPY_R1_20261121
+.PHONY: test-elf64 test-process test-process-runtime test-scheduler-aspace test-user-access-fault
 test-elf64: $(HOST_ELF64_TEST)
 >./$(HOST_ELF64_TEST)
 
@@ -301,6 +309,50 @@ test-process-runtime: $(HOST_PROCESS_RUNTIME_TEST)
 
 test-scheduler-aspace: $(HOST_SCHEDULER_ASPACE_TEST)
 >./$(HOST_SCHEDULER_ASPACE_TEST)
+
+HOST_BLOCK_DEVICE_TEST := $(HOST_PHASE23_TEST_DIR)/block-device-test
+.PHONY: test-block-device
+test-block-device: $(HOST_BLOCK_DEVICE_TEST)
+>./$(HOST_BLOCK_DEVICE_TEST)
+
+$(HOST_BLOCK_DEVICE_TEST): tests/kernel/block_device_test.c drivers/block/block.c include/qmjy/block.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/block_device_test.c drivers/block/block.c
+
+HOST_THREAD_LIFECYCLE_TEST := $(HOST_PHASE23_TEST_DIR)/thread-lifecycle-test
+.PHONY: test-thread-lifecycle
+test-thread-lifecycle: $(HOST_THREAD_LIFECYCLE_TEST)
+>./$(HOST_THREAD_LIFECYCLE_TEST)
+
+$(HOST_THREAD_LIFECYCLE_TEST): tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c sched/core/thread_manager.h sched/core/task.h include/qmjy/task.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -o $@ tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c
+
+HOST_SMP_PRIMITIVES_TEST := $(HOST_PHASE23_TEST_DIR)/smp-primitives-test
+.PHONY: test-smp-primitives
+test-smp-primitives: $(HOST_SMP_PRIMITIVES_TEST)
+>./$(HOST_SMP_PRIMITIVES_TEST)
+
+HOST_ACPI_MADT_TEST := $(HOST_PHASE23_TEST_DIR)/acpi-madt-test
+.PHONY: test-acpi-madt
+test-acpi-madt: $(HOST_ACPI_MADT_TEST)
+>./$(HOST_ACPI_MADT_TEST)
+
+$(HOST_ACPI_MADT_TEST): tests/kernel/acpi_madt_test.c arch/x86_64/smp/acpi_madt.c arch/x86_64/smp/acpi_madt.h include/qmjy/smp.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/kernel/acpi_madt_test.c arch/x86_64/smp/acpi_madt.c
+
+HOST_PCI_TEST := $(HOST_PHASE23_TEST_DIR)/pci-enumeration-test
+.PHONY: test-pci
+test-pci: $(HOST_PCI_TEST)
+>./$(HOST_PCI_TEST)
+
+$(HOST_PCI_TEST): tests/kernel/pci_enumeration_test.c drivers/pci/pci.c include/qmjy/pci.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/pci_enumeration_test.c drivers/pci/pci.c
+
+$(HOST_SMP_PRIMITIVES_TEST): tests/kernel/smp_primitives_test.c arch/x86_64/smp/cpu_local.c include/qmjy/smp.h include/qmjy/spinlock.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -pthread -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/smp_primitives_test.c arch/x86_64/smp/cpu_local.c
+
+HOST_USER_ACCESS_FAULT_TEST := $(HOST_PHASE23_TEST_DIR)/user-access-fault-test
+test-user-access-fault: $(HOST_USER_ACCESS_FAULT_TEST)
+>./$(HOST_USER_ACCESS_FAULT_TEST)
 
 $(HOST_PHASE23_TEST_DIR):
 >mkdir -p $@
@@ -343,8 +395,8 @@ qboot-uefi: kernel64-uefi.elf
 >    $(UEFI_BUILD_DIR)/efi_main.obj $(UEFI_BUILD_DIR)/boot_info.obj
 >cp kernel64-uefi.elf $(UEFI_ESP_DIR)/EFI/QMJYOS/KERNEL64-UEFI.ELF
 >file $(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI
->llvm-readobj --file-headers $(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI
->llvm-readobj --file-headers --program-headers kernel64-uefi.elf
+>python3 tests/boot/test_uefi_pe.py $(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI
+>python3 tests/boot/test_uefi_elf_layout.py kernel64-uefi.elf
 
 test-qboot-uefi: qboot-uefi
 >python3 tests/boot/test_uefi_elf_layout.py kernel64-uefi.elf
@@ -353,9 +405,25 @@ test-qboot-uefi: qboot-uefi
 $(HOST_PROCESS_RUNTIME_TEST): tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Imm/physical -o $@ tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c
 
-$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
->$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c mm/paging/paging.c
+$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/policies/round_robin.c mm/paging/paging.c
 
+HOST_SCHEDULER_POLICY_TEST := $(HOST_PHASE23_TEST_DIR)/scheduler-policy-test
+.PHONY: test-scheduler-policy
+test-scheduler-policy: $(HOST_SCHEDULER_POLICY_TEST)
+>./$(HOST_SCHEDULER_POLICY_TEST)
+
+$(HOST_SCHEDULER_POLICY_TEST): tests/scheduler/round_robin_policy_test.c sched/policies/round_robin.c sched/policies/round_robin.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -o $@ tests/scheduler/round_robin_policy_test.c sched/policies/round_robin.c
+
+$(HOST_USER_ACCESS_FAULT_TEST): tests/kernel/user_access_fault_test.c kernel/core/user_access.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -o $@ tests/kernel/user_access_fault_test.c kernel/core/user_access.c mm/paging/paging.c
+
+
+# Static contract for the x86_64 supervisor page-fault/user-copy resume path.
+.PHONY: test-usercopy-source
+test-usercopy-source:
+>python3 tests/boot/test_usercopy_asm_contract.py
 
 # x86_64 Ring 3 syscall trap-frame ABI tests.
 .PHONY: test-syscall-x86_64-abi
