@@ -344,6 +344,22 @@ HOST_PCI_TEST := $(HOST_PHASE23_TEST_DIR)/pci-enumeration-test
 test-pci: $(HOST_PCI_TEST)
 >./$(HOST_PCI_TEST)
 
+HOST_LAPIC_TEST := $(HOST_PHASE23_TEST_DIR)/lapic-test
+.PHONY: test-lapic
+test-lapic: $(HOST_LAPIC_TEST)
+>./$(HOST_LAPIC_TEST)
+
+$(HOST_LAPIC_TEST): tests/kernel/lapic_test.c arch/x86_64/apic/lapic.c arch/x86_64/apic/lapic.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/kernel/lapic_test.c arch/x86_64/apic/lapic.c
+
+HOST_IOAPIC_TEST := $(HOST_PHASE23_TEST_DIR)/ioapic-test
+.PHONY: test-ioapic
+test-ioapic: $(HOST_IOAPIC_TEST)
+>./$(HOST_IOAPIC_TEST)
+
+$(HOST_IOAPIC_TEST): tests/kernel/ioapic_test.c arch/x86_64/apic/ioapic.c arch/x86_64/apic/ioapic.h include/qmjy/spinlock.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/kernel/ioapic_test.c arch/x86_64/apic/ioapic.c
+
 $(HOST_PCI_TEST): tests/kernel/pci_enumeration_test.c drivers/pci/pci.c include/qmjy/pci.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/pci_enumeration_test.c drivers/pci/pci.c
 

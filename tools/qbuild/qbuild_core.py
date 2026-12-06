@@ -28,7 +28,7 @@ DEFAULT_TEST_TARGETS = (
     # QM_USERCOPY_R1_20261121
     "test-user-access-fault", "test-syscall-x86_64-abi",
     "test-smp-primitives", "test-acpi-madt", "test-scheduler-policy", "test-usercopy-source",
-    "test-pci",
+    "test-pci", "test-lapic", "test-ioapic",
     "test-qboot-source", "test-services",
 )
 
