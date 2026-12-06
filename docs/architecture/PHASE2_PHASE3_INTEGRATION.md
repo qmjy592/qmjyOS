@@ -222,7 +222,7 @@ The user-copy runtime self-test had an outstanding failure in the latest user-pr
 
 用户最近提供的 BIOS 串口日志仍存在 usercopy 运行自测试失败。本次对自测试增加明确的未映射页探测、正确的分页状态类型、读/写故障恢复覆盖和数值失败状态输出。但由于当前审计环境没有 QEMU/OVMF，真实 #PF 恢复路径尚未在本轮重新证明。主机测试通过不能取代该运行时阻塞，因此第三阶段仍未完成；SMP AP 启动、动态线程、完整 QBoot 管理、全面异常隔离和安全审计仍是未完成工作。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 
 ## Current status addendum — 2026-12-07 / 当前状态补充

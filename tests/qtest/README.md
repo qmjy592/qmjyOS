@@ -62,4 +62,4 @@ QBuild currently includes these specific host regression tests in the BIOS suite
 
 These targets do not make the planned unified QTest framework implemented. The framework registration/reporting/filtering architecture above remains a plan.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

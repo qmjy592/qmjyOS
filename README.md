@@ -24,7 +24,7 @@ qmjyOS 是一个自研的实验性操作系统项目，主要使用 freestanding
 - [Build and Test Guide / 构建与测试说明](tests/README.md)
 - [QTest Development Plan / QTest 开发计划](tests/qtest/README.md)
 - [Phase 4 Integration Plan / 第四阶段系统集成计划](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md)
-- [2026-12-04 Source Audit / 2026-12-04 源码审计报告（历史记录）](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md)
+- 2026-12-04 Source Audit / 2026-12-04 源码审计报告（历史记录）
 
 ### Architecture and interfaces / 架构与接口
 - [System Layout / 系统目录布局](docs/architecture/SYSTEM_LAYOUT.md)
@@ -381,4 +381,4 @@ The usercopy self-test was updated to use the paging subsystem's integer status 
 
 usercopy 自测试现已改为使用分页子系统的整数状态接口，同时覆盖 supervisor read/write 两个故障恢复方向，并在失败时输出数值状态码。这些修改不等于硬件恢复已验收：用户最近提供的 BIOS 日志仍显示旧自测试失败，而本环境不能运行 QEMU/OVMF。BIOS 与 UEFI 运行标记通过前，第三阶段仍未完成。第四阶段目前只有建议范围，详见[第四阶段系统集成计划](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md)。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

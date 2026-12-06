@@ -283,7 +283,7 @@ The host test suite includes `test-scheduler-policy`, which verifies the separat
 
 主机测试新增 `test-scheduler-policy`，直接验证独立映射的 Round-Robin 调度策略。主机测试可执行文件生成在 `build/tests/` 下；CI 在全新 Runner 中执行。本地仓库不要仅为刷新主机测试就删除整个 build 树。只有确认专用测试产物目录不含用户数据后，才使用对应的主机测试产物清理目标，然后运行 `sh tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 2`。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 
 ## 10. QBuild regression and CI-equivalent checks / QBuild 回归与 CI 等价检查

@@ -50,4 +50,4 @@ v1 数据应先备份或导出。当前不进行自动原地迁移。
 测试同时确认 v1 文件仍可读取、v1 修改请求被拒绝，以及缺少 flush 回调的设备不能格式化
 QFS v2。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

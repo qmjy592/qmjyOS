@@ -146,4 +146,4 @@ config/modules.status，除非未来明确升级 QBuild 状态格式。
 
 涉及硬件和启动过程的功能还应具有目标环境验证记录。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

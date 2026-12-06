@@ -86,4 +86,4 @@ The process-runtime milestone now includes ELF-to-runtime integration, a private
 
 These changes do not establish a production process model, concurrent user processes, preemption, fault-safe user-copy, complete user exception recovery, or a security audit.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

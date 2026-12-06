@@ -82,4 +82,4 @@ build coverage and relevant tests support that status.
 
 Host-side test executables are generated under `build/tests/` and must not be checked in. This avoids accidentally running Android/Termux ARM64 binaries on x86_64 CI runners. Use `make clean-host-test-artifacts` to remove host test executables before a fresh test run.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

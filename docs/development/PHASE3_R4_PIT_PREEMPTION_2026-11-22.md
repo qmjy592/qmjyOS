@@ -34,4 +34,4 @@ The implementation scope above is preserved as the initial R4 batch record. A la
 
 The same batch hardens the QBoot BIOS disk path with bounded EDD retries and a CRC-32 check of the sector-padded kernel image, and rejects invalid UEFI file-read progress/length results. Host tests, sanitizer runs, static QBoot image validation and BIOS/UEFI builds passed in the review environment. QEMU was not available there, so hardware runtime acceptance of the scheduled user tasks and TSS stack path remains pending. CRC-32 is not a signature; full boot-manager and Secure Boot work remain incomplete.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

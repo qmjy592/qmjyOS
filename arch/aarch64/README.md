@@ -29,4 +29,4 @@ The planned AArch64 boot path must pass the common QBoot handoff protocol.
 This directory is a structural and implementation plan, not a claim
 that AArch64 currently boots.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

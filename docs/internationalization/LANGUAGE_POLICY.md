@@ -55,4 +55,4 @@ Both editions require separate validation of:
 A language configuration file alone does not establish
 that an edition is fully translated.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

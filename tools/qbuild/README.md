@@ -102,4 +102,4 @@ The QBuild default host suite now includes `test-scheduler-policy`, backed by `s
 
 The ASan/UBSan CI target also covers process-runtime, scheduler/address-space, scheduler-policy, usercopy fault-frame, syscall ABI and SMP primitive host tests. BIOS and UEFI runtime jobs continue to require actual QEMU/OVMF serial markers.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

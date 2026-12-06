@@ -97,4 +97,4 @@ Starting cooperative Ring 0 scheduler.
 
 注意：本段为 2026-11-10 的历史验收记录。它证明当时记录的基础往返路径，不代表当前完整进程运行时、抢占式调度或安全边界全部通过。`make test-paging` 是主机端页表逻辑测试，不能单独作为真实 CPU 权限隔离的证明。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

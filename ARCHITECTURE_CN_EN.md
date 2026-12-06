@@ -74,7 +74,7 @@ The bootstrap loads the physical address of PML4 into CR3, sets CR4.PAE, sets EF
 
 `arch/x86_64/boot/entry64.S` 从 EAX 接收引导魔数，从 EBX 接收 Multiboot 信息指针。它把二者保存到 R12D 和 R13D，关闭中断、清除方向标志，将 RSP 指向 `stack_top64`，按 16 字节对齐栈，并清零 RBP。
 
-It then clears the linker-defined BSS interval `[__bss_start, __bss_end)` using `rep stosb`, restores the boot arguments into the C calling-convention registers EDI and ESI, and calls `main`. If `main` returns, the entry code enters a `cli; hlt` loop.
+It then clears the linker-defined BSS interval `__bss_start, __bss_end)` using `rep stosb`, restores the boot arguments into the C calling-convention registers EDI and ESI, and calls `main`. If `main` returns, the entry code enters a `cli; hlt` loop.
 
 随后它通过 `rep stosb` 清零链接器定义的 BSS 区间 `[__bss_start, __bss_end)`，把引导参数恢复到 C 调用约定使用的 EDI 和 ESI，然后调用 `main`。如果 `main` 返回，入口代码进入 `cli; hlt` 循环。
 
@@ -386,7 +386,7 @@ This is not a complete userspace or secure sandbox. Fault-safe user copies, comp
 
 The BIOS bootstrap is not a complete QBoot BIOS manager. UEFI hardening, persistent storage, the complete driver ecosystem, desktop, installer, recovery environment, and full security audit remain outstanding.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers.
 
 
 ## Runtime status update — 2026-12-07 / 运行时状态更新

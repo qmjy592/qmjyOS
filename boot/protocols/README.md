@@ -116,4 +116,4 @@ The legacy BIOS Multiboot v1 bridge remains supported and continues to call
 and calls `main_uefi(boot_info)`. These paths converge on the same ordered
 kernel initialization and scheduler.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

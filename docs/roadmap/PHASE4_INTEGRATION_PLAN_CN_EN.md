@@ -47,7 +47,7 @@ Phase 4 is complete only when every required workstream has source implementatio
 
 只有当所有必需工作流均具备真实源码实现、依赖接线、失败路径测试、干净构建 CI 和目标运行环境证据时，第四阶段才可标记完成。规划文档、接口、目录、README 或仅主机侧测试全绿都不足以验收。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 ## Implementation progress update / 实现进度更新（2026-12-05）
 

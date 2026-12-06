@@ -21,4 +21,4 @@ The current x86_64 BIOS development path contains a Multiboot bootstrap and a se
 
 The existing development bootstrap and QBoot disk path are not yet a completed release boot manager.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

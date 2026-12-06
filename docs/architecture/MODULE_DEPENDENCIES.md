@@ -84,4 +84,4 @@ It does not replace the current module status model in
 
 `SCHEDULER_PREEMPTIVE` is mapped to `sched/policies/round_robin.c` and depends on `SCHEDULER`. This source mapping provides a separately testable ready-slot selection and quantum policy. It does not implement dynamic thread lifecycle, SMP scheduling or establish hardware preemption acceptance; the module remains `experimental`.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

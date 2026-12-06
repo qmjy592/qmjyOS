@@ -80,4 +80,4 @@ The latest user-provided BIOS serial output still showed `[Usercopy] ... FAIL` b
 
 用户最近提供的 BIOS 串口输出仍显示 usercopy 自测试失败，且尚未出现 Ring 3 进程标记。本次源码修改已纠正状态变量类型、使用确定的未映射用户地址进行探测、覆盖读写故障恢复，并在失败时输出数值状态码。但这些只是源码修改，不是运行时验收。当前环境缺少 `qemu-system-x86_64` 和 OVMF，BIOS/UEFI 运行标记仍需通过新一轮 CI 验证。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

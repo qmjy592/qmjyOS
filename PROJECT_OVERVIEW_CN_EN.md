@@ -307,7 +307,7 @@ The project remains experimental. The latest BIOS runtime evidence supplied by t
 
 项目仍处于实验状态。开发者最近提供的 BIOS 运行证据报告 usercopy 缺页自测试失败，硬件路径必须重新测试。仓库尚无完整 AArch64 启动、完整 QBoot 管理器、动态线程系统、SMP AP 启动、桌面、安装器、恢复环境或软件包管理器。第四阶段目前仅有建议性集成计划。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 
 ## Current phase status — 2026-12-07 / 当前阶段状态

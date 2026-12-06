@@ -54,4 +54,4 @@ CRC-32 detects accidental corruption. It does **not** provide authenticity, sign
 
 This batch advances the runtime and boot foundations but does not complete Phase 3 or make qmjyOS release-ready.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

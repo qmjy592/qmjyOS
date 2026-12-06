@@ -116,7 +116,7 @@ Host test executables are generated in `build/tests/host/`, not stored as checke
 
 `make test-usercopy-source` 检查 x86_64 原始拷贝故障指令范围、两个修复入口、缺页异常向量/错误码入口、trap resume sentinel 一致性和自测试顺序。它是源码静态契约测试，不能替代 BIOS/UEFI QEMU 运行测试。
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 
 ## Current regression coverage — 2026-12-07 / 当前回归覆盖

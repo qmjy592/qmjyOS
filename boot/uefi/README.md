@@ -10,4 +10,4 @@ An initial x86_64 UEFI boot application and kernel handoff are implemented and i
 
 This is an initial experimental implementation, not a release-ready UEFI boot manager. Secure Boot, persistent boot-menu entries, full firmware compatibility, runtime-services use, hardened image/signature policy and final hybrid-image packaging remain incomplete.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../../docs/audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.

@@ -79,4 +79,4 @@ The `SCHEDULER_PREEMPTIVE` policy now has its own source mapping under `sched/po
 
 These are configuration counts, not test coverage or runtime completion percentages. A fresh target runtime result is still required for the Ring 3 user-copy fault path.
 
-> **Current source audit (2026-12-04):** [Status, validation evidence and remaining blockers](../audit/SOURCE_AUDIT_2026-12-04_CN_EN.md).
+> **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
