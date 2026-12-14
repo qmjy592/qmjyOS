@@ -666,7 +666,7 @@ qm_status_t qm_pci_msix_configure(const qm_pci_config_ops_t *ops,
         message_control &= (uint16_t)~0x8000U;
     }
     status = pci_write(ops, config_context, device->address,
-                       offset, (uint32_t)(message_control << 16) |
+                       offset, ((uint32_t)message_control << 16) |
                        (control & 0xFFFFU));
     if (status != QM_OK)
         return QM_ERR_IO;
