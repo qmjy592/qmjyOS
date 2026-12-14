@@ -79,8 +79,11 @@ int main(void)
     assert(msix.table_offset == 0x10021000U);
     assert(msix.pending_bar == 3U);
     assert(msix.pending_offset == 0x20032000U);
+    assert(pci.words[0x50U / 4U] == 0x80030011U);
+    assert((pci.words[0x04U / 4U] & 0x0400U) == 0U);
     assert(qm_pci_msix_configure(&ops, &pci, &device, 0U, &msix) == QM_OK);
     assert(msix.enabled == 0U);
+    assert(pci.words[0x50U / 4U] == 0x00030011U);
 
     puts("PCI MSI/MSI-X capability discovery and programming tests: PASS");
     return 0;
