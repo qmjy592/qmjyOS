@@ -50,12 +50,18 @@ static void *consumer(void *opaque)
         if (status == QM_ERR_NOT_FOUND) {
             uint32_t other = (arg->id + 1U) % WORKERS;
             status = qm_sched_run_queue_steal(&queues[arg->id], &queues[other]);
-            if (status == QM_ERR_NOT_FOUND) {
+            if (status == QM_ERR_NOT_FOUND || status == QM_ERR_NO_SPACE) {
                 sched_yield();
                 continue;
             }
-            if (status == QM_OK)
+            assert(status == QM_OK);
+            if (status == QM_OK) {
                 status = qm_sched_run_queue_dequeue(&queues[arg->id], &task);
+                if (status == QM_ERR_NOT_FOUND) {
+                    sched_yield();
+                    continue;
+                }
+            }
         }
         assert(status == QM_OK && task != NULL);
         {
