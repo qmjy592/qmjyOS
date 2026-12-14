@@ -1,5 +1,132 @@
 #include "ap_startup.h"
 #include "../apic/lapic.h"
+#include "../cpu/descriptor_tables.h"
+
+#include <string.h>
+
+#define QM_AP_PARAMS_SIZE 128U
+
+extern uint8_t qm_ap_trampoline_start[];
+extern uint8_t qm_ap_trampoline_end[];
+
+void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
+{
+    qm_status_t status;
+
+    if (qm_ap_startup_params_validate(params) != QM_OK)
+        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+
+    status = qm_smp_cpu_local_register(
+        params->logical_id, params->apic_id, 1,
+        params->rsp0, params->rsp0);
+    if (status != QM_OK)
+        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+
+    status = qm_x86_64_cpu_descriptor_tables_init(
+        params->logical_id, params->rsp0);
+    if (status != QM_OK)
+        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+
+    __atomic_store_n(&params->ap_started, params->logical_id + 1U,
+                     __ATOMIC_RELEASE);
+    for (;;) {
+        __asm__ volatile("sti; hlt" ::: "memory");
+    }
+}
+
+qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
+                                      uint32_t logical_id,
+                                      uint32_t apic_id,
+                                      uint64_t cr3,
+                                      uint64_t rsp0,
+                                      uint64_t ap_entry)
+{
+    if (params == NULL || logical_id >= QM_SMP_MAX_CPUS ||
+        cr3 == 0U || (cr3 & 0xFFFU) != 0U ||
+        rsp0 == 0U || (rsp0 & 0xFU) != 0U ||
+        ap_entry == 0U)
+        return QM_ERR_INVALID;
+    memset(params, 0, sizeof(*params));
+    params->magic = QM_AP_STARTUP_PARAMS_MAGIC;
+    params->logical_id = logical_id;
+    params->apic_id = apic_id;
+    params->cr3 = cr3;
+    params->rsp0 = rsp0;
+    params->ap_entry = ap_entry;
+    params->bsp_ready = 1U;
+    return QM_OK;
+}
+
+qm_status_t qm_ap_startup_params_validate(
+    const qm_ap_startup_params_t *params)
+{
+    if (params == NULL)
+        return QM_ERR_INVALID;
+    if (params->magic != QM_AP_STARTUP_PARAMS_MAGIC)
+        return QM_ERR_CORRUPT;
+    if (params->logical_id >= QM_SMP_MAX_CPUS)
+        return QM_ERR_RANGE;
+    if (params->cr3 == 0U || (params->cr3 & 0xFFFU) != 0U ||
+        params->rsp0 == 0U || (params->rsp0 & 0xFU) != 0U ||
+        params->ap_entry == 0U)
+        return QM_ERR_INVALID;
+    if (params->bsp_ready == 0U)
+        return QM_ERR_STATE;
+    return QM_OK;
+}
+
+qm_status_t qm_ap_startup_layout_validate(void)
+{
+    if (QM_AP_STARTUP_PARAMS_PHYSICAL_BASE >=
+        QM_AP_TRAMPOLINE_PHYSICAL_BASE)
+        return QM_ERR_INVALID;
+    if (QM_AP_STARTUP_PARAMS_PHYSICAL_BASE + 0x1000ULL >
+        QM_AP_TRAMPOLINE_PHYSICAL_BASE)
+        return QM_ERR_INVALID;
+    if (QM_AP_TRAMPOLINE_PHYSICAL_BASE >= (1ULL << 20))
+        return QM_ERR_RANGE;
+    if (QM_AP_TRAMPOLINE_PHYSICAL_BASE / 4096ULL !=
+        QM_AP_STARTUP_VECTOR)
+        return QM_ERR_INVALID;
+    if (sizeof(qm_ap_startup_params_t) > QM_AP_PARAMS_SIZE)
+        return QM_ERR_NO_SPACE;
+    return QM_OK;
+}
+
+qm_status_t qm_ap_startup_install(
+    volatile uint8_t *params_page,
+    volatile uint8_t *trampoline_page,
+    const qm_ap_startup_params_t *params,
+    const uint8_t *trampoline_code,
+    uint32_t trampoline_size)
+{
+    uint32_t i;
+
+    if (params_page == NULL || trampoline_page == NULL ||
+        params == NULL || trampoline_code == NULL ||
+        trampoline_size == 0U)
+        return QM_ERR_INVALID;
+    if (qm_ap_startup_params_validate(params) != QM_OK)
+        return QM_ERR_INVALID;
+    if (trampoline_size > 4096U)
+        return QM_ERR_NO_SPACE;
+
+    for (i = 0U; i < 4096U; ++i) {
+        params_page[i] = 0U;
+        trampoline_page[i] = 0U;
+    }
+    memcpy((void *)(uintptr_t)params_page,
+           params, sizeof(*params));
+    memcpy((void *)(uintptr_t)trampoline_page,
+           trampoline_code, trampoline_size);
+    __atomic_thread_fence(__ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+uint32_t qm_ap_startup_trampoline_vector(void)
+{
+    return QM_AP_STARTUP_VECTOR;
+}
 
 qm_status_t qm_ap_startup_one(const qm_ap_startup_ops_t *ops,
                               void *context,

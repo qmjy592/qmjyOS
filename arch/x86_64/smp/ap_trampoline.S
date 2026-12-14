@@ -1,0 +1,111 @@
+/*
+ * qmjyOS SIPI trampoline.
+ *
+ * The BSP copies this section to physical 0x8000 and the startup parameters
+ * to physical 0x7000.  The SIPI vector is 0x08, because vector * 4096 is
+ * the physical entry address.  This code is deliberately position-independent
+ * except for the fixed low-memory handshake addresses documented in C.
+ */
+.section .text.ap_trampoline,"ax"
+.align 16
+.code16
+.global qm_ap_trampoline_start
+.global qm_ap_trampoline_end
+.type qm_ap_trampoline_start, @object
+
+qm_ap_trampoline_start:
+    cli
+    cld
+
+    xorw %ax, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %ss
+
+    lgdtl qm_ap_gdt16_ptr
+
+    movl %cr0, %eax
+    orl $1, %eax
+    movl %eax, %cr0
+
+    ljmp $0x08, $qm_ap_protected32
+
+.align 8
+qm_ap_gdt16_ptr:
+    .word qm_ap_gdt16_end - qm_ap_gdt16 - 1
+    .long 0x8000 + qm_ap_gdt16 - qm_ap_trampoline_start
+
+.align 8
+qm_ap_gdt16:
+    .quad 0
+    .quad 0x00CF9A000000FFFF
+    .quad 0x00CF92000000FFFF
+qm_ap_gdt16_end:
+
+.code32
+.align 16
+qm_ap_protected32:
+    movw $0x10, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %ss
+
+    /* Load the 64-bit GDT pointer before enabling paging. */
+    movl $(0x8000 + qm_ap_gdt64_ptr - qm_ap_trampoline_start), %eax
+    lgdtl (%eax)
+
+    movl 0x7010, %eax
+    movl %eax, %cr3
+
+    movl %cr4, %eax
+    orl $(1 << 5), %eax
+    movl %eax, %cr4
+
+    movl $0xC0000080, %ecx
+    rdmsr
+    orl $(1 << 8), %eax
+    wrmsr
+
+    movl %cr0, %eax
+    orl $0x80010000, %eax
+    movl %eax, %cr0
+
+    ljmp $0x08, $(0x8000 + qm_ap_long64 - qm_ap_trampoline_start)
+
+.align 8
+qm_ap_gdt64_ptr:
+    .word qm_ap_gdt64_end - qm_ap_gdt64 - 1
+    .long 0x8000 + qm_ap_gdt64 - qm_ap_trampoline_start
+
+.align 8
+qm_ap_gdt64:
+    .quad 0
+    .quad 0x00AF9A000000FFFF
+    .quad 0x00CF92000000FFFF
+qm_ap_gdt64_end:
+
+.code64
+.align 16
+qm_ap_long64:
+    movw $0x10, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %ss
+
+    movq $0x7000, %rdi
+    movq 24(%rdi), %rsp
+    andq $-16, %rsp
+    xorq %rbp, %rbp
+    movq 32(%rdi), %rax
+    testq %rax, %rax
+    jz qm_ap_trampoline_halt
+    jmpq *%rax
+
+qm_ap_trampoline_halt:
+    cli
+1:
+    hlt
+    jmp 1b
+
+.align 16
+qm_ap_trampoline_end:

@@ -14,6 +14,7 @@
 #include "qmjy/user_access.h"
 #include "qmjy/smp.h"
 #include "../../arch/x86_64/cpu/descriptor_tables.h"
+#include "../../arch/x86_64/smp/ap_startup.h"
 #include "../../fs/core/fs_init.h"
 #include "../../fs/qfs/qfs.h"
 #include "../../fs/partition/mbr.h"
@@ -57,6 +58,8 @@ void enter_user_mode(void (*user_func)(void)) {
 
 extern char __kernel64_start, __kernel64_end;
 extern void _start64(void);
+extern uint8_t qm_ap_trampoline_start[];
+extern uint8_t qm_ap_trampoline_end[];
 
 
 
@@ -696,6 +699,15 @@ static qm_status_t kernel_init_early(void)
 static qm_status_t kernel_init_arch(void)
 {
     uint64_t boot_stack_top;
+    uint64_t active_cr3;
+    qm_ap_startup_params_t ap_params;
+    qm_status_t ap_status;
+    volatile uint8_t *params_page =
+        (volatile uint8_t *)(uintptr_t)QM_AP_STARTUP_PARAMS_PHYSICAL_BASE;
+    volatile uint8_t *trampoline_page =
+        (volatile uint8_t *)(uintptr_t)QM_AP_TRAMPOLINE_PHYSICAL_BASE;
+    uintptr_t trampoline_size =
+        (uintptr_t)(qm_ap_trampoline_end - qm_ap_trampoline_start);
 
     qm_smp_cpu_local_reset();
     boot_stack_top = qm_x86_64_cpu_boot_stack_top(0U);
@@ -710,7 +722,25 @@ static qm_status_t kernel_init_arch(void)
         serial_puts("[SMP] BSP GDT/TSS initialization failed.\n");
         return QM_ERR_STATE;
     }
-    serial_puts("[SMP] BSP per-CPU GDT/TSS initialized; AP startup and scheduling remain gated.\n");
+    __asm__ volatile("mov %%cr3, %0" : "=r"(active_cr3));
+    ap_status = qm_ap_startup_layout_validate();
+    if (ap_status == QM_OK) {
+        ap_status = qm_ap_startup_params_init(
+            &ap_params, 1U, 0U, active_cr3, boot_stack_top,
+            (uint64_t)(uintptr_t)&qm_ap_trampoline_entry);
+    }
+    if (ap_status == QM_OK) {
+        ap_status = qm_ap_startup_install(
+            params_page, trampoline_page, &ap_params,
+            qm_ap_trampoline_start,
+            trampoline_size > UINT32_MAX ? UINT32_MAX :
+                                           (uint32_t)trampoline_size);
+    }
+    if (ap_status != QM_OK) {
+        serial_puts("[SMP] AP trampoline installation failed.\n");
+        return ap_status;
+    }
+    serial_puts("[SMP] BSP per-CPU GDT/TSS initialized; AP trampoline installed.\n");
     pic_remap();
     idt_init();
     timer_init(100);

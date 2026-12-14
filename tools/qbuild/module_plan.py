@@ -39,6 +39,7 @@ SOURCES_64 = {
         ("arch/x86_64/smp/cpu_local.c", "arch/x86_64/smp/cpu_local.o"),
         ("arch/x86_64/smp/acpi_madt.c", "arch/x86_64/smp/acpi_madt.o"),
         ("arch/x86_64/smp/ap_startup.c", "arch/x86_64/smp/ap_startup.o"),
+        ("arch/x86_64/smp/ap_trampoline.S", "arch/x86_64/smp/ap_trampoline.o"),
         ("arch/x86_64/apic/lapic.c", "arch/x86_64/apic/lapic.o"),
         ("arch/x86_64/apic/ioapic.c", "arch/x86_64/apic/ioapic.o"),
     ],

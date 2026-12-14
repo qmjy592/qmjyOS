@@ -73,8 +73,7 @@ qm_status_t qm_x86_64_cpu_descriptor_tables_init(uint32_t logical_id,
     if (logical_id >= QM_SMP_MAX_CPUS || rsp0 == 0U || (rsp0 & 0xFULL) != 0U)
         return QM_ERR_INVALID;
     cpu = qm_smp_cpu_local_current();
-    if (cpu == NULL || cpu->logical_id != logical_id ||
-        !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+    if (cpu == NULL || cpu->logical_id != logical_id)
         return QM_ERR_STATE;
 
     tss = &g_tss[logical_id];
@@ -117,7 +116,7 @@ void qm_x86_64_tss_set_rsp0(uint64_t rsp0)
         return;
     cpu = qm_smp_cpu_local_current();
     if (cpu == NULL || cpu->logical_id >= QM_SMP_MAX_CPUS ||
-        !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        !__atomic_load_n(&cpu->registered, __ATOMIC_ACQUIRE))
         return;
     g_tss[cpu->logical_id].rsp0 = rsp0;
 }

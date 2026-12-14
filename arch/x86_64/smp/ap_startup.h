@@ -3,9 +3,27 @@
 
 #include <stdint.h>
 #include "qmjy/error.h"
+#include "qmjy/smp.h"
 
 #define QM_AP_STARTUP_VECTOR_LIMIT 0x100U
 #define QM_AP_STARTUP_POLL_LIMIT 100U
+#define QM_AP_TRAMPOLINE_PHYSICAL_BASE 0x8000ULL
+#define QM_AP_STARTUP_PARAMS_PHYSICAL_BASE 0x7000ULL
+#define QM_AP_STARTUP_PARAMS_MAGIC 0x514D4150U
+#define QM_AP_STARTUP_VECTOR 0x08U
+
+typedef struct qm_ap_startup_params {
+    uint32_t magic;
+    uint32_t logical_id;
+    uint32_t apic_id;
+    uint32_t reserved0;
+    uint64_t cr3;
+    uint64_t rsp0;
+    uint64_t ap_entry;
+    uint64_t ap_started;
+    uint64_t bsp_ready;
+    uint8_t reserved[64];
+} __attribute__((aligned(16))) qm_ap_startup_params_t;
 
 typedef qm_status_t (*qm_ap_send_ipi_fn)(void *context,
                                          uint8_t destination_apic_id,
@@ -23,10 +41,28 @@ typedef struct qm_ap_startup_ops {
     qm_ap_delay_us_fn delay_us;
 } qm_ap_startup_ops_t;
 
+void qm_ap_trampoline_entry(qm_ap_startup_params_t *params);
+
 qm_status_t qm_ap_startup_one(const qm_ap_startup_ops_t *ops,
                               void *context,
                               uint8_t apic_id,
                               uint8_t startup_vector,
                               uint32_t poll_limit);
+qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
+                                      uint32_t logical_id,
+                                      uint32_t apic_id,
+                                      uint64_t cr3,
+                                      uint64_t rsp0,
+                                      uint64_t ap_entry);
+qm_status_t qm_ap_startup_params_validate(
+    const qm_ap_startup_params_t *params);
+qm_status_t qm_ap_startup_layout_validate(void);
+qm_status_t qm_ap_startup_install(
+    volatile uint8_t *params_page,
+    volatile uint8_t *trampoline_page,
+    const qm_ap_startup_params_t *params,
+    const uint8_t *trampoline_code,
+    uint32_t trampoline_size);
+uint32_t qm_ap_startup_trampoline_vector(void);
 
 #endif

@@ -100,6 +100,12 @@ QBoot now uses a shared CRC-32-protected 512-byte config format in the BIOS rese
 
 The kernel now allocates per-CPU boot stacks and GDT/TSS tables and initializes the BSP's own descriptor table. AP startup, APIC timer routing, per-CPU scheduling state and SMP-safe process-runtime state remain unimplemented; SMP remains disabled. Host config/TSS tests and GNU BIOS assembly/image-layout checks pass. The current environment lacks Clang, LLD and QEMU, so target firmware builds and runtime behavior are not verified. Phase 4 remains in progress.
 
+## AP trampoline infrastructure update / AP trampoline 基础更新
+
+The repository now has a position-independent low-memory SIPI trampoline, a fixed BSP/AP startup parameter page, CR3/RSP0/AP-entry handoff fields, and a C AP entry that registers per-CPU local state and loads the CPU's private GDT/TSS before publishing an atomic started state. BSP architecture initialization copies the trampoline and parameters into the identity-mapped low-memory pages and explicitly relaxes descriptor initialization to allow AP registration before the AP is marked online.
+
+This is the first real AP bring-up foundation, but it is not completion evidence. ACPI/MADT enumeration is not yet connected to issuing INIT/SIPI for each enabled processor, the trampoline has not been validated under BIOS/UEFI multi-vCPU QEMU, and local LAPIC initialization, per-CPU interrupt stacks, reschedule IPIs, SMP scheduling and TLB shootdown remain open. The current evidence is assembler/object plus host tests; it must not be reported as a successful AP boot.
+
 QBoot 现使用跨固件共享的 CRC-32 保护 512 字节配置格式：BIOS 使用保留扇区 LBA 17，UEFI 使用 ESP 文件 `EFI/QMJYOS/BOOT.CFG`。两条路径均提供两秒 normal/recovery 菜单，超时使用持久化默认项。recovery 将标志传递给同一内核，禁用外部存储初始化和 Ring 3 进程启动；这并不是恢复 Shell 或运行时配置编辑器。
 
 内核现分配每 CPU 启动栈及 GDT/TSS 表，并初始化 BSP 自己的描述符表。AP 启动、APIC 定时器路由、每 CPU 调度状态和 SMP 安全的进程运行时状态仍未实现；SMP 继续禁用。主机配置/TSS 测试及 GNU BIOS 汇编/镜像布局检查通过。当前环境缺少 Clang、LLD 和 QEMU，目标固件构建及运行行为尚未验证。第四阶段仍在进行中。
