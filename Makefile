@@ -484,8 +484,8 @@ test-qboot-uefi: qboot-uefi
 $(HOST_PROCESS_RUNTIME_TEST): tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Imm/physical -o $@ tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c
 
-$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
->$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/policies/round_robin.c mm/paging/paging.c
+$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
 
 HOST_SCHEDULER_POLICY_TEST := $(HOST_PHASE23_TEST_DIR)/scheduler-policy-test
 .PHONY: test-scheduler-policy

@@ -38,6 +38,13 @@ qm_status_t qm_x86_64_cpu_descriptor_tables_init(uint32_t logical_id,
     return QM_OK;
 }
 
+uint64_t qm_x86_64_cpu_boot_stack_top(uint32_t logical_id)
+{
+    if (logical_id >= QM_SMP_MAX_CPUS)
+        return 0U;
+    return 0x4000ULL + (uint64_t)logical_id * 0x4000ULL;
+}
+
 static qm_status_t send_ipi(void *opaque, uint8_t apic_id,
                             uint8_t vector, uint8_t delivery_mode)
 {

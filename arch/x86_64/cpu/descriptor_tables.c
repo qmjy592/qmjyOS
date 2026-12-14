@@ -24,6 +24,8 @@ struct qm_x86_64_gdtr {
 
 static uint8_t g_kernel_stacks[QM_SMP_MAX_CPUS][QM_X86_64_KERNEL_STACK_SIZE]
     __attribute__((aligned(16)));
+static uint8_t g_interrupt_stacks[QM_SMP_MAX_CPUS][QM_X86_64_KERNEL_STACK_SIZE]
+    __attribute__((aligned(16)));
 static struct qm_x86_64_tss g_tss[QM_SMP_MAX_CPUS];
 static uint64_t g_gdt[QM_SMP_MAX_CPUS][7];
 
@@ -56,6 +58,16 @@ uint64_t qm_x86_64_cpu_boot_stack_top(uint32_t logical_id)
     if (logical_id >= QM_SMP_MAX_CPUS)
         return 0;
     top = (uintptr_t)&g_kernel_stacks[logical_id][QM_X86_64_KERNEL_STACK_SIZE];
+    return (uint64_t)(top & ~(uintptr_t)0xFULL);
+}
+
+uint64_t qm_x86_64_cpu_interrupt_stack_top(uint32_t logical_id)
+{
+    uintptr_t top;
+
+    if (logical_id >= QM_SMP_MAX_CPUS)
+        return 0;
+    top = (uintptr_t)&g_interrupt_stacks[logical_id][QM_X86_64_KERNEL_STACK_SIZE];
     return (uint64_t)(top & ~(uintptr_t)0xFULL);
 }
 

@@ -822,6 +822,7 @@ static qm_status_t kernel_init_early(void)
 static qm_status_t kernel_init_arch(void)
 {
     uint64_t boot_stack_top;
+    uint64_t interrupt_stack_top;
     uint64_t active_cr3;
     qm_ap_startup_params_t ap_params;
     qm_status_t ap_status;
@@ -834,14 +835,15 @@ static qm_status_t kernel_init_arch(void)
 
     qm_smp_cpu_local_reset();
     boot_stack_top = qm_x86_64_cpu_boot_stack_top(0U);
-    if (boot_stack_top == 0U)
+    interrupt_stack_top = qm_x86_64_cpu_interrupt_stack_top(0U);
+    if (boot_stack_top == 0U || interrupt_stack_top == 0U)
         return QM_ERR_STATE;
     if (qm_smp_cpu_local_register(0U, qm_smp_apic_id_current(), 1,
-                                  boot_stack_top, boot_stack_top) != QM_OK) {
+                                  boot_stack_top, interrupt_stack_top) != QM_OK) {
         serial_puts("[SMP] BSP per-CPU record initialization failed.\n");
         return QM_ERR_STATE;
     }
-    if (qm_x86_64_cpu_descriptor_tables_init(0U, boot_stack_top) != QM_OK) {
+    if (qm_x86_64_cpu_descriptor_tables_init(0U, interrupt_stack_top) != QM_OK) {
         serial_puts("[SMP] BSP GDT/TSS initialization failed.\n");
         return QM_ERR_STATE;
     }
@@ -849,7 +851,8 @@ static qm_status_t kernel_init_arch(void)
     ap_status = qm_ap_startup_layout_validate();
     if (ap_status == QM_OK) {
         ap_status = qm_ap_startup_params_init(
-            &ap_params, 1U, 0U, active_cr3, boot_stack_top,
+            &ap_params, 1U, 0U, active_cr3,
+            qm_x86_64_cpu_interrupt_stack_top(1U),
             (uint64_t)(uintptr_t)&qm_ap_trampoline_entry);
     }
     if (ap_status == QM_OK) {
@@ -905,7 +908,7 @@ static qm_status_t kernel_init_arch(void)
                     continue;
 
                 ap_stack_top =
-                    qm_x86_64_cpu_boot_stack_top(logical_id);
+                    qm_x86_64_cpu_interrupt_stack_top(logical_id);
                 if (ap_stack_top == 0U) {
                     ++failed;
                     ++logical_id;

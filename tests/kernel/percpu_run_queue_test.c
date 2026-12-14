@@ -96,6 +96,17 @@ static void test_queue_boundaries(void)
         assert(qm_sched_run_queue_dequeue(&queue, &task) == QM_OK);
         assert((uintptr_t)task == (uintptr_t)(i + 1U));
     }
+    for (i = 0U; i < 4U; ++i)
+        assert(qm_sched_run_queue_enqueue(
+                   &queue, (void *)(uintptr_t)(i + 1U)) == QM_OK);
+    assert(qm_sched_run_queue_remove(
+               &queue, (void *)2U) == QM_OK);
+    assert(qm_sched_run_queue_remove(
+               &queue, (void *)99U) == QM_ERR_NOT_FOUND);
+    assert(qm_sched_run_queue_dequeue(&queue, &task) == QM_OK);
+    assert((uintptr_t)task == 1U);
+    assert(qm_sched_run_queue_dequeue(&queue, &task) == QM_OK);
+    assert((uintptr_t)task == 3U);
 }
 
 int main(void)

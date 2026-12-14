@@ -9,6 +9,7 @@
 #include "qmjy/error.h"
 #include "qmjy/smp.h"
 #include "qmjy/task.h"
+#include "run_queue.h"
 
 extern void switch_to(struct context **old_ctx, struct context *new_ctx);
 extern void task_trampoline(void);
@@ -27,6 +28,7 @@ static uint32_t task_quantum_elapsed = 0;
 static uint64_t scheduler_ticks = 0;
 static volatile uint64_t cpl3_preemption_count = 0;
 static int scheduler_started = 0;
+static qm_sched_run_queue_t g_per_cpu_ready_queues[QM_SMP_MAX_CPUS];
 
 /*
  * Scheduler state is shared with the PIT interrupt handler.  On the current
@@ -54,6 +56,27 @@ static void task_irq_restore(uintptr_t flags)
 #else
     (void)flags;
 #endif
+}
+
+static uint32_t task_ready_cpu_id(void)
+{
+#if defined(VM_HOST_TEST)
+    return 0U;
+#else
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+    if (cpu == NULL)
+        return 0U;
+    return cpu->logical_id;
+#endif
+}
+
+static qm_status_t task_ready_enqueue(struct task *task)
+{
+    uint32_t cpu_id = task_ready_cpu_id();
+    if (task == NULL || cpu_id >= QM_SMP_MAX_CPUS)
+        return QM_ERR_INVALID;
+    return qm_sched_run_queue_enqueue(&g_per_cpu_ready_queues[cpu_id],
+                                      (void *)task);
 }
 
 static uint64_t task_stack_top(const uint8_t *stack, uint32_t size)
@@ -260,6 +283,7 @@ int task_configure_user_process(uint32_t task_id, uint64_t process_id,
     task->process_id = process_id;
     task->user_stack_pointer = user_stack_pointer;
     task->user_entry = user_entry;
+    (void)task_ready_enqueue(task);
     task_irq_restore(irq_flags);
     return 0;
 }
@@ -336,7 +360,14 @@ static int task_switch_to_ready(task_state_t old_state)
     }
 
     old->state = old_is_idle ? TASK_READY : old_state;
+    if (old_state == TASK_READY && !old_is_idle)
+        (void)task_ready_enqueue(old);
     next->state = TASK_RUNNING;
+    if (next_index >= 0 &&
+        (uint32_t)next_index < (uint32_t)TASK_COUNT) {
+        (void)qm_sched_run_queue_remove(
+            &g_per_cpu_ready_queues[task_ready_cpu_id()], next);
+    }
     old->switches++;
     current_index = (unsigned int)next_index;
     current_task = next;
@@ -358,6 +389,7 @@ static void task_wake_expired(void)
                 continue;
             task->wake_tick = 0;
             task->state = TASK_READY;
+            (void)task_ready_enqueue(task);
         }
     }
 }
@@ -365,6 +397,8 @@ static void task_wake_expired(void)
 void task_init(void)
 {
     unsigned int i;
+    for (i = 0U; i < QM_SMP_MAX_CPUS; ++i)
+        qm_sched_run_queue_init(&g_per_cpu_ready_queues[i]);
     for (i = 0; i < TASK_COUNT; ++i) {
         tasks[i].ctx = 0;
         tasks[i].id = i;
@@ -381,6 +415,7 @@ void task_init(void)
     task_init_one(&tasks[0], 0, task_a, TASK_READY);
     task_init_one(&tasks[1], 1, task_b, TASK_READY);
     task_init_one(&idle_task, TASK_INVALID_ID, task_idle, TASK_READY);
+    (void)task_ready_enqueue(&tasks[1]);
     current_index = 0;
     current_task = &tasks[0];
     current_task->state = TASK_RUNNING;
@@ -495,6 +530,7 @@ int task_wake_task(uint32_t task_id)
     }
     task->wake_tick = 0;
     task->state = TASK_READY;
+    (void)task_ready_enqueue(task);
     task_irq_restore(irq_flags);
     return 0;
 }
@@ -517,6 +553,7 @@ int task_wake_task_pending(uint32_t task_id)
         task->wake_tick = 0U;
         task->wake_pending = 0U;
         task->state = TASK_READY;
+        (void)task_ready_enqueue(task);
         task_irq_restore(irq_flags);
         return 0;
     }
@@ -613,6 +650,7 @@ int task_create_kernel_thread(void (*entry)(void *), void *argument,
         task->priority = priority;
         ((struct context *)task->ctx)->r13 = (uint64_t)(uintptr_t)argument;
         *out_task_id = i;
+        (void)task_ready_enqueue(task);
         task_irq_restore(irq_flags);
         return 0;
     }

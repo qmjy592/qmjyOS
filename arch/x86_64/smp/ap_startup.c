@@ -16,7 +16,8 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
 
     status = qm_smp_cpu_local_register(
         params->logical_id, params->apic_id, 1,
-        params->rsp0, params->rsp0);
+        qm_x86_64_cpu_boot_stack_top(params->logical_id),
+        params->rsp0);
     if (status != QM_OK)
         for (;;) __asm__ volatile("cli; hlt" ::: "memory");
 

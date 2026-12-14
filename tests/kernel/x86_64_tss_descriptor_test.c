@@ -34,6 +34,10 @@ int main(void)
            QM_ERR_INVALID);
     assert(qm_x86_64_cpu_boot_stack_top(QM_SMP_MAX_CPUS) == 0U);
     assert((qm_x86_64_cpu_boot_stack_top(0U) & 0xFULL) == 0U);
+    assert(qm_x86_64_cpu_interrupt_stack_top(QM_SMP_MAX_CPUS) == 0U);
+    assert((qm_x86_64_cpu_interrupt_stack_top(0U) & 0xFULL) == 0U);
+    assert(qm_x86_64_cpu_interrupt_stack_top(0U) !=
+           qm_x86_64_cpu_boot_stack_top(0U));
     assert(qm_x86_64_cpu_descriptor_tables_init(QM_SMP_MAX_CPUS, 0x1000U) ==
            QM_ERR_INVALID);
     assert(qm_x86_64_cpu_descriptor_tables_init(0U, 0x1001U) ==

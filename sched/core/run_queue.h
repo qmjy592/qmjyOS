@@ -19,6 +19,8 @@ qm_status_t qm_sched_run_queue_enqueue(qm_sched_run_queue_t *queue,
                                        void *task);
 qm_status_t qm_sched_run_queue_dequeue(qm_sched_run_queue_t *queue,
                                        void **out_task);
+qm_status_t qm_sched_run_queue_remove(qm_sched_run_queue_t *queue,
+                                      void *task);
 /* Atomically moves the newest source task to the destination queue. */
 qm_status_t qm_sched_run_queue_steal(qm_sched_run_queue_t *destination,
                                      qm_sched_run_queue_t *source);

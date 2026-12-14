@@ -71,6 +71,39 @@ qm_status_t qm_sched_run_queue_dequeue(qm_sched_run_queue_t *queue,
     return QM_OK;
 }
 
+qm_status_t qm_sched_run_queue_remove(qm_sched_run_queue_t *queue,
+                                      void *task)
+{
+    uintptr_t flags;
+    uint32_t i;
+    uint32_t index;
+
+    if (queue == NULL || task == NULL)
+        return QM_ERR_INVALID;
+    flags = qm_spin_lock_irqsave(&queue->lock);
+    for (i = 0U; i < queue->count; ++i) {
+        index = (queue->head + i) % QM_SCHED_RUN_QUEUE_CAPACITY;
+        if (queue->tasks[index] == task) {
+            uint32_t j;
+            for (j = i; j + 1U < queue->count; ++j) {
+                uint32_t from =
+                    (queue->head + j + 1U) % QM_SCHED_RUN_QUEUE_CAPACITY;
+                uint32_t to =
+                    (queue->head + j) % QM_SCHED_RUN_QUEUE_CAPACITY;
+                queue->tasks[to] = queue->tasks[from];
+            }
+            index = (queue->head + queue->count - 1U) %
+                    QM_SCHED_RUN_QUEUE_CAPACITY;
+            queue->tasks[index] = NULL;
+            --queue->count;
+            qm_spin_unlock_irqrestore(&queue->lock, flags);
+            return QM_OK;
+        }
+    }
+    qm_spin_unlock_irqrestore(&queue->lock, flags);
+    return QM_ERR_NOT_FOUND;
+}
+
 qm_status_t qm_sched_run_queue_steal(qm_sched_run_queue_t *destination,
                                      qm_sched_run_queue_t *source)
 {
