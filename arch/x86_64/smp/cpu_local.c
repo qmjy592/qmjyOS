@@ -77,6 +77,39 @@ qm_status_t qm_smp_cpu_local_register(uint32_t logical_id,
     return QM_OK;
 }
 
+qm_status_t qm_smp_cpu_local_set_online(uint32_t logical_id, int online)
+{
+    qm_smp_cpu_local_t *slot;
+    uintptr_t flags;
+    uint32_t was_online;
+
+    if (logical_id >= QM_SMP_MAX_CPUS || (online != 0 && online != 1))
+        return QM_ERR_RANGE;
+
+    flags = qm_spin_lock_irqsave(&g_cpu_local_lock);
+    slot = &g_cpu_local[logical_id];
+    if (!__atomic_load_n(&slot->registered, __ATOMIC_ACQUIRE)) {
+        qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+        return QM_ERR_STATE;
+    }
+    if (online && (slot->boot_stack_top == 0U ||
+                   slot->interrupt_stack_top == 0U)) {
+        qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+        return QM_ERR_INVALID;
+    }
+
+    was_online = __atomic_load_n(&slot->online, __ATOMIC_RELAXED);
+    if (was_online != (uint32_t)online) {
+        __atomic_store_n(&slot->online, (uint32_t)online, __ATOMIC_RELEASE);
+        if (online)
+            __atomic_add_fetch(&g_online_count, 1U, __ATOMIC_RELEASE);
+        else
+            __atomic_sub_fetch(&g_online_count, 1U, __ATOMIC_RELEASE);
+    }
+    qm_spin_unlock_irqrestore(&g_cpu_local_lock, flags);
+    return QM_OK;
+}
+
 qm_smp_cpu_local_t *qm_smp_cpu_local_by_index(uint32_t logical_id)
 {
     if (logical_id >= QM_SMP_MAX_CPUS ||

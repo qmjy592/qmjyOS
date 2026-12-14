@@ -73,7 +73,6 @@ qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
                           uint8_t spurious_vector)
 {
     uint64_t apic_msr;
-    uint64_t requested_base;
     volatile uint32_t *mapping = NULL;
     qm_status_t status;
     uint32_t svr;
@@ -99,10 +98,6 @@ qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
         return status;
     if ((apic_msr & QM_LAPIC_MSR_X2APIC) != 0U)
         return QM_ERR_NOT_SUPPORTED;
-
-    requested_base = apic_msr & QM_LAPIC_MSR_ADDRESS_MASK;
-    if (requested_base != 0U && requested_base != physical_base)
-        return QM_ERR_DEVICE;
 
     status = ops->map_mmio(context, physical_base, QM_LAPIC_MMIO_SIZE,
                            &mapping);
@@ -133,6 +128,66 @@ qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
     mmio_write(lapic, QM_LAPIC_REG_SVR, svr);
     lapic->initialized = 1U;
     return QM_OK;
+}
+
+qm_status_t qm_lapic_init_current_cpu(qm_lapic_t *lapic,
+                                      volatile uint32_t *registers,
+                                      uint64_t physical_base,
+                                      uint8_t spurious_vector)
+{
+#if defined(__x86_64__)
+    uint32_t low;
+    uint32_t high;
+    uint64_t apic_msr;
+    uint32_t svr;
+
+    if (lapic == NULL || registers == NULL || physical_base == 0U ||
+        (physical_base & 0xFFFU) != 0U ||
+        (physical_base & ~QM_LAPIC_MSR_ADDRESS_MASK) != 0U ||
+        spurious_vector < 0x10U)
+        return QM_ERR_INVALID;
+
+    lapic->registers = NULL;
+    lapic->physical_base = 0U;
+    lapic->apic_id = 0U;
+    lapic->version = 0U;
+    lapic->initialized = 0U;
+
+    __asm__ volatile("rdmsr" : "=a"(low), "=d"(high)
+                     : "c"(QM_LAPIC_MSR_BASE));
+    apic_msr = ((uint64_t)high << 32) | low;
+    if ((apic_msr & QM_LAPIC_MSR_X2APIC) != 0U)
+        return QM_ERR_NOT_SUPPORTED;
+
+    apic_msr = (apic_msr & ~QM_LAPIC_MSR_ADDRESS_MASK) |
+               (physical_base & QM_LAPIC_MSR_ADDRESS_MASK) |
+               QM_LAPIC_MSR_ENABLE;
+    __asm__ volatile("wrmsr" ::
+                     "c"(QM_LAPIC_MSR_BASE),
+                     "a"((uint32_t)apic_msr),
+                     "d"((uint32_t)(apic_msr >> 32)));
+
+    lapic->registers = registers;
+    lapic->physical_base = physical_base;
+    lapic->apic_id = mmio_read(lapic, QM_LAPIC_REG_ID) >> 24;
+    lapic->version = mmio_read(lapic, QM_LAPIC_REG_VERSION);
+    if ((lapic->version & 0xFFU) == 0U) {
+        lapic->registers = NULL;
+        return QM_ERR_DEVICE;
+    }
+    mmio_write(lapic, QM_LAPIC_REG_TPR, 0U);
+    svr = mmio_read(lapic, QM_LAPIC_REG_SVR);
+    svr = (svr & ~0xFFU) | (uint32_t)spurious_vector | QM_LAPIC_SVR_ENABLE;
+    mmio_write(lapic, QM_LAPIC_REG_SVR, svr);
+    lapic->initialized = 1U;
+    return QM_OK;
+#else
+    (void)lapic;
+    (void)registers;
+    (void)physical_base;
+    (void)spurious_vector;
+    return QM_ERR_NOT_SUPPORTED;
+#endif
 }
 
 qm_status_t qm_lapic_eoi(qm_lapic_t *lapic)

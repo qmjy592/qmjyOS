@@ -19,26 +19,25 @@ qm_ap_trampoline_start:
 
     xorw %ax, %ax
     movw %ax, %ds
-    movw %ax, %es
-    movw %ax, %ss
 
-    movw $0x20, %si
+    /* The GDTR is at physical 0x8020; initialize the full 32-bit pointer. */
+    movl $0x8020, %esi
     lgdtl (%esi)
 
     movl %cr0, %eax
-    orl $1, %eax
+    orb $1, %al
     movl %eax, %cr0
 
     .byte 0xea
-    .long 0x8040
+    .word 0x8040
     .word 0x08
 
-.align 8
+.org 0x20
 qm_ap_gdt16_ptr:
     .word qm_ap_gdt16_end - qm_ap_gdt16 - 1
     .long 0x8028
 
-.align 8
+.org 0x28
 qm_ap_gdt16:
     .quad 0
     .quad 0x00CF9A000000FFFF
@@ -97,18 +96,29 @@ qm_ap_long64:
     orl $(1 << 11), %eax
     wrmsr
 
-    movl $0xfee000f0, %eax
-    movl $0x1ff, %ebx
-    movl %ebx, (%rax)
-
+    movl $0x80000000, %eax
+    cpuid
+    cmpl $0x80000001, %eax
+    jb qm_ap_nx_setup_done
+    movl $0x80000001, %eax
+    cpuid
+    btl $20, %edx
+    jnc qm_ap_nx_setup_done
+    movl $0xC0000080, %ecx
+    rdmsr
+    orl $(1 << 11), %eax
+    wrmsr
+qm_ap_nx_setup_done:
     movw $0x10, %ax
     movw %ax, %ds
     movw %ax, %es
     movw %ax, %ss
 
     movq $0x7000, %rdi
-    movq 24(%rdi), %rsp
+    movq 56(%rdi), %rsp
     andq $-16, %rsp
+    subq $8, %rsp
+    movq $0, (%rsp)
     xorq %rbp, %rbp
     movq 32(%rdi), %rax
     testq %rax, %rax

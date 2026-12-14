@@ -430,13 +430,15 @@ static int ring3_prepare_processes(void)
         serial_puts("[Ring 3] ERROR: CPU NX support or EFER.NXE unavailable.\n");
         return -1;
     }
-    if (vm_init() != VM_OK) {
-        serial_puts("[Ring 3] ERROR: kernel page-table initialization failed.\n");
-        return -1;
-    }
-    if (vm_activate() != VM_OK) {
-        serial_puts("[Ring 3] ERROR: kernel page-table activation failed.\n");
-        return -1;
+    if (!vm_is_active()) {
+        if (vm_init() != VM_OK) {
+            serial_puts("[Ring 3] ERROR: kernel page-table initialization failed.\n");
+            return -1;
+        }
+        if (vm_activate() != VM_OK) {
+            serial_puts("[Ring 3] ERROR: kernel page-table activation failed.\n");
+            return -1;
+        }
     }
     if (qm_process_runtime_init() != QM_OK) {
         serial_puts("[Ring 3] ERROR: process runtime initialization failed.\n");
@@ -691,6 +693,9 @@ static qm_boot_memory_region_t g_kernel_memory_regions[QM_BOOT_MAX_MEMORY_REGION
 
 static qm_lapic_t g_bsp_lapic;
 
+_Static_assert(QM_LAPIC_MMIO_VIRTUAL_BASE == VM_KERNEL_MMIO_BASE,
+               "LAPIC and VM kernel MMIO bases must match");
+
 static qm_status_t smp_read_msr(void *context, uint32_t msr,
                                 uint64_t *value)
 {
@@ -719,17 +724,36 @@ static qm_status_t smp_map_lapic(void *context, uint64_t physical,
                                  size_t size,
                                  volatile uint32_t **mapping)
 {
+    uint64_t mapped_physical;
+    uint64_t mapped_flags;
+    int status;
+
     (void)context;
-    if (physical == 0U || size != QM_LAPIC_MMIO_SIZE)
+    if (physical == 0U || (physical & (VM_PAGE_SIZE - 1U)) != 0U ||
+        size != QM_LAPIC_MMIO_SIZE || mapping == NULL)
         return QM_ERR_INVALID;
-    /* Avoid dereferencing firmware MMIO until kernel page-table MMIO mapping
-     * is available.  Typical LAPIC bases above 1 GiB are intentionally gated
-     * here rather than treated as identity-mapped memory. */
-    if (physical >= 0x40000000ULL)
-        return QM_ERR_NOT_SUPPORTED;
-    if (physical > UINT64_MAX - size)
-        return QM_ERR_RANGE;
-    *mapping = (volatile uint32_t *)(uintptr_t)physical;
+
+    status = vm_query_page(VM_KERNEL_MMIO_BASE,
+                           &mapped_physical, &mapped_flags);
+    if (status == VM_OK) {
+        if (mapped_physical != physical ||
+            (mapped_flags & (VM_PCD | VM_PWT)) != (VM_PCD | VM_PWT))
+            return QM_ERR_BUSY;
+    } else {
+        if (status != VM_ERR_NOT_MAPPED)
+            return QM_ERR_STATE;
+        {
+            uint64_t flags = VM_WRITE | VM_PCD | VM_PWT;
+            if (vm_nx_enabled())
+                flags |= VM_NO_EXECUTE;
+            status = vm_map_page(VM_KERNEL_MMIO_BASE, physical, flags);
+        }
+        if (status != VM_OK)
+            return QM_ERR_NO_MEMORY;
+    }
+    if (vm_activate() != VM_OK)
+        return QM_ERR_STATE;
+    *mapping = (volatile uint32_t *)(uintptr_t)VM_KERNEL_MMIO_BASE;
     return QM_OK;
 }
 
@@ -785,18 +809,31 @@ static qm_status_t smp_send_ipi(void *context,
                                 uint8_t vector,
                                 uint8_t delivery_mode)
 {
-    return qm_lapic_send_ipi((qm_lapic_t *)context,
-                             destination_apic_id, vector,
-                             delivery_mode,
-                             QM_LAPIC_IPI_TIMEOUT_POLLS);
+    qm_status_t status = qm_lapic_send_ipi(
+        (qm_lapic_t *)context, destination_apic_id, vector,
+        delivery_mode, QM_LAPIC_IPI_TIMEOUT_POLLS);
+    if (status != QM_OK) {
+        serial_puts("[SMP] LAPIC IPI send failed; mode=");
+        serial_put_hex32(delivery_mode);
+        serial_puts(" status=");
+        serial_put_hex32((uint32_t)status);
+        serial_puts("\n");
+    }
+    return status;
 }
 
 static qm_status_t smp_deassert_init(void *context,
                                      uint8_t destination_apic_id)
 {
-    return qm_lapic_send_init_deassert((qm_lapic_t *)context,
-                                       destination_apic_id,
-                                       QM_LAPIC_IPI_TIMEOUT_POLLS);
+    qm_status_t status = qm_lapic_send_init_deassert(
+        (qm_lapic_t *)context, destination_apic_id,
+        QM_LAPIC_IPI_TIMEOUT_POLLS);
+    if (status != QM_OK) {
+        serial_puts("[SMP] LAPIC INIT deassert failed; status=");
+        serial_put_hex32((uint32_t)status);
+        serial_puts("\n");
+    }
+    return status;
 }
 
 static int smp_is_online(void *context, uint8_t apic_id)
@@ -821,8 +858,6 @@ static qm_status_t kernel_init_early(void)
 
 static qm_status_t kernel_init_arch(void)
 {
-    uint64_t boot_stack_top;
-    uint64_t interrupt_stack_top;
     uint64_t active_cr3;
     qm_ap_startup_params_t ap_params;
     qm_status_t ap_status;
@@ -833,43 +868,46 @@ static qm_status_t kernel_init_arch(void)
     uintptr_t trampoline_size =
         (uintptr_t)(qm_ap_trampoline_end - qm_ap_trampoline_start);
 
+    if (vm_self_test() != VM_OK) {
+        serial_puts("[VM] Paging manager self-test failed before AP startup.\n");
+        return QM_ERR_STATE;
+    }
+    serial_puts("[VM] Paging manager self-test: PASS.\n");
+
     qm_smp_cpu_local_reset();
-    boot_stack_top = qm_x86_64_cpu_boot_stack_top(0U);
-    interrupt_stack_top = qm_x86_64_cpu_interrupt_stack_top(0U);
-    if (boot_stack_top == 0U || interrupt_stack_top == 0U)
+    if (qm_x86_64_cpu_boot_stack_top(0U) == 0U ||
+        qm_x86_64_cpu_interrupt_stack_top(0U) == 0U)
         return QM_ERR_STATE;
     if (qm_smp_cpu_local_register(0U, qm_smp_apic_id_current(), 1,
-                                  boot_stack_top, interrupt_stack_top) != QM_OK) {
+                                  qm_x86_64_cpu_boot_stack_top(0U),
+                                  qm_x86_64_cpu_interrupt_stack_top(0U)) !=
+        QM_OK) {
         serial_puts("[SMP] BSP per-CPU record initialization failed.\n");
         return QM_ERR_STATE;
     }
-    if (qm_x86_64_cpu_descriptor_tables_init(0U, interrupt_stack_top) != QM_OK) {
+    serial_puts("[SMP] CPU online logical=0 apic=");
+    serial_put_hex32(qm_smp_apic_id_current());
+    serial_puts("\n");
+    if (qm_x86_64_cpu_descriptor_tables_init(
+            0U, qm_x86_64_cpu_interrupt_stack_top(0U)) != QM_OK) {
         serial_puts("[SMP] BSP GDT/TSS initialization failed.\n");
         return QM_ERR_STATE;
     }
-    __asm__ volatile("mov %%cr3, %0" : "=r"(active_cr3));
+    pic_remap();
+    idt_init();
+    timer_init(100);
+
     ap_status = qm_ap_startup_layout_validate();
-    if (ap_status == QM_OK) {
-        ap_status = qm_ap_startup_params_init(
-            &ap_params, 1U, 0U, active_cr3,
-            qm_x86_64_cpu_interrupt_stack_top(1U),
-            (uint64_t)(uintptr_t)&qm_ap_trampoline_entry);
-    }
-    if (ap_status == QM_OK) {
-        ap_status = qm_ap_startup_install(
-            params_page, trampoline_page, &ap_params,
-            qm_ap_trampoline_start,
-            trampoline_size > UINT32_MAX ? UINT32_MAX :
-                                           (uint32_t)trampoline_size);
-    }
     if (ap_status != QM_OK) {
-        serial_puts("[SMP] AP trampoline installation failed.\n");
+        serial_puts("[SMP] AP trampoline layout validation failed.\n");
         return ap_status;
     }
-    serial_puts("[SMP] BSP per-CPU GDT/TSS initialized; AP trampoline installed.\n");
+    serial_puts("[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.\n");
     {
         qm_acpi_madt_info_t madt_info;
         const uint8_t *rsdp;
+        qm_status_t madt_status;
+        qm_status_t lapic_status = QM_ERR_STATE;
         const qm_lapic_ops_t lapic_ops = {
             smp_read_msr, smp_write_msr, smp_map_lapic
         };
@@ -886,19 +924,35 @@ static qm_status_t kernel_init_arch(void)
             (const uint8_t *)(uintptr_t)g_kernel_boot_info.acpi_rsdp_physical :
             smp_find_rsdp_bios();
 
-        if (rsdp != NULL &&
+        madt_status = rsdp == NULL ? QM_ERR_NOT_FOUND :
             qm_acpi_madt_parse(rsdp, smp_map_physical, NULL,
-                               NULL, NULL, &madt_info) == QM_OK &&
-            qm_lapic_init(&g_bsp_lapic, &lapic_ops, NULL,
-                          madt_info.local_apic_physical,
-                          0xFFU) == QM_OK) {
+                               NULL, NULL, &madt_info);
+        if (madt_status == QM_OK) {
+            serial_puts("[SMP] MADT parsed; CPUs=");
+            serial_put_hex32(madt_info.processor_count);
+            serial_puts(" LAPIC physical=");
+            serial_put_hex32((uint32_t)madt_info.local_apic_physical);
+            serial_puts("\n[SMP] Mapping and initializing BSP LAPIC.\n");
+            lapic_status = qm_lapic_init(
+                &g_bsp_lapic, &lapic_ops, NULL,
+                madt_info.local_apic_physical, 0xFFU);
+        } else {
+            serial_puts("[SMP] ACPI MADT unavailable; status=");
+            serial_put_hex32((uint32_t)madt_status);
+            serial_puts("\n");
+        }
+
+        if (madt_status == QM_OK && lapic_status == QM_OK) {
+            serial_puts("[SMP] BSP LAPIC initialized.\n");
+            __asm__ volatile("mov %%cr3, %0" : "=r"(active_cr3));
             for (cpu_index = 0U;
                  cpu_index < madt_info.processor_count &&
                  logical_id < QM_SMP_MAX_CPUS;
                  ++cpu_index) {
                 qm_acpi_cpu_info_t *cpu = &madt_info.cpus[cpu_index];
                 qm_status_t startup_status;
-                uint64_t ap_stack_top;
+                uint64_t ap_boot_stack_top;
+                uint64_t ap_interrupt_stack_top;
 
                 if (!cpu->enabled && !cpu->online_capable)
                     continue;
@@ -907,16 +961,26 @@ static qm_status_t kernel_init_arch(void)
                 if (cpu->apic_id == bsp_apic_id)
                     continue;
 
-                ap_stack_top =
+                serial_puts("[SMP] Starting AP logical=");
+                serial_put_hex32(logical_id);
+                serial_puts(" apic=");
+                serial_put_hex32(cpu->apic_id);
+                serial_puts("\n");
+                ap_boot_stack_top =
+                    qm_x86_64_cpu_boot_stack_top(logical_id);
+                ap_interrupt_stack_top =
                     qm_x86_64_cpu_interrupt_stack_top(logical_id);
-                if (ap_stack_top == 0U) {
+                if (ap_boot_stack_top == 0U ||
+                    ap_interrupt_stack_top == 0U) {
                     ++failed;
                     ++logical_id;
                     continue;
                 }
                 startup_status = qm_ap_startup_params_init(
                     &ap_params, logical_id, cpu->apic_id,
-                    active_cr3, ap_stack_top,
+                    active_cr3, ap_boot_stack_top,
+                    ap_interrupt_stack_top,
+                    madt_info.local_apic_physical,
                     (uint64_t)(uintptr_t)&qm_ap_trampoline_entry);
                 if (startup_status == QM_OK) {
                     startup_status = qm_ap_startup_install(
@@ -926,6 +990,7 @@ static qm_status_t kernel_init_arch(void)
                                                        (uint32_t)trampoline_size);
                 }
                 if (startup_status == QM_OK) {
+                    serial_puts("[SMP] Trampoline installed; sending INIT/SIPI.\n");
                     startup_status = qm_ap_startup_one(
                         &ap_ops, &g_bsp_lapic, cpu->apic_id,
                         QM_AP_STARTUP_VECTOR,
@@ -933,6 +998,11 @@ static qm_status_t kernel_init_arch(void)
                 }
                 if (startup_status == QM_OK) {
                     ++started;
+                    serial_puts("[SMP] CPU online logical=");
+                    serial_put_hex32(logical_id);
+                    serial_puts(" apic=");
+                    serial_put_hex32(cpu->apic_id);
+                    serial_puts("\n");
                 } else {
                     ++failed;
                 }
@@ -943,16 +1013,18 @@ static qm_status_t kernel_init_arch(void)
             else
                 serial_puts("[SMP] No additional AP reached online state.\n");
         } else {
-            serial_puts("[SMP] MADT/LAPIC AP startup unavailable; BSP-only mode retained.\n");
+            if (madt_status == QM_OK) {
+                serial_puts("[SMP] BSP LAPIC initialization failed; status=");
+                serial_put_hex32((uint32_t)lapic_status);
+                serial_puts("\n");
+            }
+            serial_puts("[SMP] AP startup unavailable; BSP-only mode retained.\n");
         }
         serial_put_hex32(started);
         serial_puts("[SMP] APs online; ");
         serial_put_hex32(failed);
         serial_puts(" startup attempts failed.\n");
     }
-    pic_remap();
-    idt_init();
-    timer_init(100);
     serial_puts("GDT and TSS initialized.\n");
     return QM_OK;
 }
@@ -991,11 +1063,6 @@ static qm_status_t kernel_init_memory(void)
     }
     serial_puts("[MM] Kernel heap initialized (bounded early arena).\n");
 
-    if (vm_self_test() != 0) {
-        serial_puts("Paging manager self-test: FAIL.\n");
-        return QM_ERR_STATE;
-    }
-    serial_puts("Paging manager self-test: PASS (inactive page tables).\n");
     return QM_OK;
 }
 

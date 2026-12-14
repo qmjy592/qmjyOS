@@ -30,12 +30,41 @@ qm_status_t qm_smp_cpu_local_register(uint32_t logical_id,
     return QM_OK;
 }
 
+qm_status_t qm_smp_cpu_local_set_online(uint32_t logical_id, int online)
+{
+    (void)logical_id;
+    (void)online;
+    return QM_OK;
+}
+
 qm_status_t qm_x86_64_cpu_descriptor_tables_init(uint32_t logical_id,
                                                   uint64_t rsp0)
 {
     (void)logical_id;
     (void)rsp0;
     return QM_OK;
+}
+
+int idt_load_current(void)
+{
+    return 1;
+}
+
+qm_status_t qm_lapic_init_current_cpu(qm_lapic_t *lapic,
+                                      volatile uint32_t *registers,
+                                      uint64_t physical_base,
+                                      uint8_t spurious_vector)
+{
+    (void)registers;
+    (void)physical_base;
+    (void)spurious_vector;
+    lapic->apic_id = 0x31U;
+    return QM_OK;
+}
+
+uint32_t qm_lapic_current_id(const qm_lapic_t *lapic)
+{
+    return lapic->apic_id;
 }
 
 uint64_t qm_x86_64_cpu_boot_stack_top(uint32_t logical_id)
@@ -98,7 +127,8 @@ int main(void)
     assert(qm_ap_startup_layout_validate() == QM_OK);
     assert(qm_ap_startup_trampoline_vector() == 0x08U);
     assert(qm_ap_startup_params_init(&params, 3U, 0x2AU,
-                                     0x1000ULL, 0x3000ULL,
+                                     0x1000ULL, 0x4000ULL,
+                                     0x3000ULL, 0xFEE00000ULL,
                                      0x200000ULL) == QM_OK);
     assert(qm_ap_startup_params_validate(&params) == QM_OK);
     assert(params.magic == QM_AP_STARTUP_PARAMS_MAGIC);
@@ -108,7 +138,15 @@ int main(void)
     assert(params.rsp0 == 0x3000ULL);
     assert(params.ap_entry == 0x200000ULL);
     assert(params.bsp_ready == 1U);
+    assert(params.boot_stack_top == 0x4000ULL);
+    assert(params.lapic_physical_base == 0xFEE00000ULL);
     assert(sizeof(params) == 128U);
+    params.boot_stack_top = 0U;
+    assert(qm_ap_startup_params_validate(&params) == QM_ERR_INVALID);
+    params.boot_stack_top = 0x4000ULL;
+    params.lapic_physical_base = 0xFEE00001ULL;
+    assert(qm_ap_startup_params_validate(&params) == QM_ERR_INVALID);
+    params.lapic_physical_base = 0xFEE00000ULL;
     params.magic = 0U;
     assert(qm_ap_startup_params_validate(&params) == QM_ERR_CORRUPT);
     params.magic = QM_AP_STARTUP_PARAMS_MAGIC;

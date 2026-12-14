@@ -40,11 +40,18 @@ int main(void)
 
     qm_smp_cpu_local_reset();
     assert(qm_smp_cpu_local_online_count() == 0U);
+    assert(qm_smp_cpu_local_set_online(2U, 1) == QM_ERR_STATE);
     assert(qm_smp_cpu_local_register(0U, 0x10U, 1,
                                     0x1000U, 0x2000U) == QM_OK);
     assert(qm_smp_cpu_local_online_count() == 1U);
     assert(qm_smp_cpu_local_register(1U, 0x11U, 0,
                                     0x3000U, 0x4000U) == QM_OK);
+    assert(qm_smp_cpu_local_online_count() == 1U);
+    assert(qm_smp_cpu_local_set_online(1U, 1) == QM_OK);
+    assert(qm_smp_cpu_local_online_count() == 2U);
+    assert(qm_smp_cpu_local_set_online(1U, 1) == QM_OK);
+    assert(qm_smp_cpu_local_online_count() == 2U);
+    assert(qm_smp_cpu_local_set_online(1U, 0) == QM_OK);
     assert(qm_smp_cpu_local_online_count() == 1U);
     assert(qm_smp_cpu_local_register(1U, 0x11U, 1,
                                     0x3000U, 0x4000U) == QM_OK);

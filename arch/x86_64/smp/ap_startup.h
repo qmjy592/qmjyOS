@@ -22,7 +22,9 @@ typedef struct qm_ap_startup_params {
     uint64_t ap_entry;
     uint64_t ap_started;
     uint64_t bsp_ready;
-    uint8_t reserved[64];
+    uint64_t boot_stack_top;
+    uint64_t lapic_physical_base;
+    uint8_t reserved[56];
 } __attribute__((aligned(16))) qm_ap_startup_params_t;
 
 typedef qm_status_t (*qm_ap_send_ipi_fn)(void *context,
@@ -52,7 +54,9 @@ qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
                                       uint32_t logical_id,
                                       uint32_t apic_id,
                                       uint64_t cr3,
+                                      uint64_t boot_stack_top,
                                       uint64_t rsp0,
+                                      uint64_t lapic_physical_base,
                                       uint64_t ap_entry);
 qm_status_t qm_ap_startup_params_validate(
     const qm_ap_startup_params_t *params);

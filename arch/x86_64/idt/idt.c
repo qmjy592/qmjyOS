@@ -12,6 +12,7 @@ typedef struct { uint16_t limit; uint64_t base; } __attribute__((packed)) idt_pt
 static idt_entry_t idt[256];
 static idt_ptr_t idt_ptr;
 static uint16_t idt_code_selector = 0x08;
+static int idt_ready;
 
 extern void isr0(void);
 extern void isr1(void);
@@ -544,9 +545,18 @@ void idt_init_with_selector(uint16_t selector) {
     idt[128].type_attr = 0xEE;
     idt_ptr.limit = (uint16_t)(sizeof(idt) - 1);
     idt_ptr.base = (uint64_t)idt;
-    __asm__ volatile("lidt %0" :: "m"(idt_ptr) : "memory");
+    idt_ready = 1;
+    (void)idt_load_current();
 }
 
 void idt_init(void) {
     idt_init_with_selector(0x08);
+}
+
+int idt_load_current(void)
+{
+    if (!idt_ready)
+        return 0;
+    __asm__ volatile("lidt %0" :: "m"(idt_ptr) : "memory");
+    return 1;
 }

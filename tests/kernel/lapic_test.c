@@ -7,6 +7,7 @@
 
 struct fake_hw {
     uint64_t apic_msr;
+    uint64_t map_physical;
     volatile uint32_t regs[QM_LAPIC_MMIO_SIZE / sizeof(uint32_t)];
     uint32_t writes;
     int map_fail;
@@ -38,7 +39,7 @@ static qm_status_t fake_map(void *opaque, uint64_t physical, size_t size,
                             volatile uint32_t **mapping)
 {
     struct fake_hw *hw = opaque;
-    if (physical != QM_LAPIC_DEFAULT_PHYSICAL_BASE ||
+    if (physical != hw->map_physical ||
         size != QM_LAPIC_MMIO_SIZE || mapping == NULL)
         return QM_ERR_INVALID;
     if (hw->map_fail)
@@ -56,6 +57,7 @@ int main(void)
     memset(&hw, 0, sizeof(hw));
     memset(&lapic, 0, sizeof(lapic));
     hw.apic_msr = QM_LAPIC_DEFAULT_PHYSICAL_BASE;
+    hw.map_physical = QM_LAPIC_DEFAULT_PHYSICAL_BASE;
     hw.regs[QM_LAPIC_REG_ID / 4U] = 0x2A000000U;
     hw.regs[QM_LAPIC_REG_VERSION / 4U] = 0x14U;
 
@@ -67,6 +69,11 @@ int main(void)
     assert((hw.apic_msr & QM_LAPIC_MSR_ENABLE) != 0U);
     assert((hw.regs[QM_LAPIC_REG_SVR / 4U] & QM_LAPIC_SVR_ENABLE) != 0U);
     assert((hw.regs[QM_LAPIC_REG_SVR / 4U] & 0xFFU) == 0xFFU);
+
+    hw.map_physical = 0xFEC00000ULL;
+    assert(qm_lapic_init(&lapic, &ops, &hw,
+                         hw.map_physical, 0xFFU) == QM_OK);
+    assert((hw.apic_msr & QM_LAPIC_MSR_ADDRESS_MASK) == hw.map_physical);
 
     assert(qm_lapic_set_task_priority(&lapic, 0x20U) == QM_OK);
     assert(hw.regs[QM_LAPIC_REG_TPR / 4U] == 0x20U);
@@ -112,6 +119,7 @@ int main(void)
                          QM_LAPIC_DEFAULT_PHYSICAL_BASE, 0xFFU) ==
            QM_ERR_NOT_SUPPORTED);
     hw.apic_msr &= ~QM_LAPIC_MSR_X2APIC;
+    hw.map_physical = QM_LAPIC_DEFAULT_PHYSICAL_BASE;
     hw.map_fail = 1;
     assert(qm_lapic_init(&lapic, &ops, &hw,
                          QM_LAPIC_DEFAULT_PHYSICAL_BASE, 0xFFU) == QM_ERR_IO);

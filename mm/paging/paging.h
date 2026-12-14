@@ -40,6 +40,8 @@ typedef struct vm_address_space {
 
 #define VM_USER_MIN_VA 0x0000000040000000ULL
 #define VM_USER_MAX_VA 0x00007FFFFFFF0000ULL
+#define VM_KERNEL_MMIO_BASE 0x0000000100000000ULL
+#define VM_KERNEL_MMIO_LIMIT 0x0000000140000000ULL
 
 /*
  * Inactive page-table builder.

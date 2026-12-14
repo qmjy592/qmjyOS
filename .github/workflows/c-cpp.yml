@@ -167,6 +167,10 @@ jobs:
         run: |
           bash tools/qemu_boot_test.sh
 
+      - name: Verify BIOS AP bring-up with two and four CPUs
+        run: |
+          bash tools/qemu_smp_bringup_test.sh bios
+
       - name: Upload kernel build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -184,6 +188,7 @@ jobs:
             build/test-evidence/qboot-bios/**
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
+            build/test-evidence/qemu-smp/**
             build/phase12-unified/qfs-ide-*/**
   uefi-build-and-test:
     name: x86_64 UEFI build and OVMF boot test
@@ -232,6 +237,10 @@ jobs:
             --boot uefi \
             --jobs 4
 
+      - name: Verify UEFI AP bring-up with two and four CPUs
+        run: |
+          bash tools/qemu_smp_bringup_test.sh uefi
+
       - name: Upload UEFI boot artifacts and runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -250,4 +259,5 @@ jobs:
             build/test-evidence/qboot-bios/**
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
+            build/test-evidence/qemu-smp/**
             build/phase12-unified/qfs-ide-*/**

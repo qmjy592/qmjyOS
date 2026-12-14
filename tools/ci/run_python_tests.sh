@@ -14,7 +14,9 @@ python3 tests/boot/test_qboot_source_contract.py
 python3 tests/boot/test_usercopy_asm_contract.py
 
 if [ -f build/qboot/qboot-bios.img ]; then
-    python3 tests/boot/test_qboot_bios_image.py
+    python3 tests/boot/test_qboot_bios_image.py \
+        build/qboot \
+        build/qboot/qboot-bios.img
 fi
 
 if [ -f build/qboot-uefi/esp/EFI/BOOT/BOOTX64.EFI ]; then

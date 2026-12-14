@@ -735,8 +735,9 @@ int vm_address_space_create(vm_address_space_t *space)
         return VM_ERR_CORRUPT;
     }
 
-    /* Share only the supervisor-only first-GiB kernel identity-map PD. */
+    /* Share the kernel identity map and reserved LAPIC MMIO window. */
     pdpt[0] = kernel_pdpt[0];
+    pdpt[4] = kernel_pdpt[4];
     root[0] = ((uint64_t)(uintptr_t)pdpt & VM_ADDR_MASK) |
               VM_PRESENT | VM_WRITE;
     space->root_physical = (uint64_t)(uintptr_t)root;
@@ -753,7 +754,7 @@ static int validate_pdpt_children(const uint64_t *pdpt,
         uint64_t pdpte = pdpt[i];
         uint64_t *pd;
         if (!(pdpte & VM_PRESENT)) continue;
-        if (preserve_kernel_pd && i == 0) continue;
+        if (preserve_kernel_pd && (i == 0 || i == 4)) continue;
         if (pdpte & VM_LARGE_PAGE) continue;
         pd = entry_table(pdpte);
         if (pd == 0) return VM_ERR_CORRUPT;
@@ -772,7 +773,7 @@ static void release_pdpt_children(uint64_t *pdpt, int preserve_kernel_pd)
         uint64_t pdpte = pdpt[i];
         uint64_t *pd;
         if (!(pdpte & VM_PRESENT)) continue;
-        if (preserve_kernel_pd && i == 0) continue;
+        if (preserve_kernel_pd && (i == 0 || i == 4)) continue;
         if (pdpte & VM_LARGE_PAGE) continue;
         pd = entry_table(pdpte);
         if (pd == 0) continue; /* Preflight has already validated the tree. */
@@ -846,7 +847,8 @@ int vm_address_space_map_page(vm_address_space_t *space, uint64_t va,
     uint64_t *root;
     int status = address_space_root(space, &root);
     if (status != VM_OK) return status;
-    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA)
+    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA ||
+        (va >= VM_KERNEL_MMIO_BASE && va < VM_KERNEL_MMIO_LIMIT))
         return VM_ERR_ADDRESS;
     if (!(flags & VM_USER))
         return VM_ERR_FLAGS;
@@ -858,7 +860,8 @@ int vm_address_space_unmap_page(vm_address_space_t *space, uint64_t va)
     uint64_t *root;
     int status = address_space_root(space, &root);
     if (status != VM_OK) return status;
-    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA)
+    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA ||
+        (va >= VM_KERNEL_MMIO_BASE && va < VM_KERNEL_MMIO_LIMIT))
         return VM_ERR_ADDRESS;
     return unmap_page_in_root(root, va);
 }
@@ -869,7 +872,8 @@ int vm_address_space_protect_page(vm_address_space_t *space, uint64_t va,
     uint64_t *root;
     int status = address_space_root(space, &root);
     if (status != VM_OK) return status;
-    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA)
+    if (va < VM_USER_MIN_VA || va >= VM_USER_MAX_VA ||
+        (va >= VM_KERNEL_MMIO_BASE && va < VM_KERNEL_MMIO_LIMIT))
         return VM_ERR_ADDRESS;
     if (!(flags & VM_USER))
         return VM_ERR_FLAGS;

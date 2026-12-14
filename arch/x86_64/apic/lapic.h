@@ -11,6 +11,7 @@
 #define QM_LAPIC_MSR_ADDRESS_MASK 0x0000000FFFFFF000ULL
 #define QM_LAPIC_DEFAULT_PHYSICAL_BASE 0xFEE00000ULL
 #define QM_LAPIC_MMIO_SIZE 0x400U
+#define QM_LAPIC_MMIO_VIRTUAL_BASE 0x100000000ULL
 #define QM_LAPIC_REG_ID 0x020U
 #define QM_LAPIC_REG_VERSION 0x030U
 #define QM_LAPIC_REG_TPR 0x080U
@@ -55,6 +56,10 @@ typedef struct qm_lapic {
 qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
                           void *context, uint64_t physical_base,
                           uint8_t spurious_vector);
+qm_status_t qm_lapic_init_current_cpu(qm_lapic_t *lapic,
+                                      volatile uint32_t *registers,
+                                      uint64_t physical_base,
+                                      uint8_t spurious_vector);
 qm_status_t qm_lapic_eoi(qm_lapic_t *lapic);
 qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority);
 qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,

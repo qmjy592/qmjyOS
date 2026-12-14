@@ -1,8 +1,27 @@
 #include "ap_startup.h"
 #include "../apic/lapic.h"
 #include "../cpu/descriptor_tables.h"
+#include "../idt/idt.h"
+#include <stddef.h>
 
 #define QM_AP_PARAMS_SIZE 128U
+#define QM_AP_SPURIOUS_VECTOR 0xFFU
+
+_Static_assert(offsetof(qm_ap_startup_params_t, cr3) == 16U,
+               "AP trampoline CR3 parameter offset changed");
+_Static_assert(offsetof(qm_ap_startup_params_t, ap_entry) == 32U,
+               "AP trampoline entry parameter offset changed");
+_Static_assert(offsetof(qm_ap_startup_params_t, boot_stack_top) == 56U,
+               "AP trampoline stack parameter offset changed");
+_Static_assert(sizeof(qm_ap_startup_params_t) == QM_AP_PARAMS_SIZE,
+               "AP startup parameter page layout changed");
+
+static qm_lapic_t g_ap_lapics[QM_SMP_MAX_CPUS];
+
+static void qm_ap_halt(void)
+{
+    for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+}
 
 extern uint8_t qm_ap_trampoline_start[];
 extern uint8_t qm_ap_trampoline_end[];
@@ -15,34 +34,53 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
         for (;;) __asm__ volatile("cli; hlt" ::: "memory");
 
     status = qm_smp_cpu_local_register(
-        params->logical_id, params->apic_id, 1,
-        qm_x86_64_cpu_boot_stack_top(params->logical_id),
+        params->logical_id, params->apic_id, 0,
+        params->boot_stack_top,
         params->rsp0);
     if (status != QM_OK)
-        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+        qm_ap_halt();
 
     status = qm_x86_64_cpu_descriptor_tables_init(
         params->logical_id, params->rsp0);
     if (status != QM_OK)
-        for (;;) __asm__ volatile("cli; hlt" ::: "memory");
+        qm_ap_halt();
+
+    if (!idt_load_current())
+        qm_ap_halt();
+
+    status = qm_lapic_init_current_cpu(
+        &g_ap_lapics[params->logical_id],
+        (volatile uint32_t *)(uintptr_t)QM_LAPIC_MMIO_VIRTUAL_BASE,
+        params->lapic_physical_base, QM_AP_SPURIOUS_VECTOR);
+    if (status != QM_OK ||
+        qm_lapic_current_id(&g_ap_lapics[params->logical_id]) !=
+            params->apic_id)
+        qm_ap_halt();
+
+    status = qm_smp_cpu_local_set_online(params->logical_id, 1);
+    if (status != QM_OK)
+        qm_ap_halt();
 
     __atomic_store_n(&params->ap_started, params->logical_id + 1U,
                      __ATOMIC_RELEASE);
-    for (;;) {
-        __asm__ volatile("sti; hlt" ::: "memory");
-    }
+    qm_ap_halt();
 }
 
 qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
                                       uint32_t logical_id,
                                       uint32_t apic_id,
                                       uint64_t cr3,
+                                      uint64_t boot_stack_top,
                                       uint64_t rsp0,
+                                      uint64_t lapic_physical_base,
                                       uint64_t ap_entry)
 {
     if (params == NULL || logical_id >= QM_SMP_MAX_CPUS ||
         cr3 == 0U || (cr3 & 0xFFFU) != 0U ||
+        boot_stack_top == 0U || (boot_stack_top & 0xFU) != 0U ||
         rsp0 == 0U || (rsp0 & 0xFU) != 0U ||
+        lapic_physical_base == 0U ||
+        (lapic_physical_base & 0xFFFU) != 0U ||
         ap_entry == 0U)
         return QM_ERR_INVALID;
     {
@@ -58,6 +96,8 @@ qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
     params->rsp0 = rsp0;
     params->ap_entry = ap_entry;
     params->bsp_ready = 1U;
+    params->boot_stack_top = boot_stack_top;
+    params->lapic_physical_base = lapic_physical_base;
     return QM_OK;
 }
 
@@ -71,7 +111,11 @@ qm_status_t qm_ap_startup_params_validate(
     if (params->logical_id >= QM_SMP_MAX_CPUS)
         return QM_ERR_RANGE;
     if (params->cr3 == 0U || (params->cr3 & 0xFFFU) != 0U ||
+        params->boot_stack_top == 0U ||
+        (params->boot_stack_top & 0xFU) != 0U ||
         params->rsp0 == 0U || (params->rsp0 & 0xFU) != 0U ||
+        params->lapic_physical_base == 0U ||
+        (params->lapic_physical_base & 0xFFFU) != 0U ||
         params->ap_entry == 0U)
         return QM_ERR_INVALID;
     if (params->bsp_ready == 0U)

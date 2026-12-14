@@ -9,9 +9,20 @@ static void test_independent_address_spaces(void)
     uint64_t pa_first = 0, pa_second = 0, flags_first = 0, flags_second = 0;
     size_t tables_before = vm_tables_used();
 
+    assert(vm_map_page(VM_KERNEL_MMIO_BASE, 0xFEE00000ULL,
+                       VM_WRITE | VM_PCD | VM_PWT | VM_NO_EXECUTE) == VM_OK);
+
     assert(vm_address_space_create(&first) == VM_OK);
     assert(vm_address_space_create(&second) == VM_OK);
     assert(first.root_physical != second.root_physical);
+    assert(vm_address_space_query_page(&first, VM_KERNEL_MMIO_BASE,
+                                       &pa_first, &flags_first) == VM_OK);
+    assert(vm_address_space_query_page(&second, VM_KERNEL_MMIO_BASE,
+                                       &pa_second, &flags_second) == VM_OK);
+    assert(pa_first == 0xFEE00000ULL);
+    assert(pa_second == 0xFEE00000ULL);
+    assert((flags_first & (VM_PCD | VM_PWT | VM_USER)) ==
+           (VM_PCD | VM_PWT));
 
     /* The same user VA must resolve to different physical pages per process. */
     assert(vm_address_space_map_page(&first, VM_USER_MIN_VA,
@@ -44,6 +55,12 @@ static void test_independent_address_spaces(void)
     /* User mapping APIs cannot replace the shared kernel identity map. */
     assert(vm_address_space_map_page(&first, 0x00200000ULL,
                                      0x32000000ULL, VM_USER) == VM_ERR_ADDRESS);
+    assert(vm_address_space_map_page(&first, VM_KERNEL_MMIO_BASE,
+                                     0x32000000ULL, VM_USER) == VM_ERR_ADDRESS);
+    assert(vm_address_space_unmap_page(&first, VM_KERNEL_MMIO_BASE) ==
+           VM_ERR_ADDRESS);
+    assert(vm_address_space_protect_page(&first, VM_KERNEL_MMIO_BASE,
+                                         VM_USER) == VM_ERR_ADDRESS);
     assert(vm_address_space_query_page(&first, 0x00201234ULL,
                                        &pa_first, &flags_first) == VM_OK);
     assert(pa_first == 0x00201234ULL);
@@ -60,6 +77,7 @@ static void test_independent_address_spaces(void)
     assert(vm_address_space_destroy(&first) == VM_OK);
     assert(vm_address_space_destroy(&second) == VM_OK);
     assert(first.magic == 0 && second.magic == 0);
+    assert(vm_unmap_page(VM_KERNEL_MMIO_BASE) == VM_OK);
     assert(vm_tables_used() == tables_before);
 }
 
