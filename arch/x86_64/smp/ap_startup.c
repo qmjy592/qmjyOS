@@ -2,8 +2,6 @@
 #include "../apic/lapic.h"
 #include "../cpu/descriptor_tables.h"
 
-#include <string.h>
-
 #define QM_AP_PARAMS_SIZE 128U
 
 extern uint8_t qm_ap_trampoline_start[];
@@ -46,7 +44,12 @@ qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,
         rsp0 == 0U || (rsp0 & 0xFU) != 0U ||
         ap_entry == 0U)
         return QM_ERR_INVALID;
-    memset(params, 0, sizeof(*params));
+    {
+        volatile uint8_t *bytes = (volatile uint8_t *)params;
+        uint32_t i;
+        for (i = 0U; i < sizeof(*params); ++i)
+            bytes[i] = 0U;
+    }
     params->magic = QM_AP_STARTUP_PARAMS_MAGIC;
     params->logical_id = logical_id;
     params->apic_id = apic_id;
@@ -115,10 +118,14 @@ qm_status_t qm_ap_startup_install(
         params_page[i] = 0U;
         trampoline_page[i] = 0U;
     }
-    memcpy((void *)(uintptr_t)params_page,
-           params, sizeof(*params));
-    memcpy((void *)(uintptr_t)trampoline_page,
-           trampoline_code, trampoline_size);
+    {
+        const uint8_t *source = (const uint8_t *)params;
+        uint32_t i;
+        for (i = 0U; i < sizeof(*params); ++i)
+            params_page[i] = source[i];
+        for (i = 0U; i < trampoline_size; ++i)
+            trampoline_page[i] = trampoline_code[i];
+    }
     __atomic_thread_fence(__ATOMIC_RELEASE);
     return QM_OK;
 }
