@@ -22,18 +22,21 @@ qm_ap_trampoline_start:
     movw %ax, %es
     movw %ax, %ss
 
-    lgdtl qm_ap_gdt16_ptr
+    movw $0x20, %si
+    lgdtl (%esi)
 
     movl %cr0, %eax
     orl $1, %eax
     movl %eax, %cr0
 
-    ljmp $0x08, $qm_ap_protected32
+    .byte 0xea
+    .long 0x8040
+    .word 0x08
 
 .align 8
 qm_ap_gdt16_ptr:
     .word qm_ap_gdt16_end - qm_ap_gdt16 - 1
-    .long 0x8000 + qm_ap_gdt16 - qm_ap_trampoline_start
+    .long 0x8028
 
 .align 8
 qm_ap_gdt16:
@@ -51,7 +54,7 @@ qm_ap_protected32:
     movw %ax, %ss
 
     /* Load the 64-bit GDT pointer before enabling paging. */
-    movl $(0x8000 + qm_ap_gdt64_ptr - qm_ap_trampoline_start), %eax
+    movl $0x8088, %eax
     lgdtl (%eax)
 
     movl 0x7010, %eax
@@ -70,12 +73,14 @@ qm_ap_protected32:
     orl $0x80010000, %eax
     movl %eax, %cr0
 
-    ljmp $0x08, $(0x8000 + qm_ap_long64 - qm_ap_trampoline_start)
+    .byte 0xea
+    .long 0x80b0
+    .word 0x08
 
 .align 8
 qm_ap_gdt64_ptr:
     .word qm_ap_gdt64_end - qm_ap_gdt64 - 1
-    .long 0x8000 + qm_ap_gdt64 - qm_ap_trampoline_start
+    .long 0x8090
 
 .align 8
 qm_ap_gdt64:
