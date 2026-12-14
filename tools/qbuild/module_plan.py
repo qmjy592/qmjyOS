@@ -23,6 +23,7 @@ SOURCES_64 = {
         ("arch/x86_64/boot/entry64.S", "arch/x86_64/boot/entry64.o"),
         ("arch/x86_64/gdt/gdt_load.S", "arch/x86_64/gdt/gdt_load.o"),
         ("arch/x86_64/cpu/ring3_entry.S", "arch/x86_64/cpu/ring3_entry.o"),
+        ("arch/x86_64/cpu/descriptor_tables.c", "arch/x86_64/cpu/descriptor_tables.o"),
         # QM_USERCOPY_R1_20261121
         ("arch/x86_64/cpu/usercopy.S", "arch/x86_64/cpu/usercopy.o"),
         ("arch/x86_64/cpu/switch.S", "arch/x86_64/cpu/switch.o"),
@@ -37,6 +38,7 @@ SOURCES_64 = {
     "SMP": [
         ("arch/x86_64/smp/cpu_local.c", "arch/x86_64/smp/cpu_local.o"),
         ("arch/x86_64/smp/acpi_madt.c", "arch/x86_64/smp/acpi_madt.o"),
+        ("arch/x86_64/smp/ap_startup.c", "arch/x86_64/smp/ap_startup.o"),
         ("arch/x86_64/apic/lapic.c", "arch/x86_64/apic/lapic.o"),
         ("arch/x86_64/apic/ioapic.c", "arch/x86_64/apic/ioapic.o"),
     ],
@@ -102,6 +104,7 @@ SOURCES_64 = {
 SOURCES_EFI = {
     "QBOOT_UEFI": [
         ("boot/uefi/efi_main.c", "build/qboot-uefi/efi_main.obj"),
+        ("boot/common/qboot_config.c", "build/qboot-uefi/qboot_config.obj"),
     ],
 }
 

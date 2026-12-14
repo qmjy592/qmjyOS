@@ -33,14 +33,25 @@ def main() -> int:
     require(stage2, "cmpw $64, %ax", "BIOS bounded transfer size")
     require(stage2, "movb $3, disk_retries", "BIOS kernel-read retry count")
     require(stage2, "movl $0xE820, %eax", "BIOS E820 memory discovery")
+    require(stage2, "load_boot_config", "BIOS reserved-sector config read")
+    require(stage2, "boot_config_fail", "BIOS invalid-config halt path")
+    require(stage2, "QBOOT_RECOVERY_MODE", "BIOS recovery-entry marker")
+    require(stage2, "select_boot_entry", "BIOS normal/recovery menu")
     require(stage2, "KERNEL_CRC32", "BIOS expected kernel CRC32")
     require(stage2, "kernel_crc_fail", "BIOS CRC failure halt path")
     require(stage2, "QBOOT_KERNEL_CRC32_OK", "BIOS CRC success marker")
     require(stage2, "QBOOT_LONG_MODE_HANDOFF", "BIOS long-mode handoff marker")
 
     # UEFI: reject malformed files/segments and make forward progress on reads.
-    require(uefi, "file_size == 0 || file_size > EFI_MAX_KERNEL_FILE",
-            "UEFI kernel-file size bounds")
+    require(uefi, "file_size == 0 || file_size > maximum_size",
+            "UEFI generic file-size bounds")
+    require(uefi, "path, EFI_MAX_KERNEL_FILE",
+            "UEFI kernel-file size limit")
+    require(uefi, "read_boot_config", "UEFI persistent config read")
+    require(uefi, "QM_BOOT_FLAG_RECOVERY", "UEFI recovery handoff flag")
+    require(uefi, "select_boot_entry", "UEFI normal/recovery menu")
+    require(uefi, "attempt < 20U", "UEFI bounded boot-menu timeout")
+    require(uefi, "bs->Stall(100000U)", "UEFI boot-menu timer interval")
     require(uefi, "while (offset < file_size)", "UEFI bounded file-read loop")
     require(uefi, "amount == 0 || amount > requested",
             "UEFI zero-progress and over-read rejection")
@@ -54,6 +65,13 @@ def main() -> int:
     require(uefi, "EFI_INVALID_PARAMETER", "UEFI stale-MapKey retry handling")
     require(uefi, "No Boot Services or protocol methods are called after this point",
             "UEFI post-ExitBootServices contract")
+
+    ap_startup = (ROOT / "arch/x86_64/smp/ap_startup.c").read_text(encoding="utf-8")
+    lapic = (ROOT / "arch/x86_64/apic/lapic.c").read_text(encoding="utf-8")
+    require(ap_startup, "QM_LAPIC_IPI_INIT", "AP INIT IPI delivery")
+    require(ap_startup, "QM_LAPIC_IPI_STARTUP", "AP Startup IPI delivery")
+    require(ap_startup, "QM_ERR_TIMEOUT", "AP startup timeout path")
+    require(lapic, "QM_LAPIC_ICR_DELIVERY_PENDING", "LAPIC delivery-pending wait")
 
     print("QBoot BIOS/UEFI source contract tests: PASS")
     return 0

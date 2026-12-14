@@ -69,3 +69,31 @@ These are foundations, not a complete Phase 4 system integration. BAR resource a
 这些属于基础设施，不是完整第四阶段系统集成。BAR 资源分配/保留与 MMIO 映射、PCI 中断路由/MSI、PCI IDE 实际注册到块设备层、原生 IDE/AHCI/NVMe/DMA 驱动、存储到 VFS 的恢复集成、AP 启动与每 CPU 调度、完整 QBoot 启动项/恢复管理、安装器/恢复工具和发布打包仍未完成。第四阶段尚未验收。
 
 For the overall Phase 3/4 status and test provenance, see [Phase 3 Closeout Status](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md).
+
+## Implementation status update — 2026-12-14 / 实现状态更新
+
+The legacy-compatible PCI IDE probe now initializes the PIO backend as part of successful PCI driver binding. It declines native-mode or I/O-disabled controllers, attaches at most one controller because the current backend owns fixed primary-channel ports, and only reports a controller as bound after the block devices have registered. Kernel storage initialization now mounts/scans only after this binding path succeeds; direct IDE initialization is retained solely for platforms where PCI configuration access is unavailable.
+
+A host integration test injects PCI configuration space and a memory-backed disk, then verifies PCI binding, block-device registration, MBR partition discovery, QFS mount at `/disk`, and file write/read. This is host-side integration evidence, not proof of real PCI port I/O or persistent QEMU disk behavior. BAR reservation/allocation and MMIO mapping, native IDE/AHCI/NVMe/DMA, PCI interrupt routing, storage recovery fault injection and the other Phase 4 workstreams remain open. Phase 4 is not accepted.
+
+传统兼容模式 PCI IDE 驱动现在会在 PCI 驱动绑定成功时初始化 PIO 后端。它拒绝原生模式或未启用 I/O 空间的控制器；由于当前后端使用固定主通道端口，最多接入一个控制器；仅当块设备注册成功后才报告绑定成功。内核存储初始化现在仅在该绑定路径成功后继续扫描/挂载；只有 PCI 配置空间访问不可用时才保留直接 IDE 初始化回退。
+
+新增主机集成测试通过注入 PCI 配置空间和内存磁盘，验证 PCI 绑定、块设备注册、MBR 分区发现、QFS 挂载至 `/disk` 以及文件读写。这是主机侧集成证据，不能证明真实 PCI 端口 I/O 或 QEMU 磁盘持久化。BAR 保留/分配与 MMIO 映射、原生 IDE/AHCI/NVMe/DMA、PCI 中断路由、存储恢复故障注入以及第四阶段其他工作流仍未完成。第四阶段尚未验收。
+
+## Additional progress — 2026-12-14 / 后续进度
+
+PCI interrupt configuration now includes host-tested MSI and MSI-X capability discovery and programming helpers. The functions validate capability chains, configure 32/64-bit MSI message address/data, disable legacy INTx for MSI-X, and expose MSI-X table/PBA BAR offsets. PCI IDE PIO transfers now retry transient timeout/error cases and use a bounded software channel reset plus a flush retry. These are host-tested foundations, not proof of native IDE/AHCI/NVMe hardware, real PCI interrupt delivery or target-runtime recovery.
+
+PCI resource management now also has a bounded host-tested allocator for I/O, 32-bit MMIO and 64-bit MMIO regions. It provides aligned allocation, reservation conflict detection and exact release. This does not yet program bridge windows, reserve firmware/ACPI regions or map allocated MMIO with page-table attributes.
+
+The x86_64 APIC foundation now supports bounded LAPIC INIT/SIPI delivery and a host-tested AP startup state machine. It performs INIT, first SIPI, bounded online polling, optional second SIPI and timeout return. It does not yet copy a real-mode trampoline, initialize AP GDT/TSS/IDT/TSS.RSP0 stacks or activate AP schedulers.
+
+The per-CPU local state now tracks runnable-task counts and a released/acquired reschedule-request bit in addition to current task and timer ticks. Host tests verify request/consume, runnable increment/decrement and no-underflow/not-found paths. This is a cross-core signaling foundation only; it is not yet wired to scheduler run queues or delivered through reschedule IPIs.
+
+QBoot now uses a shared CRC-32-protected 512-byte config format in the BIOS reserved sector (LBA 17) and UEFI ESP file (`EFI/QMJYOS/BOOT.CFG`). Both paths provide a two-second normal/recovery menu and use the persisted default on timeout. Recovery passes a flag to the same kernel, disabling external storage initialization and Ring 3 process launch. This is not a recovery shell or runtime config editor.
+
+The kernel now allocates per-CPU boot stacks and GDT/TSS tables and initializes the BSP's own descriptor table. AP startup, APIC timer routing, per-CPU scheduling state and SMP-safe process-runtime state remain unimplemented; SMP remains disabled. Host config/TSS tests and GNU BIOS assembly/image-layout checks pass. The current environment lacks Clang, LLD and QEMU, so target firmware builds and runtime behavior are not verified. Phase 4 remains in progress.
+
+QBoot 现使用跨固件共享的 CRC-32 保护 512 字节配置格式：BIOS 使用保留扇区 LBA 17，UEFI 使用 ESP 文件 `EFI/QMJYOS/BOOT.CFG`。两条路径均提供两秒 normal/recovery 菜单，超时使用持久化默认项。recovery 将标志传递给同一内核，禁用外部存储初始化和 Ring 3 进程启动；这并不是恢复 Shell 或运行时配置编辑器。
+
+内核现分配每 CPU 启动栈及 GDT/TSS 表，并初始化 BSP 自己的描述符表。AP 启动、APIC 定时器路由、每 CPU 调度状态和 SMP 安全的进程运行时状态仍未实现；SMP 继续禁用。主机配置/TSS 测试及 GNU BIOS 汇编/镜像布局检查通过。当前环境缺少 Clang、LLD 和 QEMU，目标固件构建及运行行为尚未验证。第四阶段仍在进行中。

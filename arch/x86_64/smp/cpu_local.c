@@ -19,6 +19,8 @@ void qm_smp_cpu_local_reset(void)
         g_cpu_local[i].interrupt_stack_top = 0;
         g_cpu_local[i].current_task = NULL;
         g_cpu_local[i].timer_ticks = 0;
+        g_cpu_local[i].reschedule_pending = 0U;
+        g_cpu_local[i].runnable_count = 0U;
         __atomic_store_n(&g_cpu_local[i].online, 0U, __ATOMIC_RELEASE);
         __atomic_store_n(&g_cpu_local[i].registered, 0U, __ATOMIC_RELEASE);
     }
@@ -161,5 +163,48 @@ qm_status_t qm_smp_cpu_local_tick(uint32_t logical_id)
     if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
         return QM_ERR_STATE;
     __atomic_add_fetch(&cpu->timer_ticks, 1U, __ATOMIC_RELAXED);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_request_reschedule(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    __atomic_store_n(&cpu->reschedule_pending, 1U, __ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_consume_reschedule(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    if (__atomic_exchange_n(&cpu->reschedule_pending, 0U,
+                            __ATOMIC_ACQ_REL) == 0U)
+        return QM_ERR_NOT_FOUND;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_add_runnable(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    if (__atomic_load_n(&cpu->runnable_count, __ATOMIC_ACQUIRE) ==
+        UINT32_MAX)
+        return QM_ERR_OVERFLOW;
+    __atomic_add_fetch(&cpu->runnable_count, 1U, __ATOMIC_ACQ_REL);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_remove_runnable(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL || !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    if (__atomic_load_n(&cpu->runnable_count, __ATOMIC_ACQUIRE) == 0U)
+        return QM_ERR_NOT_FOUND;
+    __atomic_sub_fetch(&cpu->runnable_count, 1U, __ATOMIC_ACQ_REL);
     return QM_OK;
 }

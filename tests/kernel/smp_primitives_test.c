@@ -66,6 +66,18 @@ int main(void)
     assert(qm_smp_cpu_local_tick(1U) == QM_OK);
     assert(__atomic_load_n(&cpu1->timer_ticks, __ATOMIC_RELAXED) == 1U);
     assert(qm_smp_cpu_local_tick(3U) == QM_ERR_STATE);
+    assert(qm_smp_cpu_local_request_reschedule(1U) == QM_OK);
+    assert(__atomic_load_n(&cpu1->reschedule_pending,
+                           __ATOMIC_ACQUIRE) == 1U);
+    assert(qm_smp_cpu_local_consume_reschedule(1U) == QM_OK);
+    assert(qm_smp_cpu_local_consume_reschedule(1U) == QM_ERR_NOT_FOUND);
+    assert(qm_smp_cpu_local_add_runnable(1U) == QM_OK);
+    assert(qm_smp_cpu_local_add_runnable(1U) == QM_OK);
+    assert(qm_smp_cpu_local_remove_runnable(1U) == QM_OK);
+    assert(__atomic_load_n(&cpu1->runnable_count,
+                           __ATOMIC_ACQUIRE) == 1U);
+    assert(qm_smp_cpu_local_remove_runnable(1U) == QM_OK);
+    assert(qm_smp_cpu_local_remove_runnable(1U) == QM_ERR_NOT_FOUND);
 
     qm_spinlock_init(&counter_lock);
     assert(!qm_spin_is_locked(&counter_lock));

@@ -59,8 +59,15 @@ make -B -j2 \
     test-user-access-fault \
     test-syscall-x86_64-abi \
     test-smp-primitives \
+    test-ap-startup \
+    test-x86_64-tss-descriptor \
     test-acpi-madt \
     test-pci \
+    test-pci-ide-qfs \
+    test-pci-msi \
+    test-pci-resource \
+    test-lapic \
+    test-ioapic \
     test-services
 
 echo "[SANITIZER PASS] All host-side test targets passed under ASan and UBSan."

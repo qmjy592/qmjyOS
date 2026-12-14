@@ -13,6 +13,7 @@
 #include "qmjy/process_runtime.h"
 #include "qmjy/user_access.h"
 #include "qmjy/smp.h"
+#include "../../arch/x86_64/cpu/descriptor_tables.h"
 #include "../../fs/core/fs_init.h"
 #include "../../fs/qfs/qfs.h"
 #include "../../fs/partition/mbr.h"
@@ -20,84 +21,7 @@
 #include "../../drivers/storage/pci_ide.h"
 #include <stdint.h>
 
-extern void gdt_load_and_reload_cs(const void *gdtr);
 static void serial_put_hex32(uint32_t value);
-
-// 分配 16KB 内核栈，用于 Ring 3 中断时切换回来
-uint8_t kernel_stack[16384] __attribute__((aligned(16)));
-uint64_t kernel_stack_top;
-
-// TSS 结构体 (64位)
-struct tss_entry {
-    uint32_t reserved0;
-    uint64_t rsp0;       // 内核栈指针
-    uint64_t rsp1;
-    uint64_t rsp2;
-    uint64_t reserved1;
-    uint64_t ist[7];
-    uint64_t reserved2;
-    uint16_t reserved3;
-    uint16_t iomap_base;
-} __attribute__((packed));
-
-struct tss_entry tss;
-
-/* Updated by the scheduler before switching to a task. */
-void qm_x86_64_tss_set_rsp0(uint64_t rsp0)
-{
-    if (rsp0 == 0 || (rsp0 & 0xFULL) != 0)
-        return;
-
-    tss.rsp0 = rsp0;
-}
-
-// GDT 表 (7个条目)
-// 0: null
-// 1: kernel code (0x08)
-// 2: kernel data (0x10)
-// 3: user data   (0x18)  <- 注意顺序
-// 4: user code   (0x20)
-// 5: TSS low     (0x28)
-// 6: TSS high
-uint64_t my_gdt[7];
-
-void init_gdt_and_tss() {
-    // 1. 初始化 TSS
-    uint8_t *p = (uint8_t *)&tss;
-    for (int i = 0; i < sizeof(tss); i++) p[i] = 0;
-
-    kernel_stack_top = (uint64_t)kernel_stack + sizeof(kernel_stack);
-    tss.rsp0 = kernel_stack_top; // 设置 Ring 3->0 切换时的内核栈
-    tss.iomap_base = sizeof(tss);
-
-    // 2. 填充 GDT
-    my_gdt[0] = 0;
-    // Kernel Code: 0x08
-    my_gdt[1] = 0x00AF9A000000FFFF;
-    // Kernel Data: 0x10
-    my_gdt[2] = 0x00CF92000000FFFF;
-    // User Data: 0x18 (DPL=3)
-    my_gdt[3] = 0x00CFF2000000FFFF;
-    // User Code: 0x20 (DPL=3, L=1)
-    my_gdt[4] = 0x00AFFA000000FFFF;
-
-    // 3. 构造 TSS 描述符 (类型必须为 0x9，即 0x89)
-    uint64_t base = (uint64_t)&tss;
-    uint64_t limit = sizeof(tss) - 1;
-    uint64_t low = (limit & 0xFFFF) | ((base & 0xFFFFFF) << 16) |
-                   (0x89ULL << 40) | (((limit >> 16) & 0xF) << 48) |
-                   (((base >> 24) & 0xFF) << 56);
-    uint64_t high = base >> 32;
-    my_gdt[5] = low;
-    my_gdt[6] = high;
-
-    // 4. 加载 GDT 和 TSS
-    struct { uint16_t limit; uint64_t base; } __attribute__((packed)) gdtr;
-    gdtr.limit = 7 * 8 - 1;
-    gdtr.base = (uint64_t)my_gdt;
-    gdt_load_and_reload_cs(&gdtr);
-    __asm__ volatile("ltr %0" :: "r"((uint16_t)0x28)); // TSS 选择子
-}
 
 // 用户态测试代码：尝试执行特权指令 cli
 void user_code(void) {
@@ -690,19 +614,24 @@ static void storage_init(void)
         serial_puts("; legacy IDE controllers bound: ");
         serial_put_hex32(legacy_ide_count);
         serial_puts("\n");
-    } else {
+        if (legacy_ide_count == 0U) {
+            serial_puts("[Storage] No usable PCI legacy IDE block device found.\n");
+            return;
+        }
+        serial_puts("[Storage] PCI IDE driver registered block devices.\n");
+    } else if (result == QM_ERR_NOT_SUPPORTED) {
         serial_puts("[PCI] Hardware enumeration unavailable; attempting legacy IDE fallback.\n");
-    }
-
-    serial_puts("[Storage] Initializing IDE block devices.\n");
-    result = qm_ide_pio_init();
-
-    if (result != 0) {
-        serial_puts("[Storage] IDE initialization failed.\n");
+        result = qm_ide_pio_init();
+        if (result != QM_OK) {
+            serial_puts("[Storage] Legacy IDE fallback initialization failed.\n");
+            return;
+        }
+    } else {
+        serial_puts("[PCI] Hardware enumeration failed; storage initialization stopped.\n");
         return;
     }
 
-    serial_puts("[Storage] IDE controller initialized.\n");
+    serial_puts("[Storage] IDE block devices ready.\n");
 
     result = qm_mbr_scan(
         QM_IDE_PRIMARY_SLAVE,
@@ -766,14 +695,22 @@ static qm_status_t kernel_init_early(void)
 
 static qm_status_t kernel_init_arch(void)
 {
-    init_gdt_and_tss();
+    uint64_t boot_stack_top;
+
     qm_smp_cpu_local_reset();
+    boot_stack_top = qm_x86_64_cpu_boot_stack_top(0U);
+    if (boot_stack_top == 0U)
+        return QM_ERR_STATE;
     if (qm_smp_cpu_local_register(0U, qm_smp_apic_id_current(), 1,
-                                  kernel_stack_top, kernel_stack_top) != QM_OK) {
+                                  boot_stack_top, boot_stack_top) != QM_OK) {
         serial_puts("[SMP] BSP per-CPU record initialization failed.\n");
         return QM_ERR_STATE;
     }
-    serial_puts("[SMP] BSP per-CPU record initialized; AP startup remains gated.\n");
+    if (qm_x86_64_cpu_descriptor_tables_init(0U, boot_stack_top) != QM_OK) {
+        serial_puts("[SMP] BSP GDT/TSS initialization failed.\n");
+        return QM_ERR_STATE;
+    }
+    serial_puts("[SMP] BSP per-CPU GDT/TSS initialized; AP startup and scheduling remain gated.\n");
     pic_remap();
     idt_init();
     timer_init(100);
@@ -869,6 +806,10 @@ static qm_status_t kernel_init_core(void)
 
 static qm_status_t kernel_init_storage(void)
 {
+    if ((g_kernel_boot_info.flags & QM_BOOT_FLAG_RECOVERY) != 0U) {
+        serial_puts("[Recovery] Storage initialization skipped in safe mode.\n");
+        return QM_OK;
+    }
     storage_init();
     return QM_OK; /* Storage is optional when no secondary QFS disk is attached. */
 }
@@ -905,8 +846,11 @@ static void kernel_run_after_boot_info(void)
     }
     serial_puts("[KERNEL] Ordered initialization registry: PASS.\n");
 
-    if (ring3_prepare_processes() != 0)
+    if ((g_kernel_boot_info.flags & QM_BOOT_FLAG_RECOVERY) != 0U) {
+        serial_puts("[Recovery] Safe mode selected; user processes are disabled.\n");
+    } else if (ring3_prepare_processes() != 0) {
         serial_puts("[Ring 3] User-process preparation failed; continuing with kernel tasks only.\n");
+    }
 
     task_init();
     if (g_ring3_process_ids[0] != 0 &&
@@ -981,6 +925,28 @@ void main(uint32_t multiboot_magic, uint32_t multiboot_info_addr)
         serial_puts("\n");
         for (;;) __asm__ volatile("cli; hlt" ::: "memory");
     }
+    if ((((const volatile uint32_t *)(uintptr_t)multiboot_info_addr)[0] &
+         (1U << 2)) != 0U) {
+        uint32_t command_line =
+            ((const volatile uint32_t *)(uintptr_t)multiboot_info_addr)[4];
+        static const char recovery_command[] = "qboot.recovery=1";
+        uint32_t i;
+        if (command_line != 0U && command_line < (1U << 30) &&
+            sizeof(recovery_command) <= (1U << 30) - command_line) {
+            const volatile char *bytes =
+                (const volatile char *)(uintptr_t)command_line;
+            for (i = 0; i < sizeof(recovery_command); ++i) {
+                if (bytes[i] != recovery_command[i])
+                    break;
+            }
+            if (i == sizeof(recovery_command)) {
+                g_kernel_boot_info.flags |= QM_BOOT_FLAG_RECOVERY;
+                g_kernel_boot_info.command_line_physical = command_line;
+            }
+        }
+    }
+    if ((g_kernel_boot_info.flags & QM_BOOT_FLAG_RECOVERY) != 0U)
+        serial_puts("[BOOT] QBoot safe recovery entry accepted.\n");
     serial_puts("[BOOT] Versioned qm_boot_info_t constructed and validated.\n");
     kernel_run_after_boot_info();
 }

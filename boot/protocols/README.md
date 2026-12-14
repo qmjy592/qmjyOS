@@ -78,13 +78,15 @@ QBoot 必须保证启动信息及其引用的数据在内核完成复制或明�
 
 当前 x86_64 BIOS 启动路径仍属于开发用 bootstrap。
 
-以下功能尚未完成：
+BIOS 使用 LBA 17 的校验配置扇区；UEFI 使用 ESP 上的 `EFI/QMJYOS/BOOT.CFG`。两者共享同一 512 字节配置格式，可选择 normal 或 recovery 默认入口，并提供两秒交互选择（R/N）；超时或无输入时使用已配置默认项。UEFI 缺少配置文件时回退到 normal；存在但损坏时拒绝启动。recovery 标志进入内核后会跳过外部存储初始化和 Ring 3 进程启动。
+
+以下功能仍未完成：
 
 - 完整、release-ready QBoot BIOS 启动器
 - release-ready UEFI 应用及安全加固（已有初步实现和 OVMF CI 测试）
 - ARM64 启动器
-- 启动菜单
-- 启动项持久化
+- 运行时配置编辑
+- 恢复 Shell / 独立恢复用户空间
 - 文件系统驱动
 - 启动映像签名验证
 - Secure Boot 策略

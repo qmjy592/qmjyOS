@@ -78,10 +78,13 @@ int main(void)
     assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] & 0xFFU) == 0x40U);
     assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x0FU,
                              QM_LAPIC_IPI_FIXED, 16U) == QM_ERR_RANGE);
-    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x20U,
-                             QM_LAPIC_IPI_INIT, 16U) == QM_ERR_NOT_SUPPORTED);
-    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x20U,
-                             QM_LAPIC_IPI_STARTUP, 16U) == QM_ERR_NOT_SUPPORTED);
+    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0U,
+                             QM_LAPIC_IPI_INIT, 16U) == QM_OK);
+    assert(((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] >> 8) & 7U) ==
+           QM_LAPIC_IPI_INIT);
+    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x08U,
+                             QM_LAPIC_IPI_STARTUP, 16U) == QM_OK);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] & 0xFFU) == 0x08U);
 
     memset(&lapic, 0, sizeof(lapic));
     hw.apic_msr |= QM_LAPIC_MSR_X2APIC;

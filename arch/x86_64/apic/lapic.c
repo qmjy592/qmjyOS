@@ -125,13 +125,20 @@ qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
 
     if (lapic == NULL || !lapic->initialized)
         return QM_ERR_STATE;
-    if (poll_limit == 0U || vector < 0x10U)
+    if (poll_limit == 0U)
         return QM_ERR_RANGE;
     if (delivery_mode != QM_LAPIC_IPI_FIXED &&
         delivery_mode != QM_LAPIC_IPI_LOWEST_PRIORITY &&
-        delivery_mode != QM_LAPIC_IPI_NMI)
+        delivery_mode != QM_LAPIC_IPI_NMI &&
+        delivery_mode != QM_LAPIC_IPI_INIT &&
+        delivery_mode != QM_LAPIC_IPI_STARTUP)
         return QM_ERR_NOT_SUPPORTED;
-    if (delivery_mode != QM_LAPIC_IPI_NMI && vector < 0x20U)
+    if (delivery_mode == QM_LAPIC_IPI_FIXED ||
+        delivery_mode == QM_LAPIC_IPI_LOWEST_PRIORITY ||
+        delivery_mode == QM_LAPIC_IPI_NMI) {
+        if (vector < 0x20U)
+            return QM_ERR_RANGE;
+    } else if (delivery_mode == QM_LAPIC_IPI_INIT && vector != 0U)
         return QM_ERR_RANGE;
 
     for (i = 0U; i < poll_limit; ++i) {

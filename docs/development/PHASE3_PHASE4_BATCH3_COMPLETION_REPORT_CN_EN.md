@@ -98,3 +98,23 @@ This Linux container did not have `qemu-system-x86_64`, so no BIOS, OVMF, Multib
 6. Userspace init/services integration, installer and release pipeline, followed by clean remote GitHub Actions evidence.
 
 Until these gates have implementation and target-runtime evidence, Phase 3 and Phase 4 remain in progress. This report does not mark either phase accepted.
+
+## Follow-up integration update — 2026-12-14 / 后续集成更新
+
+The PCI IDE binding gap recorded above has a first host-tested integration slice. A successful legacy-compatible PCI IDE probe now invokes the backend attach callback, and the hardware path uses that callback to initialize the existing primary-channel PIO driver. The kernel no longer initializes that driver unconditionally after enumeration; it proceeds to MBR/QFS only when a supported controller has registered block devices, retaining direct PIO fallback only when PCI configuration access is unavailable.
+
+`make HOST_CC=gcc test-pci-ide-qfs` passed in this environment. Its fake PCI configuration and memory-backed disk exercised attach/bind, block registration, MBR scan, QFS mount and VFS file write/read. `make HOST_CC=gcc test-pci` and `python3 tools/qbuild/module_plan.py --check` also passed. `clang` and QEMU are unavailable in this container, so no freestanding build or hardware/runtime claim is made for this update.
+
+The integration deliberately supports only one legacy-compatible controller using fixed primary-channel ports. Native-mode controllers, BAR allocation/reservation, MMIO mapping, native IDE/AHCI/NVMe/DMA and hardware persistence tests remain unimplemented. This does not complete the Phase 4 storage workstream or Phase 4 as a whole.
+
+上文记录的 PCI IDE 绑定缺口现已补上首个经过主机测试的集成切片。传统兼容模式 PCI IDE 探测成功后会调用后端 attach；硬件路径通过该回调初始化现有主通道 PIO 驱动。内核不再在 PCI 枚举后无条件初始化该驱动；只有支持的控制器完成块设备注册后才继续 MBR/QFS 流程。仅在 PCI 配置空间访问不可用时保留直接 PIO 回退。
+
+本环境中 `make HOST_CC=gcc test-pci-ide-qfs` 通过。假 PCI 配置和内存磁盘测试覆盖 attach/绑定、块设备注册、MBR 扫描、QFS 挂载及 VFS 文件读写；`make HOST_CC=gcc test-pci` 和 `python3 tools/qbuild/module_plan.py --check` 也通过。本容器没有 `clang` 或 QEMU，因此本次不声称完成 freestanding 构建或硬件/运行时验证。
+
+该集成刻意仅支持一个使用固定主通道端口的传统兼容控制器。原生模式控制器、BAR 分配/保留、MMIO 映射、原生 IDE/AHCI/NVMe/DMA 以及硬件持久化测试仍未实现。此改动不代表第四阶段存储工作流或整个第四阶段已完成。
+
+## QBoot and SMP update — 2026-12-14
+
+QBoot now shares a CRC-32-protected config sector/file between BIOS and UEFI, presents a bounded normal/recovery menu and passes recovery mode into the kernel. Safe mode omits external storage and Ring 3 process startup. A recovery shell and runtime configuration editor are not implemented.
+
+Per-CPU boot stacks and GDT/TSS tables are initialized for the BSP, with per-CPU descriptor initialization groundwork for APs. AP startup, APIC timer setup, per-CPU scheduler state, SMP-safe process runtime and cross-core stress tests remain missing. SMP stays disabled. Host codec/descriptor checks and GNU assembly/image-layout checks pass; firmware builds and runtime tests could not run because Clang, LLD and QEMU are unavailable.

@@ -20,6 +20,10 @@ _start:
     movw $msg_stage2, %si
     call puts16
 
+    call load_boot_config
+    jc fatal_disk
+    call select_boot_entry
+
     call collect_e820
     jc fatal_e820
 
@@ -120,6 +124,83 @@ collect_e820:
     ret
 
 # --------------------------------------------------
+# Read the persistent QBoot configuration sector.
+# LBA 17 follows Stage 1 and the 16-sector Stage 2.
+# --------------------------------------------------
+
+load_boot_config:
+    movw $1, dap_count
+    movw $0x0A00, dap_segment
+    movl $BOOT_CONFIG_LBA, dap_lba
+    movl $0, dap_lba+4
+    movb $3, disk_retries
+1:
+    movw $dap, %si
+    movb boot_drive, %dl
+    movb $0x42, %ah
+    int $0x13
+    jnc 2f
+
+    xorw %ax, %ax
+    movb boot_drive, %dl
+    int $0x13
+    decb disk_retries
+    jnz 1b
+    stc
+    ret
+2:
+    clc
+    ret
+
+select_boot_entry:
+    movb $0, boot_entry
+    cmpl $0x4F4F4251, 0xA000
+    jne 5f
+    cmpl $0x47464354, 0xA004
+    jne 5f
+    cmpw $1, 0xA008
+    jne 5f
+    cmpb $1, 0xA00C
+    ja 5f
+    movb 0xA00C, %al
+    movb %al, boot_entry
+
+    movw $msg_menu, %si
+    call puts16
+    movb $0x00, %ah
+    int $0x1A
+    movw %dx, menu_start_tick
+1:
+    movb $0x01, %ah
+    int $0x16
+    jnz 2f
+    movb $0x00, %ah
+    int $0x1A
+    subw menu_start_tick, %dx
+    cmpw $36, %dx
+    jb 1b
+    ret
+2:
+    movb $0x00, %ah
+    int $0x16
+    cmpb $'r', %al
+    je 3f
+    cmpb $'R', %al
+    je 3f
+    cmpb $'n', %al
+    je 4f
+    cmpb $'N', %al
+    je 4f
+    ret
+3:
+    movb $1, boot_entry
+    ret
+4:
+    movb $0, boot_entry
+5:
+    ret
+
+# --------------------------------------------------
 # Load kernel64.bin from disk.
 # Destination staging buffer: 0x10000.
 # Maximum transfer per BIOS call: 64 sectors.
@@ -217,6 +298,76 @@ protected_entry:
     movl $0x9f000, %esp
     cld
 
+    # Validate the fixed-size configuration record and its CRC-32.
+    cmpl $0x4F4F4251, 0xA000
+    jne boot_config_fail
+    cmpl $0x47464354, 0xA004
+    jne boot_config_fail
+    cmpw $1, 0xA008
+    jne boot_config_fail
+    cmpw $512, 0xA00A
+    jne boot_config_fail
+    cmpb $2, 0xA00D
+    jne boot_config_fail
+    cmpw $0, 0xA00E
+    jne boot_config_fail
+    cmpb $1, boot_entry
+    ja boot_config_fail
+
+    movl $0xA00E, %esi
+    movl $2, %ecx
+    call check_zero_bytes
+    jc boot_config_fail
+    movl $0xA014, %esi
+    movl $492, %ecx
+    call check_zero_bytes
+    jc boot_config_fail
+
+    movl $0xA000, %esi
+    movl $0, %ebx
+    movl $512, %ecx
+    movl $0xFFFFFFFF, %eax
+1:
+    cmpl $16, %ebx
+    jb 2f
+    cmpl $20, %ebx
+    jb 3f
+2:
+    xorb (%esi), %al
+3:
+    incl %esi
+    incl %ebx
+    movl $8, %edx
+4:
+    shrl $1, %eax
+    jnc 5f
+    xorl $0xEDB88320, %eax
+5:
+    decl %edx
+    jnz 4b
+    decl %ecx
+    jnz 1b
+    notl %eax
+    cmpl 0xA010, %eax
+    jne boot_config_fail
+
+    cmpb $1, 0xA00C
+    jne 6f
+    orl $0x4, 0x5000
+    movl $0x5080, 0x5010
+    movl $recovery_cmdline, %esi
+    movl $0x5080, %edi
+    movl $(recovery_cmdline_end - recovery_cmdline), %ecx
+    rep movsb
+    movw $0x00E9, %dx
+    movl $msg_recovery_mode, %esi
+7:
+    lodsb
+    testb %al, %al
+    jz 6f
+    outb %al, %dx
+    jmp 7b
+6:
     # Copy sector-padded kernel image to 0x200000.
     movl $0x10000, %esi
     movl $0x200000, %edi
@@ -323,6 +474,36 @@ protected_entry:
 
     ljmp $0x08, $long_mode_entry
 
+check_zero_bytes:
+    testl %ecx, %ecx
+    jz 2f
+1:
+    cmpb $0, (%esi)
+    jne 3f
+    incl %esi
+    loop 1b
+2:
+    clc
+    ret
+3:
+    stc
+    ret
+
+boot_config_fail:
+    movw $0x00E9, %dx
+    movl $msg_config_fail, %esi
+1:
+    lodsb
+    testb %al, %al
+    jz 2f
+    outb %al, %dx
+    jmp 1b
+2:
+    cli
+3:
+    hlt
+    jmp 3b
+
 kernel_crc_fail:
     movw $0x00E9, %dx
     movl $msg_kernel_crc_fail, %esi
@@ -420,6 +601,12 @@ dap_lba:
 boot_drive:
     .byte 0
 
+boot_entry:
+    .byte 0
+
+menu_start_tick:
+    .word 0
+
 sectors_left:
     .word 0
 
@@ -449,10 +636,19 @@ msg_e820:
 
 msg_loaded:
     .asciz "QBOOT_KERNEL_LOADED\n"
+msg_menu:
+    .asciz "QBOOT: R=recovery, N=normal; 2s timeout uses configured entry\r\n"
 msg_kernel_crc_ok:
     .asciz "QBOOT_KERNEL_CRC32_OK\n"
 msg_kernel_crc_fail:
     .asciz "QBOOT_KERNEL_CRC32_FAIL\n"
+msg_config_fail:
+    .asciz "QBOOT_CONFIG_FAIL\n"
+msg_recovery_mode:
+    .asciz "QBOOT_RECOVERY_MODE\n"
+recovery_cmdline:
+    .asciz "qboot.recovery=1"
+recovery_cmdline_end:
 
 msg_e820_fail:
     .asciz "QBOOT_E820_FAIL\n"

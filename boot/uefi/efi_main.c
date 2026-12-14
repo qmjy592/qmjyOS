@@ -1,4 +1,5 @@
 #include "qmjy/boot.h"
+#include "../common/qboot_config.h"
 #include <stddef.h>
 
 /* UEFI x64 uses the Microsoft x64 calling convention. */
@@ -12,6 +13,8 @@ typedef void *EFI_HANDLE;
 #define EFI_SUCCESS 0ULL
 #define EFI_LOAD_ERROR 0x8000000000000001ULL
 #define EFI_BUFFER_TOO_SMALL 0x8000000000000005ULL
+#define EFI_NOT_FOUND 0x800000000000000EULL
+#define EFI_NOT_READY 0x8000000000000006ULL
 #define EFI_INVALID_PARAMETER 2ULL
 #define EFI_OPEN_PROTOCOL_BY_HANDLE_PROTOCOL 0x00000001U
 #define EFI_FILE_MODE_READ 0x0000000000000001ULL
@@ -134,6 +137,7 @@ typedef EFI_STATUS (EFIAPI *EFI_EXIT_BOOT_SERVICES)(EFI_HANDLE, EFI_UINTN);
 typedef EFI_STATUS (EFIAPI *EFI_OPEN_PROTOCOL)(EFI_HANDLE, EFI_GUID *, void **,
                                                  EFI_HANDLE, EFI_HANDLE, unsigned int);
 typedef EFI_STATUS (EFIAPI *EFI_LOCATE_PROTOCOL)(EFI_GUID *, void *, void **);
+typedef EFI_STATUS (EFIAPI *EFI_STALL)(EFI_UINTN);
 
 typedef struct {
     EFI_TABLE_HEADER Hdr;
@@ -165,7 +169,7 @@ typedef struct {
     void *UnloadImage;
     EFI_EXIT_BOOT_SERVICES ExitBootServices;
     void *GetNextMonotonicCount;
-    void *Stall;
+    EFI_STALL Stall;
     EFI_SET_WATCHDOG_TIMER SetWatchdogTimer;
     void *ConnectController;
     void *DisconnectController;
@@ -203,6 +207,19 @@ typedef struct {
     EFI_UINTN NumberOfTableEntries;
     EFI_CONFIGURATION_TABLE *ConfigurationTable;
 } EFI_SYSTEM_TABLE;
+
+typedef struct {
+    unsigned short ScanCode;
+    EFI_CHAR16 UnicodeChar;
+} EFI_INPUT_KEY;
+
+typedef struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL EFI_SIMPLE_TEXT_INPUT_PROTOCOL;
+struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL {
+    EFI_STATUS (EFIAPI *Reset)(EFI_SIMPLE_TEXT_INPUT_PROTOCOL *, unsigned char);
+    EFI_STATUS (EFIAPI *ReadKeyStroke)(EFI_SIMPLE_TEXT_INPUT_PROTOCOL *,
+                                       EFI_INPUT_KEY *);
+    void *WaitForKey;
+};
 
 typedef struct {
     unsigned int Revision;
@@ -451,10 +468,12 @@ static int ranges_overlap(EFI_UINTN a, EFI_UINTN alen,
     return a < be && b < ae;
 }
 
-static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
-                                   EFI_HANDLE image_handle,
-                                   unsigned char **out_data,
-                                   EFI_UINTN *out_size)
+static EFI_STATUS read_esp_file(EFI_BOOT_SERVICES *bs,
+                                EFI_HANDLE image_handle,
+                                EFI_CHAR16 *path,
+                                EFI_UINTN maximum_size,
+                                unsigned char **out_data,
+                                EFI_UINTN *out_size)
 {
     EFI_LOADED_IMAGE_PROTOCOL *loaded = 0;
     EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *fs = 0;
@@ -466,11 +485,6 @@ static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
     EFI_UINTN offset;
     unsigned char *buffer = 0;
     EFI_STATUS status;
-    static EFI_CHAR16 path[] = {
-        '\\','E','F','I','\\','Q','M','J','Y','O','S','\\',
-        'K','E','R','N','E','L','6','4','-','U','E','F','I','.','E','L','F',0
-    };
-
     status = bs->OpenProtocol(image_handle, &g_loaded_image_guid,
                               (void **)&loaded, image_handle, 0,
                               EFI_OPEN_PROTOCOL_BY_HANDLE_PROTOCOL);
@@ -510,7 +524,7 @@ static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
     }
     file_size = file_info->FileSize;
     bs->FreePool(file_info);
-    if (file_size == 0 || file_size > EFI_MAX_KERNEL_FILE) {
+    if (file_size == 0 || file_size > maximum_size) {
         file->Close(file); root->Close(root);
         return 0x8000000000000002ULL;
     }
@@ -539,6 +553,108 @@ static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
     *out_data = buffer;
     *out_size = file_size;
     return EFI_SUCCESS;
+}
+
+static EFI_STATUS read_kernel_file(EFI_BOOT_SERVICES *bs,
+                                   EFI_HANDLE image_handle,
+                                   unsigned char **out_data,
+                                   EFI_UINTN *out_size)
+{
+    static EFI_CHAR16 path[] = {
+        '\\','E','F','I','\\','Q','M','J','Y','O','S','\\',
+        'K','E','R','N','E','L','6','4','-','U','E','F','I','.','E','L','F',0
+    };
+    return read_esp_file(bs, image_handle, path, EFI_MAX_KERNEL_FILE,
+                         out_data, out_size);
+}
+
+static EFI_STATUS read_boot_config(EFI_BOOT_SERVICES *bs,
+                                   EFI_HANDLE image_handle,
+                                   uint8_t *default_entry)
+{
+    static EFI_CHAR16 path[] = {
+        '\\','E','F','I','\\','Q','M','J','Y','O','S','\\',
+        'B','O','O','T','.','C','F','G',0
+    };
+    unsigned char *data = 0;
+    EFI_UINTN size = 0;
+    EFI_STATUS status;
+    qm_status_t parse_status;
+
+    if (default_entry == 0)
+        return EFI_LOAD_ERROR;
+    status = read_esp_file(bs, image_handle, path, QM_QBOOT_CONFIG_SIZE,
+                           &data, &size);
+    if (status == EFI_NOT_FOUND) {
+        *default_entry = QM_QBOOT_ENTRY_NORMAL;
+        serial_puts("[QBOOT UEFI] BOOT.CFG missing; selecting normal entry\r\n");
+        return EFI_SUCCESS;
+    }
+    if (EFI_ERROR(status))
+        return status;
+
+    parse_status = qm_qboot_config_parse(data, (uint32_t)size, default_entry);
+    bs->FreePool(data);
+    if (parse_status != QM_OK)
+        return EFI_LOAD_ERROR;
+    serial_puts("[QBOOT UEFI] persistent boot config validated\r\n");
+    return EFI_SUCCESS;
+}
+
+static uint8_t select_boot_entry(EFI_BOOT_SERVICES *bs,
+                                 EFI_SYSTEM_TABLE *system_table,
+                                 uint8_t default_entry)
+{
+    EFI_SIMPLE_TEXT_INPUT_PROTOCOL *input;
+    static EFI_CHAR16 prompt[] = {
+        'Q','B','o','o','t',':',' ','R',' ','r','e','c','o','v','e','r','y',
+        ',',' ','N',' ','n','o','r','m','a','l',';',' ','2','s',' ',
+        't','i','m','e','o','u','t',' ','u','s','e','s',' ','c','o','n','f','i','g','u','r','e','d',
+        ' ','e','n','t','r','y','.','\r','\n',0
+    };
+    EFI_STATUS status;
+    unsigned int attempt;
+
+    if (system_table->ConOut != 0 && system_table->ConOut->OutputString != 0) {
+        status = system_table->ConOut->OutputString(
+            system_table->ConOut, prompt);
+        if (EFI_ERROR(status))
+            log_status("[QBOOT UEFI] boot-menu console output failed", status);
+    }
+
+    input = (EFI_SIMPLE_TEXT_INPUT_PROTOCOL *)system_table->ConIn;
+    if (input == 0 || input->ReadKeyStroke == 0 || bs->Stall == 0) {
+        serial_puts("[QBOOT UEFI] console input unavailable; using configured entry\r\n");
+        return default_entry;
+    }
+
+    for (attempt = 0; attempt < 20U; ++attempt) {
+        EFI_INPUT_KEY key;
+        status = input->ReadKeyStroke(input, &key);
+        if (status == EFI_SUCCESS) {
+            if (key.UnicodeChar == 'r' || key.UnicodeChar == 'R') {
+                serial_puts("[QBOOT UEFI] recovery entry selected\r\n");
+                return QM_QBOOT_ENTRY_RECOVERY;
+            }
+            if (key.UnicodeChar == 'n' || key.UnicodeChar == 'N') {
+                serial_puts("[QBOOT UEFI] normal entry selected\r\n");
+                return QM_QBOOT_ENTRY_NORMAL;
+            }
+        } else if (status != EFI_NOT_READY) {
+            log_status("[QBOOT UEFI] boot-menu input failed; using configured entry",
+                       status);
+            return default_entry;
+        }
+
+        status = bs->Stall(100000U);
+        if (EFI_ERROR(status)) {
+            log_status("[QBOOT UEFI] boot-menu timer failed; using configured entry",
+                       status);
+            return default_entry;
+        }
+    }
+    serial_puts("[QBOOT UEFI] boot-menu timeout; using configured entry\r\n");
+    return default_entry;
 }
 
 static EFI_STATUS load_kernel_elf(EFI_BOOT_SERVICES *bs,
@@ -1010,6 +1126,7 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
     unsigned int exit_attempt;
     unsigned int map_growth_attempt = 0;
     int exited = 0;
+    uint8_t default_entry = QM_QBOOT_ENTRY_NORMAL;
     qm_boot_info_t *boot_info;
     qm_boot_memory_region_t *regions;
     qm_boot_framebuffer_t framebuffer;
@@ -1033,6 +1150,13 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
         serial_puts("[QBOOT UEFI] 5-level paging (LA57) is not supported by this kernel yet\r\n");
         halt_forever();
     }
+
+    status = read_boot_config(bs, image_handle, &default_entry);
+    if (EFI_ERROR(status)) {
+        log_status("[QBOOT UEFI] boot config is invalid or unreadable", status);
+        halt_forever();
+    }
+    default_entry = select_boot_entry(bs, system_table, default_entry);
 
     status = read_kernel_file(bs, image_handle, &kernel_file, &kernel_file_size);
     if (EFI_ERROR(status)) {
@@ -1227,6 +1351,12 @@ EFI_STATUS efi_main(EFI_HANDLE image_handle, EFI_SYSTEM_TABLE *system_table)
         serial_put_hex64((EFI_UINTN)(unsigned int)(-status));
         serial_puts("\r\n");
         halt_forever();
+    }
+    if (default_entry == QM_QBOOT_ENTRY_RECOVERY) {
+        boot_info->flags |= QM_BOOT_FLAG_RECOVERY;
+        serial_puts("[QBOOT UEFI] recovery entry selected\r\n");
+    } else {
+        boot_info->flags &= ~QM_BOOT_FLAG_RECOVERY;
     }
     serial_puts("[QBOOT UEFI] qm_boot_info_t validated\r\n");
     serial_puts("[QBOOT UEFI] kernel handoff via RDI\r\n");

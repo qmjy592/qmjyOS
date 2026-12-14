@@ -30,6 +30,9 @@ BIOS1 = (ROOT / "boot/bios/qboot_stage1.S").read_text(encoding="utf-8")
 BIOS2 = (ROOT / "boot/bios/qboot_stage2.S").read_text(encoding="utf-8")
 USER_ACCESS = (ROOT / "kernel/core/user_access.c").read_text(encoding="utf-8")
 SCHED_POLICY = (ROOT / "sched/policies/round_robin.c").read_text(encoding="utf-8")
+AP_STARTUP = (ROOT / "arch/x86_64/smp/ap_startup.c").read_text(encoding="utf-8")
+LAPIC = (ROOT / "arch/x86_64/apic/lapic.c").read_text(encoding="utf-8")
+CPU_LOCAL = (ROOT / "arch/x86_64/smp/cpu_local.c").read_text(encoding="utf-8")
 
 for task_name in ("task_a", "task_b"):
     marker = f"static void {task_name}(void)"
@@ -59,6 +62,12 @@ if "TASK_PREEMPT_QUANTUM_TICKS" not in SCHEDULER or "TASK_READY" not in SCHEDULE
     raise SystemExit("[FAIL] ready-state scheduler quantum is missing")
 if "TASK_USER_FIRST_ID" not in TASK_HEADER or "interrupt_stack" not in TASK_HEADER:
     raise SystemExit("[FAIL] per-task user slot or interrupt stack is missing")
+if "qm_lapic_send_ipi" not in LAPIC or "QM_LAPIC_IPI_INIT" not in LAPIC:
+    raise SystemExit("[FAIL] LAPIC INIT/SIPI delivery is missing")
+if "qm_ap_startup_one" not in AP_STARTUP or "QM_LAPIC_IPI_STARTUP" not in AP_STARTUP:
+    raise SystemExit("[FAIL] bounded AP startup handshake is missing")
+if "reschedule_pending" not in CPU_LOCAL or "runnable_count" not in CPU_LOCAL:
+    raise SystemExit("[FAIL] per-CPU reschedule/runnable state is missing")
 if "ring3_saved_kernel_rsp_ptr" not in RING3_ASM or "&task->ring3_kernel_rsp" not in SCHEDULER:
     raise SystemExit("[FAIL] per-task Ring 3 kernel continuation slot is missing")
 if "qm_process_runtime_switch(qm_process_handle_t id)" not in RUNTIME:

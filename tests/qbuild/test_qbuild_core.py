@@ -177,6 +177,10 @@ class QBuildCoreTests(unittest.TestCase):
     def test_firmware_specific_test_selection(self):
         self.assertNotIn("test-boot", q.DEFAULT_TEST_TARGETS)
         self.assertNotIn("test-qboot-uefi", q.DEFAULT_TEST_TARGETS)
+        self.assertIn("test-ap-startup", q.DEFAULT_TEST_TARGETS)
+        self.assertIn("test-pci-msi", q.DEFAULT_TEST_TARGETS)
+        self.assertIn("test-pci-resource", q.DEFAULT_TEST_TARGETS)
+        self.assertIn("test-python", q.DEFAULT_TEST_TARGETS)
 
         for boot, expected, unexpected in (
             ("bios", "test-boot", "test-qboot-uefi"),

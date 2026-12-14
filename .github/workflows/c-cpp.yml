@@ -35,6 +35,10 @@ jobs:
         run: |
           python3 tools/ci/check_docs.py
 
+      - name: Run Python source, contract and unit tests
+        run: |
+          bash tools/ci/run_python_tests.sh
+
       - name: Validate QBuild configuration
         run: |
           sh tools/qbuild/qbuild config \

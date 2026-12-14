@@ -32,7 +32,9 @@ require("mov $0x08, %edi" not in entry,
 
 arch = main.split("static qm_status_t kernel_init_arch(void)", 1)[1].split(
     "static qm_status_t kernel_init_memory(void)", 1)[0]
-require(arch.index("init_gdt_and_tss();") < arch.index("idt_init();"),
+require("qm_x86_64_cpu_descriptor_tables_init" in arch,
+        "per-CPU GDT/TSS initialization is present")
+require(arch.index("qm_x86_64_cpu_descriptor_tables_init") < arch.index("idt_init();"),
         "kernel GDT/TSS is active before replacing the early IDT")
 
 # The capped E820 loop must fail rather than accept a silently truncated map.

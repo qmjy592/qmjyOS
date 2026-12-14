@@ -4,6 +4,7 @@ OBJCOPY := llvm-objcopy
 
 HOST_CC ?= clang
 HOST_TEST_CFLAGS ?= -std=c11 -Wall -Wextra -Werror
+QBOOT_DEFAULT_ENTRY ?= normal
 
 HOST_TEST_BIN_DIR := build/tests/host
 HOST_MEMORY_TEST := $(HOST_TEST_BIN_DIR)/memory-host-test
@@ -139,6 +140,10 @@ clean-host-test-artifacts:
 test-qboot-source:
 	python3 tests/boot/test_qboot_source_contract.py
 
+.PHONY: test-python
+test-python:
+	bash tools/ci/run_python_tests.sh
+
 test-boot: kernel.elf kernel64.elf kernel64.bin qboot-bios test-qboot-source
 	python3 tests/boot/test_phase3_runtime_markers.py
 	python3 tests/boot/test_bios_nxe.py
@@ -222,7 +227,7 @@ clean-services:
 .PHONY: qboot-bios test-qboot-bios
 
 qboot-bios: kernel64.bin
->bash tools/qboot/build_bios_image.sh
+>QBOOT_DEFAULT_ENTRY="$(QBOOT_DEFAULT_ENTRY)" bash tools/qboot/build_bios_image.sh
 
 test-qboot-bios: qboot-bios
 >bash tools/qboot/test_bios_boot.sh
@@ -331,6 +336,30 @@ HOST_SMP_PRIMITIVES_TEST := $(HOST_PHASE23_TEST_DIR)/smp-primitives-test
 test-smp-primitives: $(HOST_SMP_PRIMITIVES_TEST)
 >./$(HOST_SMP_PRIMITIVES_TEST)
 
+HOST_AP_STARTUP_TEST := $(HOST_PHASE23_TEST_DIR)/ap-startup-test
+.PHONY: test-ap-startup
+test-ap-startup: $(HOST_AP_STARTUP_TEST)
+>./$(HOST_AP_STARTUP_TEST)
+
+$(HOST_AP_STARTUP_TEST): tests/kernel/ap_startup_test.c arch/x86_64/smp/ap_startup.c arch/x86_64/smp/ap_startup.h arch/x86_64/apic/lapic.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/kernel/ap_startup_test.c arch/x86_64/smp/ap_startup.c
+
+HOST_X86_64_TSS_TEST := $(HOST_PHASE23_TEST_DIR)/x86_64-tss-descriptor-test
+.PHONY: test-x86_64-tss-descriptor
+test-x86_64-tss-descriptor: $(HOST_X86_64_TSS_TEST)
+>./$(HOST_X86_64_TSS_TEST)
+
+$(HOST_X86_64_TSS_TEST): tests/kernel/x86_64_tss_descriptor_test.c arch/x86_64/cpu/descriptor_tables.c arch/x86_64/cpu/descriptor_tables.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -o $@ tests/kernel/x86_64_tss_descriptor_test.c arch/x86_64/cpu/descriptor_tables.c
+
+HOST_QBOOT_CONFIG_TEST := $(HOST_PHASE23_TEST_DIR)/qboot-config-test
+.PHONY: test-qboot-config
+test-qboot-config: $(HOST_QBOOT_CONFIG_TEST)
+>./$(HOST_QBOOT_CONFIG_TEST)
+
+$(HOST_QBOOT_CONFIG_TEST): tests/boot/qboot_config_test.c boot/common/qboot_config.c boot/common/qboot_config.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -I. -Iinclude -Iboot/common -o $@ tests/boot/qboot_config_test.c boot/common/qboot_config.c
+
 HOST_ACPI_MADT_TEST := $(HOST_PHASE23_TEST_DIR)/acpi-madt-test
 .PHONY: test-acpi-madt
 test-acpi-madt: $(HOST_ACPI_MADT_TEST)
@@ -343,6 +372,11 @@ HOST_PCI_TEST := $(HOST_PHASE23_TEST_DIR)/pci-enumeration-test
 .PHONY: test-pci
 test-pci: $(HOST_PCI_TEST)
 >./$(HOST_PCI_TEST)
+
+HOST_PCI_IDE_QFS_TEST := $(HOST_PHASE23_TEST_DIR)/pci-ide-qfs-test
+.PHONY: test-pci-ide-qfs
+test-pci-ide-qfs: $(HOST_PCI_IDE_QFS_TEST)
+>./$(HOST_PCI_IDE_QFS_TEST)
 
 HOST_LAPIC_TEST := $(HOST_PHASE23_TEST_DIR)/lapic-test
 .PHONY: test-lapic
@@ -357,11 +391,30 @@ HOST_IOAPIC_TEST := $(HOST_PHASE23_TEST_DIR)/ioapic-test
 test-ioapic: $(HOST_IOAPIC_TEST)
 >./$(HOST_IOAPIC_TEST)
 
+HOST_PCI_MSI_TEST := $(HOST_PHASE23_TEST_DIR)/pci-msi-test
+.PHONY: test-pci-msi
+test-pci-msi: $(HOST_PCI_MSI_TEST)
+>./$(HOST_PCI_MSI_TEST)
+
+HOST_PCI_RESOURCE_TEST := $(HOST_PHASE23_TEST_DIR)/pci-resource-test
+.PHONY: test-pci-resource
+test-pci-resource: $(HOST_PCI_RESOURCE_TEST)
+>./$(HOST_PCI_RESOURCE_TEST)
+
 $(HOST_IOAPIC_TEST): tests/kernel/ioapic_test.c arch/x86_64/apic/ioapic.c arch/x86_64/apic/ioapic.h include/qmjy/spinlock.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/kernel/ioapic_test.c arch/x86_64/apic/ioapic.c
 
+$(HOST_PCI_MSI_TEST): tests/kernel/pci_msi_test.c drivers/pci/pci.c include/qmjy/pci.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/kernel/pci_msi_test.c drivers/pci/pci.c
+
+$(HOST_PCI_RESOURCE_TEST): tests/kernel/pci_resource_test.c drivers/pci/pci.c include/qmjy/pci.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/kernel/pci_resource_test.c drivers/pci/pci.c
+
 $(HOST_PCI_TEST): tests/kernel/pci_enumeration_test.c drivers/pci/pci.c include/qmjy/pci.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/pci_enumeration_test.c drivers/pci/pci.c
+
+$(HOST_PCI_IDE_QFS_TEST): tests/kernel/pci_ide_qfs_test.c drivers/pci/pci.c drivers/storage/pci_ide.c drivers/block/ide_pio.c drivers/block/block.c fs/partition/mbr.c fs/qfs/qfs.c fs/vfs/vfs.c | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ $^
 
 $(HOST_SMP_PRIMITIVES_TEST): tests/kernel/smp_primitives_test.c arch/x86_64/smp/cpu_local.c include/qmjy/smp.h include/qmjy/spinlock.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -pthread -DQM_SPINLOCK_HOST_TEST -Iinclude -o $@ tests/kernel/smp_primitives_test.c arch/x86_64/smp/cpu_local.c
@@ -405,11 +458,13 @@ kernel64-uefi.elf: $(OBJS_64) linker64.ld
 qboot-uefi: kernel64-uefi.elf
 >mkdir -p $(UEFI_BUILD_DIR) $(UEFI_ESP_DIR)/EFI/BOOT $(UEFI_ESP_DIR)/EFI/QMJYOS
 >$(UEFI_CC) $(UEFI_CFLAGS) -c boot/uefi/efi_main.c -o $(UEFI_BUILD_DIR)/efi_main.obj
+>$(UEFI_CC) $(UEFI_CFLAGS) -c boot/common/qboot_config.c -o $(UEFI_BUILD_DIR)/qboot_config.obj
 >$(UEFI_CC) $(UEFI_CFLAGS) -c kernel/core/boot_info.c -o $(UEFI_BUILD_DIR)/boot_info.obj
 >$(UEFI_LD) /machine:x64 /subsystem:efi_application /entry:efi_main /nodefaultlib \
 >    /out:$(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI \
->    $(UEFI_BUILD_DIR)/efi_main.obj $(UEFI_BUILD_DIR)/boot_info.obj
+>    $(UEFI_BUILD_DIR)/efi_main.obj $(UEFI_BUILD_DIR)/qboot_config.obj $(UEFI_BUILD_DIR)/boot_info.obj
 >cp kernel64-uefi.elf $(UEFI_ESP_DIR)/EFI/QMJYOS/KERNEL64-UEFI.ELF
+>python3 tools/qboot/make_config.py --entry "$(QBOOT_DEFAULT_ENTRY)" --output $(UEFI_ESP_DIR)/EFI/QMJYOS/BOOT.CFG
 >file $(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI
 >python3 tests/boot/test_uefi_pe.py $(UEFI_ESP_DIR)/EFI/BOOT/BOOTX64.EFI
 >python3 tests/boot/test_uefi_elf_layout.py kernel64-uefi.elf

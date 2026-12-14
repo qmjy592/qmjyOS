@@ -7,6 +7,7 @@
 #define QM_BOOT_INFO_MAGIC       0x514D4A59424F4F54ULL
 #define QM_BOOT_PROTOCOL_MAJOR   1U
 #define QM_BOOT_PROTOCOL_MINOR   1U
+#define QM_BOOT_FLAG_RECOVERY    (1ULL << 0)
 
 typedef enum qm_boot_arch {
     QM_BOOT_ARCH_X86_64 = 1,

@@ -199,6 +199,14 @@ static void ide_select(qm_u8_t slave)
     ide_io_delay();
 }
 
+static void ide_channel_reset(void)
+{
+    ide_outb(IDE_CONTROL, 0x06);
+    ide_io_delay();
+    ide_outb(IDE_CONTROL, 0x02);
+    ide_io_delay();
+}
+
 static int ide_identify(
     qm_u8_t slave,
     qm_u32_t *sector_count)
@@ -371,12 +379,18 @@ static qm_status_t ide_read(
         return (qm_status_t)-1;
 
     for (i = 0; i < count; ++i) {
-        if (ide_transfer_one(
-                slave,
-                (qm_u32_t)(lba + i),
-                destination + ((qm_size_t)i * IDE_SECTOR_SIZE),
-                0) != 0)
-            return (qm_status_t)-2;
+        qm_u32_t retry;
+        for (retry = 0; retry < 3U; ++retry) {
+            if (ide_transfer_one(
+                    slave,
+                    (qm_u32_t)(lba + i),
+                    destination + ((qm_size_t)i * IDE_SECTOR_SIZE),
+                    0) == 0)
+                break;
+            ide_channel_reset();
+        }
+        if (retry == 3U)
+            return QM_ERR_IO;
     }
 
     return (qm_status_t)0;
@@ -414,12 +428,18 @@ static qm_status_t ide_write(
         return (qm_status_t)-1;
 
     for (i = 0; i < count; ++i) {
-        if (ide_transfer_one(
-                slave,
-                (qm_u32_t)(lba + i),
-                (void *)(source + ((qm_size_t)i * IDE_SECTOR_SIZE)),
-                1) != 0)
-            return (qm_status_t)-2;
+        qm_u32_t retry;
+        for (retry = 0; retry < 3U; ++retry) {
+            if (ide_transfer_one(
+                    slave,
+                    (qm_u32_t)(lba + i),
+                    (void *)(source + ((qm_size_t)i * IDE_SECTOR_SIZE)),
+                    1) == 0)
+                break;
+            ide_channel_reset();
+        }
+        if (retry == 3U)
+            return QM_ERR_IO;
     }
 
     return (qm_status_t)0;
@@ -446,8 +466,16 @@ static qm_status_t ide_flush(qm_block_device_id_t id)
     ide_outb(IDE_COMMAND, IDE_CMD_FLUSH);
     ide_io_delay();
 
-    if (ide_wait_complete() != 0)
-        return (qm_status_t)-1;
+    if (ide_wait_complete() != 0) {
+        ide_channel_reset();
+        ide_select(slave);
+        if (ide_wait_idle() != 0)
+            return QM_ERR_IO;
+        ide_outb(IDE_COMMAND, IDE_CMD_FLUSH);
+        ide_io_delay();
+        if (ide_wait_complete() != 0)
+            return QM_ERR_IO;
+    }
 
     return (qm_status_t)0;
 }

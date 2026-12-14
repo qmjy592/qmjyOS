@@ -480,6 +480,359 @@ qm_status_t qm_pci_probe_bars(const qm_pci_config_ops_t *ops,
     return count > capacity ? QM_ERR_NO_SPACE : QM_OK;
 }
 
+qm_status_t qm_pci_find_capability(const qm_pci_config_ops_t *ops,
+                                   void *config_context,
+                                   const qm_pci_device_t *device,
+                                   uint8_t capability_id,
+                                   uint16_t *out_offset)
+{
+    uint32_t status;
+    uint32_t header;
+    uint16_t offset;
+    uint32_t i;
+
+    if (out_offset != NULL)
+        *out_offset = 0U;
+    if (ops == NULL || ops->read32 == NULL || device == NULL ||
+        out_offset == NULL)
+        return QM_ERR_INVALID;
+
+    if (pci_read(ops, config_context, device->address, 0x04U, &status) != QM_OK)
+        return QM_ERR_IO;
+    if ((status & QM_PCI_STATUS_CAPABILITIES) == 0U)
+        return QM_ERR_NOT_FOUND;
+    if (pci_read(ops, config_context, device->address, 0x34U, &header) != QM_OK)
+        return QM_ERR_IO;
+    offset = (uint16_t)(header & 0xFFU);
+
+    for (i = 0U; i < 48U && offset != 0U; ++i) {
+        uint32_t entry;
+        uint8_t next;
+        qm_status_t read_status;
+        if ((offset & 3U) != 0U || offset >= QM_PCI_CONFIG_SPACE_SIZE)
+            return QM_ERR_CORRUPT;
+        read_status = pci_read(ops, config_context, device->address,
+                               offset, &entry);
+        if (read_status != QM_OK)
+            return QM_ERR_IO;
+        if ((entry & 0xFFU) == capability_id) {
+            *out_offset = offset;
+            return QM_OK;
+        }
+        next = (uint8_t)((entry >> 8) & 0xFFU);
+        if (next == offset)
+            return QM_ERR_CORRUPT;
+        offset = next;
+    }
+    return i == 48U ? QM_ERR_CORRUPT : QM_ERR_NOT_FOUND;
+}
+
+qm_status_t qm_pci_msi_configure(const qm_pci_config_ops_t *ops,
+                                 void *config_context,
+                                 const qm_pci_device_t *device,
+                                 uint8_t destination_apic_id,
+                                 uint8_t vector,
+                                 qm_pci_msi_t *out_msi)
+{
+    uint16_t offset;
+    uint32_t control;
+    uint32_t address_low;
+    uint32_t address_high = 0U;
+    uint32_t data;
+    uint32_t enabled_control;
+    qm_status_t status;
+
+    if (out_msi != NULL)
+        out_msi->enabled = 0U;
+    if (ops == NULL || ops->read32 == NULL || ops->write32 == NULL ||
+        device == NULL || out_msi == NULL || vector < 0x20U)
+        return QM_ERR_INVALID;
+
+    status = qm_pci_find_capability(ops, config_context, device,
+                                    QM_PCI_CAPABILITY_MSI, &offset);
+    if (status != QM_OK)
+        return status;
+    status = pci_read(ops, config_context, device->address,
+                      offset, &control);
+    if (status != QM_OK)
+        return QM_ERR_IO;
+    if (offset > QM_PCI_CONFIG_SPACE_SIZE - 0x14U)
+        return QM_ERR_CORRUPT;
+
+    {
+        uint16_t message_control = (uint16_t)(control >> 16);
+        uint16_t message_data_offset =
+            (message_control & 0x0080U) != 0U ? (uint16_t)(offset + 12U) :
+                                                (uint16_t)(offset + 8U);
+        uint32_t message_data;
+        uint32_t message_control_write;
+
+        out_msi->is_64_bit = (message_control & 0x0080U) != 0U;
+        out_msi->multi_capable = (uint16_t)((message_control >> 1) & 7U);
+        address_low = 0xFEE00000U | ((uint32_t)destination_apic_id << 12);
+
+        status = pci_write(ops, config_context, device->address,
+                           (uint16_t)(offset + 4U), address_low);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+        if (out_msi->is_64_bit) {
+            status = pci_read(ops, config_context, device->address,
+                              (uint16_t)(offset + 8U), &address_high);
+            if (status != QM_OK)
+                return QM_ERR_IO;
+            status = pci_write(ops, config_context, device->address,
+                               (uint16_t)(offset + 8U), 0U);
+            if (status != QM_OK)
+                return QM_ERR_IO;
+        }
+        message_data = (uint32_t)vector;
+        status = pci_write(ops, config_context, device->address,
+                           message_data_offset, message_data);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+        status = pci_read(ops, config_context, device->address,
+                          message_data_offset, &data);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+
+        message_control_write =
+            (uint32_t)(message_control & (uint16_t)~0x007EU) | 0x0001U;
+        enabled_control =
+            (control & 0x0000FFFFU) |
+            ((uint32_t)(message_control_write & 0xFFFFU) << 16);
+        status = pci_write(ops, config_context, device->address,
+                           offset, enabled_control);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+    }
+
+    if (out_msi == NULL)
+        return QM_OK;
+    out_msi->offset = offset;
+    out_msi->address_low = address_low;
+    out_msi->address_high = address_high;
+    out_msi->data = (uint16_t)data;
+    out_msi->enabled = 1U;
+    return QM_OK;
+}
+
+qm_status_t qm_pci_msix_configure(const qm_pci_config_ops_t *ops,
+                                  void *config_context,
+                                  const qm_pci_device_t *device,
+                                  uint8_t enable,
+                                  qm_pci_msix_t *out_msix)
+{
+    uint16_t offset;
+    uint32_t control;
+    uint32_t table;
+    uint32_t pending;
+    uint16_t message_control;
+    uint32_t command;
+    qm_status_t status;
+
+    if (enable > 1U)
+        return QM_ERR_INVALID;
+    if (out_msix != NULL) {
+        out_msix->enabled = 0U;
+        out_msix->offset = 0U;
+        out_msix->table_size = 0U;
+    }
+    if (ops == NULL || ops->read32 == NULL || ops->write32 == NULL ||
+        device == NULL)
+        return QM_ERR_INVALID;
+
+    status = qm_pci_find_capability(ops, config_context, device,
+                                    QM_PCI_CAPABILITY_MSIX, &offset);
+    if (status != QM_OK)
+        return status;
+    status = pci_read(ops, config_context, device->address,
+                      offset, &control);
+    if (status != QM_OK)
+        return QM_ERR_IO;
+    message_control = (uint16_t)(control >> 16);
+    status = pci_read(ops, config_context, device->address,
+                      (uint16_t)(offset + 4U), &table);
+    if (status != QM_OK)
+        return QM_ERR_IO;
+    status = pci_read(ops, config_context, device->address,
+                      (uint16_t)(offset + 8U), &pending);
+    if (status != QM_OK)
+        return QM_ERR_IO;
+
+    if (enable != 0U) {
+        message_control |= 0x8000U;
+        message_control &= (uint16_t)~0x4000U;
+    } else {
+        message_control &= (uint16_t)~0x8000U;
+    }
+    status = pci_write(ops, config_context, device->address,
+                       offset, (uint32_t)(message_control << 16) |
+                       (control & 0xFFFFU));
+    if (status != QM_OK)
+        return QM_ERR_IO;
+
+    if (enable != 0U) {
+        status = pci_read(ops, config_context, device->address,
+                          0x04U, &command);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+        status = pci_write(ops, config_context, device->address,
+                           0x04U, command & ~(uint32_t)0x0400U);
+        if (status != QM_OK)
+            return QM_ERR_IO;
+    }
+
+    if (out_msix == NULL)
+        return QM_OK;
+    out_msix->offset = offset;
+    out_msix->table_size = (uint16_t)((message_control & 0x07FFU) + 1U);
+    out_msix->table_offset = table & 0xFFFFFFF8U;
+    out_msix->table_bar = table & 7U;
+    out_msix->pending_offset = pending & 0xFFFFFFF8U;
+    out_msix->pending_bar = pending & 7U;
+    out_msix->enabled = enable;
+    return QM_OK;
+}
+
+void qm_pci_resource_allocator_init(qm_pci_resource_allocator_t *allocator)
+{
+    uint32_t i;
+    if (allocator == NULL)
+        return;
+    allocator->reserved_count = 0U;
+    for (i = 0U; i < QM_PCI_RESOURCE_WINDOW_MAX; ++i) {
+        allocator->reserved[i].kind = QM_PCI_RESOURCE_IO;
+        allocator->reserved[i].base = 0U;
+        allocator->reserved[i].size = 0U;
+    }
+}
+
+static int resource_kind_valid(qm_pci_resource_kind_t kind)
+{
+    return kind == QM_PCI_RESOURCE_IO ||
+           kind == QM_PCI_RESOURCE_MEM32 ||
+           kind == QM_PCI_RESOURCE_MEM64;
+}
+
+static int resource_ranges_overlap(uint64_t base1, uint64_t size1,
+                                   uint64_t base2, uint64_t size2)
+{
+    if (base1 <= base2)
+        return base2 - base1 < size1;
+    return base1 - base2 < size2;
+}
+
+qm_status_t qm_pci_resource_reserve(qm_pci_resource_allocator_t *allocator,
+                                    qm_pci_resource_kind_t kind,
+                                    uint64_t base,
+                                    uint64_t size)
+{
+    uint32_t i;
+    if (allocator == NULL || !resource_kind_valid(kind) ||
+        size == 0U || base > UINT64_MAX - (size - 1U))
+        return QM_ERR_INVALID;
+    if (allocator->reserved_count >= QM_PCI_RESOURCE_WINDOW_MAX)
+        return QM_ERR_NO_SPACE;
+    for (i = 0U; i < allocator->reserved_count; ++i) {
+        if (allocator->reserved[i].kind == kind &&
+            resource_ranges_overlap(allocator->reserved[i].base,
+                                    allocator->reserved[i].size,
+                                    base, size))
+            return QM_ERR_EXISTS;
+    }
+    allocator->reserved[allocator->reserved_count].kind = kind;
+    allocator->reserved[allocator->reserved_count].base = base;
+    allocator->reserved[allocator->reserved_count].size = size;
+    ++allocator->reserved_count;
+    return QM_OK;
+}
+
+qm_status_t qm_pci_resource_allocate(qm_pci_resource_allocator_t *allocator,
+                                     qm_pci_resource_kind_t kind,
+                                     uint64_t search_base,
+                                     uint64_t search_limit,
+                                     uint64_t alignment,
+                                     uint64_t size,
+                                     uint64_t *out_base)
+{
+    uint64_t candidate;
+    uint64_t limit;
+    uint32_t i;
+
+    if (out_base != NULL)
+        *out_base = 0U;
+    if (allocator == NULL || out_base == NULL ||
+        !resource_kind_valid(kind) || search_limit == 0U ||
+        search_base > search_limit || alignment == 0U ||
+        (alignment & (alignment - 1U)) != 0U || size == 0U)
+        return QM_ERR_INVALID;
+    if (kind == QM_PCI_RESOURCE_MEM64 && search_limit > UINT64_MAX)
+        return QM_ERR_RANGE;
+    if (search_base > UINT64_MAX - (size - 1U) ||
+        search_limit < search_base)
+        return QM_ERR_RANGE;
+
+    candidate = (search_base + alignment - 1U) & ~(alignment - 1U);
+    if (candidate < search_base)
+        return QM_ERR_OVERFLOW;
+    limit = search_limit;
+    if (kind == QM_PCI_RESOURCE_MEM32 && limit > UINT32_MAX)
+        limit = UINT32_MAX;
+
+    while (candidate <= limit && size <= limit - candidate + 1U) {
+        int conflict = 0;
+        for (i = 0U; i < allocator->reserved_count; ++i) {
+            if (allocator->reserved[i].kind == kind &&
+                resource_ranges_overlap(candidate, size,
+                                        allocator->reserved[i].base,
+                                        allocator->reserved[i].size)) {
+                conflict = 1;
+                break;
+            }
+        }
+        if (!conflict) {
+            qm_status_t status =
+                qm_pci_resource_reserve(allocator, kind, candidate, size);
+            if (status == QM_OK) {
+                *out_base = candidate;
+                return QM_OK;
+            }
+            if (status != QM_ERR_EXISTS)
+                return status;
+        }
+        if (UINT64_MAX - candidate < alignment)
+            break;
+        candidate += alignment;
+    }
+    return QM_ERR_NO_SPACE;
+}
+
+qm_status_t qm_pci_resource_release(qm_pci_resource_allocator_t *allocator,
+                                    qm_pci_resource_kind_t kind,
+                                    uint64_t base,
+                                    uint64_t size)
+{
+    uint32_t i;
+    if (allocator == NULL || !resource_kind_valid(kind) || size == 0U)
+        return QM_ERR_INVALID;
+    for (i = 0U; i < allocator->reserved_count; ++i) {
+        if (allocator->reserved[i].kind == kind &&
+            allocator->reserved[i].base == base &&
+            allocator->reserved[i].size == size) {
+            if (i + 1U < allocator->reserved_count)
+                allocator->reserved[i] =
+                    allocator->reserved[allocator->reserved_count - 1U];
+            allocator->reserved_count--;
+            allocator->reserved[allocator->reserved_count].kind =
+                QM_PCI_RESOURCE_IO;
+            allocator->reserved[allocator->reserved_count].base = 0U;
+            allocator->reserved[allocator->reserved_count].size = 0U;
+            return QM_OK;
+        }
+    }
+    return QM_ERR_NOT_FOUND;
+}
+
 static int pci_name_equal(const char *left, const char *right)
 {
     size_t i = 0U;

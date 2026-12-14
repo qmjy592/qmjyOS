@@ -86,6 +86,18 @@ The source snapshot includes PCI configuration access, bridge traversal, BAR pro
 
 Still outstanding are PCI BAR resource reservation and MMIO mapping, PCI interrupt routing/MSI, actual PCI IDE-to-block-device registration, native IDE/AHCI/NVMe and DMA backends, storage-to-VFS failure/recovery integration, complete QBoot boot-entry/recovery management, installer/recovery tooling and release packaging.
 
+## Status update — 2026-12-14 / 状态更新
+
+The PCI IDE-to-block-device-to-QFS source path now has a host integration test: compatible PCI IDE binding invokes an attach callback, registers a block device, discovers an MBR partition, mounts QFS and performs a VFS file write/read. This supersedes only the statement above that PCI IDE registration is absent. It does not supply PCI/QEMU hardware evidence, BAR resource allocation, MMIO mapping, native storage drivers or storage fault-recovery validation; all remaining Phase 4 gates still apply.
+
+PCI IDE 到块设备再到 QFS 的源码路径现在有主机集成测试：兼容模式 PCI IDE 绑定会调用 attach 回调、注册块设备、发现 MBR 分区、挂载 QFS 并执行 VFS 文件读写。本补充仅覆盖上文“尚无 PCI IDE 块设备注册”的描述；它不构成 PCI/QEMU 硬件证据，也未实现 BAR 资源分配、MMIO 映射、原生存储驱动或存储故障恢复验证。第四阶段的其他未完成门槛仍全部适用。
+
+## QBoot and SMP follow-up — 2026-12-14
+
+QBoot now has a shared checksummed config record for BIOS LBA 17 and the UEFI ESP file `EFI/QMJYOS/BOOT.CFG`, with two-second normal/recovery selection and a safe-mode flag into the kernel. Safe mode skips external storage startup and Ring 3 process launch; there is no recovery shell or runtime config editor.
+
+The BSP now owns a per-CPU GDT/TSS and boot stack. AP bring-up, APIC timer routing, per-CPU scheduler state and SMP-safe process runtime are still absent, so SMP remains disabled. Host tests and GNU assembly/layout checks cover only the new format and descriptor foundations; firmware builds and runtime tests remain outstanding.
+
 ## 6. Source archive and repository handling / 源码包与仓库处理
 
 The uploaded archive does not contain `.git` or the `build/` evidence directory. It therefore cannot provide a commit diff or carry the raw runtime logs. The archive also contains historical Phase 2/3 packages and repair scripts; these should remain clearly historical and must not be blindly staged as current Phase 3 deliverables.

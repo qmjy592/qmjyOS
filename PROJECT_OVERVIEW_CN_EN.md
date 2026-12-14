@@ -316,8 +316,24 @@ This dated status supersedes the older Phase 2/3 progress statements earlier in 
 
 本节状态覆盖本文较早的第二、三阶段进展描述。第一、二阶段已验收。当前第三阶段单核运行时路径已有开发者报告的新一轮 BIOS 与 UEFI QEMU 验证，覆盖 user-copy 缺页恢复、独立地址空间激活、CPL3 入口、经校验的 write 系统调用、使用独立 TSS.RSP0 栈的 CPL3 来源 PIT 抢占、进程退出/页面回收和调度器推进。隔离审查环境中的主机回归集合也已通过。第三阶段正式验收仍取决于 SMP/AP 启动、更广泛的并发生命周期和安全门槛；本文不把这些未完成项写成已完成。
 
-Phase 4 is now in implementation rather than merely a proposed planning stage. The source includes ACPI MADT topology discovery, PCI configuration and bridge enumeration, BAR probing/restoration, driver binding callbacks, a legacy PCI IDE matcher and block-device active-I/O lifecycle protection. These foundations do not yet constitute complete PCI resource management, a PCI-backed storage stack, AP startup, APIC interrupt routing or a complete QBoot/install/recovery product.
+Phase 4 is now in implementation rather than merely a proposed planning stage. The source includes ACPI MADT topology discovery, PCI configuration and bridge enumeration, BAR probing/restoration, driver binding callbacks, a legacy PCI IDE matcher, block-device active-I/O lifecycle protection, and a host-tested PCI IDE → block device → MBR → QFS/VFS path. The current hardware backend remains limited to one compatibility-mode primary IDE channel; the host test does not prove PCI port I/O or QEMU disk persistence. These foundations do not yet constitute complete PCI resource management, a production storage stack, AP startup, APIC interrupt routing or a complete QBoot/install/recovery product.
 
 第四阶段已从单纯规划进入实际实现。源码包含 ACPI MADT 拓扑发现、PCI 配置空间及桥接枚举、BAR 探测/恢复、驱动绑定回调、传统兼容 PCI IDE 匹配器和块设备活动 I/O 生命周期保护。这些基础尚不构成完整 PCI 资源管理、PCI 原生存储栈、AP 启动、APIC 中断路由或完整 QBoot/安装/恢复产品。
 
+本次更新新增经主机测试的 PCI IDE → 块设备 → MBR → QFS/VFS 集成路径，硬件端仍仅支持一个兼容模式主 IDE 通道；主机测试不代表 PCI 端口 I/O 或 QEMU 磁盘持久化已经验证。
+
 See [Phase 3 Closeout Status](docs/development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md) for test provenance, exact runtime markers, CI coverage and remaining gates.
+
+## Phase 4 progress — 2026-12-14 / 第四阶段进度
+
+QBoot now has a shared checksummed 512-byte configuration format. BIOS stores it at LBA 17 and loads the kernel from LBA 18; UEFI reads `EFI/QMJYOS/BOOT.CFG`. Both paths offer a two-second normal/recovery selection menu and use the persisted entry on timeout. Recovery boots the same kernel with a safe-mode flag that skips external storage initialization and Ring 3 process launch. This is not a recovery shell or runtime config editor.
+
+The x86_64 kernel now allocates per-CPU boot stacks and GDT/TSS instances, and the BSP uses its own descriptor table. This removes one shared-TSS constraint but does not implement AP startup, APIC timer routing, per-CPU scheduler state, cross-core task wakeups or SMP-safe process runtime. SMP remains disabled and gated.
+
+The current review environment lacks Clang, LLD and QEMU. Host-side format/descriptor tests and GNU assembly/image-layout checks pass, but BIOS/UEFI target builds and firmware runtime behavior remain unverified here. Phase 4 remains in progress.
+
+QBoot 现已定义共享的 512 字节校验配置格式。BIOS 将配置放在 LBA 17、内核从 LBA 18 加载；UEFI 从 `EFI/QMJYOS/BOOT.CFG` 读取。两条路径都提供两秒 normal/recovery 选择菜单，超时使用持久化默认项。recovery 使用同一个内核并设置 safe-mode 标志，跳过外部存储初始化和 Ring 3 进程启动；这并不是恢复 Shell 或运行时配置编辑器。
+
+x86_64 内核现为每个 CPU 分配启动栈及独立 GDT/TSS，BSP 已使用自己的描述符表。这消除了共享 TSS 的一个架构限制，但尚未实现 AP 启动、APIC 定时器路由、每 CPU 调度状态、跨核唤醒或 SMP 安全的进程运行时。SMP 仍保持禁用并受门控。
+
+当前审查环境缺少 Clang、LLD 和 QEMU。主机格式/描述符测试及 GNU 汇编/镜像布局检查已通过，但 BIOS/UEFI 目标构建和固件运行行为在此环境未验证。第四阶段仍在进行中。
