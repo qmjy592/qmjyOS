@@ -92,6 +92,15 @@ qm_ap_gdt64_end:
 .code64
 .align 16
 qm_ap_long64:
+    movl $0x1b, %ecx
+    rdmsr
+    orl $(1 << 11), %eax
+    wrmsr
+
+    movl $0xfee000f0, %eax
+    movl $0x1ff, %ebx
+    movl %ebx, (%rax)
+
     movw $0x10, %ax
     movw %ax, %ds
     movw %ax, %es

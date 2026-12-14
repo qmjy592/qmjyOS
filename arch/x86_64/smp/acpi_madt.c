@@ -221,6 +221,7 @@ static qm_status_t parse_madt(const uint8_t *madt,
                 apic_ids[apic_count++] = cpu.apic_id;
                 if (info->processor_count == UINT32_MAX)
                     return QM_ERR_OVERFLOW;
+                info->cpus[info->processor_count] = cpu;
                 ++info->processor_count;
                 if (visit_cpu != NULL) {
                     qm_status_t status = visit_cpu(visit_context, &cpu);
@@ -254,6 +255,7 @@ qm_status_t qm_acpi_madt_parse(const void *rsdp_pointer,
     uint32_t entry_size;
     uint32_t rsdp_length;
     uint8_t revision;
+    uint32_t i;
     qm_status_t status;
 
     if (out_info != NULL) {
@@ -262,6 +264,15 @@ qm_status_t qm_acpi_madt_parse(const void *rsdp_pointer,
         out_info->processor_count = 0U;
         out_info->io_apic_count = 0U;
         out_info->interrupt_override_count = 0U;
+        for (i = 0U; i < QM_SMP_MAX_CPUS; ++i) {
+            out_info->cpus[i].processor_uid = 0U;
+            out_info->cpus[i].apic_id = 0U;
+            out_info->cpus[i].flags = 0U;
+            out_info->cpus[i].is_x2apic = 0U;
+            out_info->cpus[i].enabled = 0U;
+            out_info->cpus[i].online_capable = 0U;
+            out_info->cpus[i].reserved = 0U;
+        }
     }
     if (rsdp == NULL || map_physical == NULL || out_info == NULL)
         return QM_ERR_INVALID;

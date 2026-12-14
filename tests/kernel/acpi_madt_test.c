@@ -152,6 +152,10 @@ int main(void)
     assert(info.interrupt_overrides[0].source_irq == 9U);
     assert(info.interrupt_overrides[0].gsi == 20U);
     assert(info.interrupt_overrides[0].flags == 0x0FU);
+    assert(info.cpus[0].apic_id == 0x10U);
+    assert(info.cpus[0].enabled == 1U);
+    assert(info.cpus[1].apic_id == 0x1234U);
+    assert(info.cpus[1].enabled == 1U);
 
     visit.count = 0U;
     visit.stop_status = QM_ERR_INTERRUPTED;

@@ -15,12 +15,15 @@
 #include "qmjy/smp.h"
 #include "../../arch/x86_64/cpu/descriptor_tables.h"
 #include "../../arch/x86_64/smp/ap_startup.h"
+#include "../../arch/x86_64/smp/acpi_madt.h"
+#include "../../arch/x86_64/apic/lapic.h"
 #include "../../fs/core/fs_init.h"
 #include "../../fs/qfs/qfs.h"
 #include "../../fs/partition/mbr.h"
 #include "../../drivers/block/ide_pio.h"
 #include "../../drivers/storage/pci_ide.h"
 #include <stdint.h>
+#include <stddef.h>
 
 static void serial_put_hex32(uint32_t value);
 
@@ -686,6 +689,126 @@ static uint32_t g_boot_multiboot_mmap_length;
 static qm_boot_info_t g_kernel_boot_info;
 static qm_boot_memory_region_t g_kernel_memory_regions[QM_BOOT_MAX_MEMORY_REGIONS];
 
+static qm_lapic_t g_bsp_lapic;
+
+static qm_status_t smp_read_msr(void *context, uint32_t msr,
+                                uint64_t *value)
+{
+    uint32_t low;
+    uint32_t high;
+    (void)context;
+    if (value == NULL)
+        return QM_ERR_INVALID;
+    __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(msr));
+    *value = ((uint64_t)high << 32) | low;
+    return QM_OK;
+}
+
+static qm_status_t smp_write_msr(void *context, uint32_t msr,
+                                 uint64_t value)
+{
+    (void)context;
+    __asm__ volatile("wrmsr" ::
+                     "c"(msr),
+                     "a"((uint32_t)value),
+                     "d"((uint32_t)(value >> 32)));
+    return QM_OK;
+}
+
+static qm_status_t smp_map_lapic(void *context, uint64_t physical,
+                                 size_t size,
+                                 volatile uint32_t **mapping)
+{
+    (void)context;
+    if (physical == 0U || size != QM_LAPIC_MMIO_SIZE)
+        return QM_ERR_INVALID;
+    /* Avoid dereferencing firmware MMIO until kernel page-table MMIO mapping
+     * is available.  Typical LAPIC bases above 1 GiB are intentionally gated
+     * here rather than treated as identity-mapped memory. */
+    if (physical >= 0x40000000ULL)
+        return QM_ERR_NOT_SUPPORTED;
+    if (physical > UINT64_MAX - size)
+        return QM_ERR_RANGE;
+    *mapping = (volatile uint32_t *)(uintptr_t)physical;
+    return QM_OK;
+}
+
+static const void *smp_map_physical(void *context,
+                                    uint64_t physical_address,
+                                    size_t minimum_size)
+{
+    (void)context;
+    if (physical_address == 0U || physical_address >= 0x40000000ULL ||
+        minimum_size == 0U || physical_address > 0x40000000ULL - minimum_size)
+        return NULL;
+    return (const void *)(uintptr_t)physical_address;
+}
+
+static const uint8_t *smp_find_rsdp_bios(void)
+{
+    const uint8_t *ebda;
+    uint32_t ebda_segment;
+    uint32_t i;
+
+    ebda_segment = *(const volatile uint16_t *)(uintptr_t)0x40EU;
+    if (ebda_segment != 0U) {
+        ebda = (const uint8_t *)(uintptr_t)((uint64_t)ebda_segment << 4);
+        for (i = 0U; i < 1024U; i += 16U) {
+            if (ebda[i] == 'R' && ebda[i + 1] == 'S' &&
+                ebda[i + 2] == 'D' && ebda[i + 3] == ' ' &&
+                ebda[i + 4] == 'P' && ebda[i + 5] == 'T' &&
+                ebda[i + 6] == 'R' && ebda[i + 7] == ' ')
+                return ebda + i;
+        }
+    }
+    for (i = 0xE0000U; i < 0x100000U; i += 16U) {
+        const uint8_t *rsdp = (const uint8_t *)(uintptr_t)i;
+        if (rsdp[0] == 'R' && rsdp[1] == 'S' &&
+            rsdp[2] == 'D' && rsdp[3] == ' ' &&
+            rsdp[4] == 'P' && rsdp[5] == 'T' &&
+            rsdp[6] == 'R' && rsdp[7] == ' ')
+            return rsdp;
+    }
+    return NULL;
+}
+
+static void smp_delay_us(void *context, uint32_t microseconds)
+{
+    uint32_t i;
+    (void)context;
+    for (i = 0U; i < microseconds * 100U; ++i)
+        __asm__ volatile("pause" ::: "memory");
+}
+
+static qm_status_t smp_send_ipi(void *context,
+                                uint8_t destination_apic_id,
+                                uint8_t vector,
+                                uint8_t delivery_mode)
+{
+    return qm_lapic_send_ipi((qm_lapic_t *)context,
+                             destination_apic_id, vector,
+                             delivery_mode,
+                             QM_LAPIC_IPI_TIMEOUT_POLLS);
+}
+
+static qm_status_t smp_deassert_init(void *context,
+                                     uint8_t destination_apic_id)
+{
+    return qm_lapic_send_init_deassert((qm_lapic_t *)context,
+                                       destination_apic_id,
+                                       QM_LAPIC_IPI_TIMEOUT_POLLS);
+}
+
+static int smp_is_online(void *context, uint8_t apic_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    (void)context;
+    cpu = qm_smp_cpu_local_by_apic_id(apic_id);
+    return cpu != NULL &&
+           __atomic_load_n(&cpu->registered, __ATOMIC_ACQUIRE) &&
+           __atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE);
+}
+
 static qm_status_t kernel_init_early(void)
 {
     serial_puts("Hello, x86_64 kernel!\n");
@@ -741,6 +864,89 @@ static qm_status_t kernel_init_arch(void)
         return ap_status;
     }
     serial_puts("[SMP] BSP per-CPU GDT/TSS initialized; AP trampoline installed.\n");
+    {
+        qm_acpi_madt_info_t madt_info;
+        const uint8_t *rsdp;
+        const qm_lapic_ops_t lapic_ops = {
+            smp_read_msr, smp_write_msr, smp_map_lapic
+        };
+        const qm_ap_startup_ops_t ap_ops = {
+            smp_send_ipi, smp_deassert_init, smp_is_online, smp_delay_us
+        };
+        uint32_t bsp_apic_id = qm_smp_apic_id_current();
+        uint32_t cpu_index;
+        uint32_t logical_id = 1U;
+        uint32_t started = 0U;
+        uint32_t failed = 0U;
+
+        rsdp = g_kernel_boot_info.acpi_rsdp_physical != 0U ?
+            (const uint8_t *)(uintptr_t)g_kernel_boot_info.acpi_rsdp_physical :
+            smp_find_rsdp_bios();
+
+        if (rsdp != NULL &&
+            qm_acpi_madt_parse(rsdp, smp_map_physical, NULL,
+                               NULL, NULL, &madt_info) == QM_OK &&
+            qm_lapic_init(&g_bsp_lapic, &lapic_ops, NULL,
+                          madt_info.local_apic_physical,
+                          0xFFU) == QM_OK) {
+            for (cpu_index = 0U;
+                 cpu_index < madt_info.processor_count &&
+                 logical_id < QM_SMP_MAX_CPUS;
+                 ++cpu_index) {
+                qm_acpi_cpu_info_t *cpu = &madt_info.cpus[cpu_index];
+                qm_status_t startup_status;
+                uint64_t ap_stack_top;
+
+                if (!cpu->enabled && !cpu->online_capable)
+                    continue;
+                if (cpu->is_x2apic)
+                    continue;
+                if (cpu->apic_id == bsp_apic_id)
+                    continue;
+
+                ap_stack_top =
+                    qm_x86_64_cpu_boot_stack_top(logical_id);
+                if (ap_stack_top == 0U) {
+                    ++failed;
+                    ++logical_id;
+                    continue;
+                }
+                startup_status = qm_ap_startup_params_init(
+                    &ap_params, logical_id, cpu->apic_id,
+                    active_cr3, ap_stack_top,
+                    (uint64_t)(uintptr_t)&qm_ap_trampoline_entry);
+                if (startup_status == QM_OK) {
+                    startup_status = qm_ap_startup_install(
+                        params_page, trampoline_page, &ap_params,
+                        qm_ap_trampoline_start,
+                        trampoline_size > UINT32_MAX ? UINT32_MAX :
+                                                       (uint32_t)trampoline_size);
+                }
+                if (startup_status == QM_OK) {
+                    startup_status = qm_ap_startup_one(
+                        &ap_ops, &g_bsp_lapic, cpu->apic_id,
+                        QM_AP_STARTUP_VECTOR,
+                        QM_AP_STARTUP_POLL_LIMIT);
+                }
+                if (startup_status == QM_OK) {
+                    ++started;
+                } else {
+                    ++failed;
+                }
+                ++logical_id;
+            }
+            if (started != 0U)
+                serial_puts("[SMP] AP startup sequence completed for enabled CPUs.\n");
+            else
+                serial_puts("[SMP] No additional AP reached online state.\n");
+        } else {
+            serial_puts("[SMP] MADT/LAPIC AP startup unavailable; BSP-only mode retained.\n");
+        }
+        serial_put_hex32(started);
+        serial_puts("[SMP] APs online; ");
+        serial_put_hex32(failed);
+        serial_puts(" startup attempts failed.\n");
+    }
     pic_remap();
     idt_init();
     timer_init(100);

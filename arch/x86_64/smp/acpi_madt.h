@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "qmjy/error.h"
+#include "qmjy/smp.h"
 
 #define QM_ACPI_MADT_MAX_TABLE_SIZE (1024U * 1024U)
 #define QM_ACPI_MADT_MAX_IO_APICS 8U
@@ -42,6 +43,7 @@ typedef struct qm_acpi_madt_info {
     qm_acpi_io_apic_info_t io_apics[QM_ACPI_MADT_MAX_IO_APICS];
     qm_acpi_interrupt_override_t
         interrupt_overrides[QM_ACPI_MADT_MAX_ISO];
+    qm_acpi_cpu_info_t cpus[QM_SMP_MAX_CPUS];
 } qm_acpi_madt_info_t;
 
 typedef const void *(*qm_acpi_map_fn)(void *context,
