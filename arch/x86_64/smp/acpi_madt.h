@@ -6,6 +6,8 @@
 #include "qmjy/error.h"
 
 #define QM_ACPI_MADT_MAX_TABLE_SIZE (1024U * 1024U)
+#define QM_ACPI_MADT_MAX_IO_APICS 8U
+#define QM_ACPI_MADT_MAX_ISO 16U
 
 typedef struct qm_acpi_cpu_info {
     uint32_t processor_uid;
@@ -17,11 +19,29 @@ typedef struct qm_acpi_cpu_info {
     uint8_t reserved;
 } qm_acpi_cpu_info_t;
 
+typedef struct qm_acpi_io_apic_info {
+    uint8_t id;
+    uint8_t reserved[3];
+    uint32_t gsi_base;
+    uint64_t physical_address;
+} qm_acpi_io_apic_info_t;
+
+typedef struct qm_acpi_interrupt_override {
+    uint8_t bus;
+    uint8_t source_irq;
+    uint16_t flags;
+    uint32_t gsi;
+} qm_acpi_interrupt_override_t;
+
 typedef struct qm_acpi_madt_info {
     uint64_t local_apic_physical;
     uint32_t flags;
     uint32_t processor_count;
     uint32_t io_apic_count;
+    uint32_t interrupt_override_count;
+    qm_acpi_io_apic_info_t io_apics[QM_ACPI_MADT_MAX_IO_APICS];
+    qm_acpi_interrupt_override_t
+        interrupt_overrides[QM_ACPI_MADT_MAX_ISO];
 } qm_acpi_madt_info_t;
 
 typedef const void *(*qm_acpi_map_fn)(void *context,

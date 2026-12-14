@@ -86,9 +86,15 @@ PCI interrupt configuration now includes host-tested MSI and MSI-X capability di
 
 PCI resource management now also has a bounded host-tested allocator for I/O, 32-bit MMIO and 64-bit MMIO regions. It provides aligned allocation, reservation conflict detection and exact release. This does not yet program bridge windows, reserve firmware/ACPI regions or map allocated MMIO with page-table attributes.
 
-The x86_64 APIC foundation now supports bounded LAPIC INIT/SIPI delivery and a host-tested AP startup state machine. It performs INIT, first SIPI, bounded online polling, optional second SIPI and timeout return. It does not yet copy a real-mode trampoline, initialize AP GDT/TSS/IDT/TSS.RSP0 stacks or activate AP schedulers.
+The x86_64 APIC foundation now encodes INIT assert/deassert as level-triggered, SIPI as edge-triggered, and other IPIs without incorrectly setting the level-assert bit. The host-tested AP startup state machine performs INIT assert, a 10 ms wait, INIT deassert, a 200 us wait, the first SIPI, bounded online polling, an optional second SIPI and timeout return. Host tests verify ICR mode bits, pending-delivery timeout and startup sequencing. This still does not copy a real-mode trampoline, initialize AP GDT/TSS/IDT/TSS.RSP0 stacks or activate AP schedulers; there is no QEMU multi-vCPU or hardware startup evidence.
 
 The per-CPU local state now tracks runnable-task counts and a released/acquired reschedule-request bit in addition to current task and timer ticks. Host tests verify request/consume, runnable increment/decrement and no-underflow/not-found paths. This is a cross-core signaling foundation only; it is not yet wired to scheduler run queues or delivered through reschedule IPIs.
+
+The scheduler now has a bounded, independently testable per-CPU run-queue primitive with duplicate rejection, FIFO dequeue, locked cross-queue stealing and a concurrent host stress test. It is included in the scheduler module and default test suite, but the existing scheduler still uses shared global task state; the new queues are not yet wired into task creation, blocking/wakeup, timer preemption or process-runtime locking.
+
+调度器新增了有界的每 CPU 运行队列基础组件，支持重复项拒绝、FIFO 出队、加锁的跨队列任务窃取，并提供并发主机压力测试。该组件已接入调度器模块和默认测试，但现有调度器仍使用共享全局任务状态；队列尚未接入任务创建、阻塞/唤醒、定时器抢占或进程运行时锁。
+
+The MADT parser now returns bounded IOAPIC physical-address/GSI-base records and interrupt-source overrides, rejecting malformed polarity/trigger encodings and capacity overflow. Host fixture coverage verifies IOAPIC discovery plus an active-low/level ISA override. Firmware memory mapping, legacy PIC handoff, route programming and live interrupt delivery are still not wired into boot.
 
 QBoot now uses a shared CRC-32-protected 512-byte config format in the BIOS reserved sector (LBA 17) and UEFI ESP file (`EFI/QMJYOS/BOOT.CFG`). Both paths provide a two-second normal/recovery menu and use the persisted default on timeout. Recovery passes a flag to the same kernel, disabling external storage initialization and Ring 3 process launch. This is not a recovery shell or runtime config editor.
 

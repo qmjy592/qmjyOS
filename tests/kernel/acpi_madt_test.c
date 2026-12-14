@@ -8,7 +8,7 @@
 #define TEST_XSDT_PHYS 0x1000ULL
 #define TEST_MADT_PHYS 0x2000ULL
 #define TEST_XSDT_SIZE 44U
-#define TEST_MADT_SIZE 100U
+#define TEST_MADT_SIZE 110U
 
 struct fake_tables {
     uint8_t rsdp[36];
@@ -117,6 +117,12 @@ static void build_tables(struct fake_tables *tables)
     entry += 12U;
     entry[0] = 5U; entry[1] = 12U;
     write_le64(entry + 4U, 0xFEE01000ULL);
+
+    /* ISA source override: IRQ 9 -> GSI 20, active-low and level-triggered. */
+    entry += 12U;
+    entry[0] = 2U; entry[1] = 10U; entry[2] = 0U; entry[3] = 9U;
+    write_le32(entry + 4U, 20U);
+    entry[8] = 0x0FU; entry[9] = 0U;
     set_checksum(tables->madt, sizeof(tables->madt), 9U);
 }
 
@@ -138,6 +144,14 @@ int main(void)
     assert(info.local_apic_physical == 0xFEE01000ULL);
     assert(info.processor_count == 2U);
     assert(info.io_apic_count == 1U);
+    assert(info.io_apics[0].id == 2U);
+    assert(info.io_apics[0].physical_address == 0xFEC00000U);
+    assert(info.io_apics[0].gsi_base == 0U);
+    assert(info.interrupt_override_count == 1U);
+    assert(info.interrupt_overrides[0].bus == 0U);
+    assert(info.interrupt_overrides[0].source_irq == 9U);
+    assert(info.interrupt_overrides[0].gsi == 20U);
+    assert(info.interrupt_overrides[0].flags == 0x0FU);
 
     visit.count = 0U;
     visit.stop_status = QM_ERR_INTERRUPTED;
@@ -155,6 +169,12 @@ int main(void)
 
     build_tables(&tables);
     tables.rsdp[8] ^= 1U;
+    assert(qm_acpi_madt_parse(tables.rsdp, fake_map, &tables,
+                              visit_cpu, &visit, &info) == QM_ERR_CORRUPT);
+
+    build_tables(&tables);
+    tables.madt[108] = 2U;
+    set_checksum(tables.madt, sizeof(tables.madt), 9U);
     assert(qm_acpi_madt_parse(tables.rsdp, fake_map, &tables,
                               visit_cpu, &visit, &info) == QM_ERR_CORRUPT);
 

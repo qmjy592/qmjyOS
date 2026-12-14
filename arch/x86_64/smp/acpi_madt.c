@@ -13,6 +13,7 @@
 #define ACPI_SIG_MADT 0x43495041U /* APIC */
 #define MADT_TYPE_LOCAL_APIC 0U
 #define MADT_TYPE_IO_APIC 1U
+#define MADT_TYPE_INTERRUPT_OVERRIDE 2U
 #define MADT_TYPE_LOCAL_APIC_OVERRIDE 5U
 #define MADT_TYPE_LOCAL_X2APIC 9U
 
@@ -129,6 +130,7 @@ static qm_status_t parse_madt(const uint8_t *madt,
     info->flags = read_le32(madt + 40U);
     info->processor_count = 0U;
     info->io_apic_count = 0U;
+    info->interrupt_override_count = 0U;
 
     for (offset = 44U; offset < length;) {
         uint8_t type;
@@ -163,11 +165,42 @@ static qm_status_t parse_madt(const uint8_t *madt,
             cpu.is_x2apic = 1U;
             is_cpu = 1;
         } else if (type == MADT_TYPE_IO_APIC) {
+            qm_acpi_io_apic_info_t *io_apic;
             if (sub_length < 12U)
                 return QM_ERR_CORRUPT;
-            if (info->io_apic_count == UINT32_MAX)
-                return QM_ERR_OVERFLOW;
+            if (info->io_apic_count >= QM_ACPI_MADT_MAX_IO_APICS)
+                return QM_ERR_NO_SPACE;
+            io_apic = &info->io_apics[info->io_apic_count];
+            io_apic->id = entry[2];
+            io_apic->reserved[0] = 0U;
+            io_apic->reserved[1] = 0U;
+            io_apic->reserved[2] = 0U;
+            io_apic->physical_address = read_le32(entry + 4U);
+            io_apic->gsi_base = read_le32(entry + 8U);
+            if (io_apic->physical_address == 0U)
+                return QM_ERR_CORRUPT;
             ++info->io_apic_count;
+        } else if (type == MADT_TYPE_INTERRUPT_OVERRIDE) {
+            qm_acpi_interrupt_override_t *override;
+            uint16_t flags;
+            uint16_t polarity;
+            uint16_t trigger;
+            if (sub_length < 10U)
+                return QM_ERR_CORRUPT;
+            if (info->interrupt_override_count >= QM_ACPI_MADT_MAX_ISO)
+                return QM_ERR_NO_SPACE;
+            flags = (uint16_t)entry[8] | ((uint16_t)entry[9] << 8);
+            polarity = flags & 3U;
+            trigger = (flags >> 2) & 3U;
+            if ((flags & 0xFFF0U) != 0U || polarity == 2U || trigger == 2U)
+                return QM_ERR_CORRUPT;
+            override =
+                &info->interrupt_overrides[info->interrupt_override_count];
+            override->bus = entry[2];
+            override->source_irq = entry[3];
+            override->gsi = read_le32(entry + 4U);
+            override->flags = flags;
+            ++info->interrupt_override_count;
         } else if (type == MADT_TYPE_LOCAL_APIC_OVERRIDE) {
             if (sub_length < 12U)
                 return QM_ERR_CORRUPT;
@@ -228,6 +261,7 @@ qm_status_t qm_acpi_madt_parse(const void *rsdp_pointer,
         out_info->flags = 0U;
         out_info->processor_count = 0U;
         out_info->io_apic_count = 0U;
+        out_info->interrupt_override_count = 0U;
     }
     if (rsdp == NULL || map_physical == NULL || out_info == NULL)
         return QM_ERR_INVALID;

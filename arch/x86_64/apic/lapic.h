@@ -20,6 +20,8 @@
 #define QM_LAPIC_REG_ICR_HIGH 0x310U
 #define QM_LAPIC_SVR_ENABLE (1U << 8)
 #define QM_LAPIC_ICR_DELIVERY_PENDING (1U << 12)
+#define QM_LAPIC_ICR_LEVEL_ASSERT (1U << 14)
+#define QM_LAPIC_ICR_TRIGGER_LEVEL (1U << 15)
 #define QM_LAPIC_IPI_FIXED 0U
 #define QM_LAPIC_IPI_LOWEST_PRIORITY 1U
 #define QM_LAPIC_IPI_NMI 4U
@@ -49,9 +51,7 @@ typedef struct qm_lapic {
     uint8_t initialized;
 } qm_lapic_t;
 
-/* xAPIC only. x2APIC and INIT/SIPI sequencing are explicitly deferred.
- * map_mmio must return an uncached/device-memory mapping for the LAPIC page.
- */
+/* map_mmio must return an uncached/device-memory mapping for the LAPIC page. */
 qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
                           void *context, uint64_t physical_base,
                           uint8_t spurious_vector);
@@ -60,6 +60,9 @@ qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority);
 qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
                               uint8_t vector, uint8_t delivery_mode,
                               uint32_t poll_limit);
+qm_status_t qm_lapic_send_init_deassert(qm_lapic_t *lapic,
+                                        uint8_t destination_apic_id,
+                                        uint32_t poll_limit);
 uint32_t qm_lapic_current_id(const qm_lapic_t *lapic);
 
 #endif

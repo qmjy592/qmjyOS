@@ -60,6 +60,7 @@ make -B -j2 \
     test-syscall-x86_64-abi \
     test-smp-primitives \
     test-ap-startup \
+    test-percpu-run-queue \
     test-x86_64-tss-descriptor \
     test-acpi-madt \
     test-pci \

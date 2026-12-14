@@ -331,6 +331,14 @@ test-thread-lifecycle: $(HOST_THREAD_LIFECYCLE_TEST)
 $(HOST_THREAD_LIFECYCLE_TEST): tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c sched/core/thread_manager.h sched/core/task.h include/qmjy/task.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -o $@ tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c
 
+HOST_PERCPU_RUN_QUEUE_TEST := $(HOST_PHASE23_TEST_DIR)/percpu-run-queue-test
+.PHONY: test-percpu-run-queue
+test-percpu-run-queue: $(HOST_PERCPU_RUN_QUEUE_TEST)
+>./$(HOST_PERCPU_RUN_QUEUE_TEST)
+
+$(HOST_PERCPU_RUN_QUEUE_TEST): tests/kernel/percpu_run_queue_test.c sched/core/run_queue.c sched/core/run_queue.h include/qmjy/spinlock.h | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -pthread -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o $@ tests/kernel/percpu_run_queue_test.c sched/core/run_queue.c
+
 HOST_SMP_PRIMITIVES_TEST := $(HOST_PHASE23_TEST_DIR)/smp-primitives-test
 .PHONY: test-smp-primitives
 test-smp-primitives: $(HOST_SMP_PRIMITIVES_TEST)

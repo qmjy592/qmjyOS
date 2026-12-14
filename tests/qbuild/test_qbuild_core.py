@@ -178,6 +178,7 @@ class QBuildCoreTests(unittest.TestCase):
         self.assertNotIn("test-boot", q.DEFAULT_TEST_TARGETS)
         self.assertNotIn("test-qboot-uefi", q.DEFAULT_TEST_TARGETS)
         self.assertIn("test-ap-startup", q.DEFAULT_TEST_TARGETS)
+        self.assertIn("test-percpu-run-queue", q.DEFAULT_TEST_TARGETS)
         self.assertIn("test-pci-msi", q.DEFAULT_TEST_TARGETS)
         self.assertIn("test-pci-resource", q.DEFAULT_TEST_TARGETS)
         self.assertIn("test-python", q.DEFAULT_TEST_TARGETS)

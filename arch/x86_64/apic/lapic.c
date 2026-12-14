@@ -33,6 +33,41 @@ static void mmio_write(qm_lapic_t *lapic, uint32_t offset, uint32_t value)
     lapic_mmio_write_barrier();
 }
 
+static qm_status_t wait_for_icr_idle(qm_lapic_t *lapic, uint32_t poll_limit)
+{
+    uint32_t i;
+
+    for (i = 0U; i < poll_limit; ++i) {
+        if ((mmio_read(lapic, QM_LAPIC_REG_ICR_LOW) &
+             QM_LAPIC_ICR_DELIVERY_PENDING) == 0U)
+            return QM_OK;
+        lapic_cpu_relax();
+    }
+    return QM_ERR_TIMEOUT;
+}
+
+static qm_status_t send_ipi_low(qm_lapic_t *lapic, uint8_t destination_apic_id,
+                                uint32_t low, uint32_t poll_limit)
+{
+    qm_status_t status = wait_for_icr_idle(lapic, poll_limit);
+    uint32_t i;
+
+    if (status != QM_OK)
+        return status;
+
+    mmio_write(lapic, QM_LAPIC_REG_ICR_HIGH,
+               (uint32_t)destination_apic_id << 24);
+    mmio_write(lapic, QM_LAPIC_REG_ICR_LOW, low);
+
+    for (i = 0U; i < poll_limit; ++i) {
+        if ((mmio_read(lapic, QM_LAPIC_REG_ICR_LOW) &
+             QM_LAPIC_ICR_DELIVERY_PENDING) == 0U)
+            return QM_OK;
+        lapic_cpu_relax();
+    }
+    return QM_ERR_TIMEOUT;
+}
+
 qm_status_t qm_lapic_init(qm_lapic_t *lapic, const qm_lapic_ops_t *ops,
                           void *context, uint64_t physical_base,
                           uint8_t spurious_vector)
@@ -120,8 +155,8 @@ qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
                               uint8_t vector, uint8_t delivery_mode,
                               uint32_t poll_limit)
 {
-    uint32_t i;
     uint32_t low;
+    qm_status_t status;
 
     if (lapic == NULL || !lapic->initialized)
         return QM_ERR_STATE;
@@ -134,34 +169,34 @@ qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
         delivery_mode != QM_LAPIC_IPI_STARTUP)
         return QM_ERR_NOT_SUPPORTED;
     if (delivery_mode == QM_LAPIC_IPI_FIXED ||
-        delivery_mode == QM_LAPIC_IPI_LOWEST_PRIORITY ||
-        delivery_mode == QM_LAPIC_IPI_NMI) {
-        if (vector < 0x20U)
+        delivery_mode == QM_LAPIC_IPI_LOWEST_PRIORITY) {
+        if (vector < 0x10U)
             return QM_ERR_RANGE;
-    } else if (delivery_mode == QM_LAPIC_IPI_INIT && vector != 0U)
+    } else if ((delivery_mode == QM_LAPIC_IPI_INIT ||
+                delivery_mode == QM_LAPIC_IPI_NMI) && vector != 0U)
+        return QM_ERR_RANGE;
+    else if (delivery_mode == QM_LAPIC_IPI_STARTUP && vector == 0U)
         return QM_ERR_RANGE;
 
-    for (i = 0U; i < poll_limit; ++i) {
-        if ((mmio_read(lapic, QM_LAPIC_REG_ICR_LOW) &
-             QM_LAPIC_ICR_DELIVERY_PENDING) == 0U)
-            break;
-        lapic_cpu_relax();
-    }
-    if (i == poll_limit)
-        return QM_ERR_TIMEOUT;
+    low = (uint32_t)vector | ((uint32_t)delivery_mode << 8);
+    if (delivery_mode == QM_LAPIC_IPI_INIT)
+        low |= QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL;
+    status = send_ipi_low(lapic, destination_apic_id, low, poll_limit);
+    return status;
+}
 
-    mmio_write(lapic, QM_LAPIC_REG_ICR_HIGH,
-               (uint32_t)destination_apic_id << 24);
-    low = (uint32_t)vector | ((uint32_t)delivery_mode << 8) | (1U << 14);
-    mmio_write(lapic, QM_LAPIC_REG_ICR_LOW, low);
-
-    for (i = 0U; i < poll_limit; ++i) {
-        if ((mmio_read(lapic, QM_LAPIC_REG_ICR_LOW) &
-             QM_LAPIC_ICR_DELIVERY_PENDING) == 0U)
-            return QM_OK;
-        lapic_cpu_relax();
-    }
-    return QM_ERR_TIMEOUT;
+qm_status_t qm_lapic_send_init_deassert(qm_lapic_t *lapic,
+                                        uint8_t destination_apic_id,
+                                        uint32_t poll_limit)
+{
+    if (lapic == NULL || !lapic->initialized)
+        return QM_ERR_STATE;
+    if (poll_limit == 0U)
+        return QM_ERR_RANGE;
+    return send_ipi_low(lapic, destination_apic_id,
+                        ((uint32_t)QM_LAPIC_IPI_INIT << 8) |
+                            QM_LAPIC_ICR_TRIGGER_LEVEL,
+                        poll_limit);
 }
 
 uint32_t qm_lapic_current_id(const qm_lapic_t *lapic)

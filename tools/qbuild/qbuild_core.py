@@ -27,7 +27,8 @@ DEFAULT_TEST_TARGETS = (
     "test-thread-lifecycle", "test-block-device",
     # QM_USERCOPY_R1_20261121
     "test-user-access-fault", "test-syscall-x86_64-abi",
-    "test-smp-primitives", "test-ap-startup", "test-x86_64-tss-descriptor", "test-acpi-madt",
+    "test-smp-primitives", "test-ap-startup", "test-percpu-run-queue",
+    "test-x86_64-tss-descriptor", "test-acpi-madt",
     "test-scheduler-policy", "test-usercopy-source",
     "test-pci", "test-pci-ide-qfs", "test-pci-msi", "test-pci-resource",
     "test-lapic", "test-ioapic",

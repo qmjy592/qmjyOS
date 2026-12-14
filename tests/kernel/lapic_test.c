@@ -82,9 +82,29 @@ int main(void)
                              QM_LAPIC_IPI_INIT, 16U) == QM_OK);
     assert(((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] >> 8) & 7U) ==
            QM_LAPIC_IPI_INIT);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] &
+            (QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL)) ==
+           (QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL));
+    assert(qm_lapic_send_init_deassert(&lapic, 0x31U, 16U) == QM_OK);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] &
+            (QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL)) ==
+           QM_LAPIC_ICR_TRIGGER_LEVEL);
     assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x08U,
                              QM_LAPIC_IPI_STARTUP, 16U) == QM_OK);
     assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] & 0xFFU) == 0x08U);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] &
+            (QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL)) == 0U);
+    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0U,
+                             QM_LAPIC_IPI_NMI, 16U) == QM_OK);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] &
+            (QM_LAPIC_ICR_LEVEL_ASSERT | QM_LAPIC_ICR_TRIGGER_LEVEL)) == 0U);
+    hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] = QM_LAPIC_ICR_DELIVERY_PENDING;
+    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x40U,
+                             QM_LAPIC_IPI_FIXED, 2U) == QM_ERR_TIMEOUT);
+    assert(hw.regs[QM_LAPIC_REG_ICR_HIGH / 4U] == 0x31000000U);
+    assert(qm_lapic_send_ipi(&lapic, 0x31U, 0U,
+                             QM_LAPIC_IPI_STARTUP, 16U) == QM_ERR_RANGE);
+    assert(qm_lapic_send_init_deassert(&lapic, 0x31U, 0U) == QM_ERR_RANGE);
 
     memset(&lapic, 0, sizeof(lapic));
     hw.apic_msr |= QM_LAPIC_MSR_X2APIC;
