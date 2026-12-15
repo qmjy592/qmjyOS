@@ -94,6 +94,11 @@ int main(void)
                              QM_LAPIC_IPI_FIXED, 16U) == QM_OK);
     assert(hw.regs[QM_LAPIC_REG_ICR_HIGH / 4U] == 0x31000000U);
     assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] & 0xFFU) == 0x40U);
+    assert(qm_lapic_send_ipi(&lapic, 0x31U,
+                             QM_LAPIC_SMP_TEST_VECTOR,
+                             QM_LAPIC_IPI_FIXED, 16U) == QM_OK);
+    assert((hw.regs[QM_LAPIC_REG_ICR_LOW / 4U] & 0xFFU) ==
+           QM_LAPIC_SMP_TEST_VECTOR);
     assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x0FU,
                              QM_LAPIC_IPI_FIXED, 16U) == QM_ERR_RANGE);
     assert(qm_lapic_send_ipi(&lapic, 0x31U, 0U,

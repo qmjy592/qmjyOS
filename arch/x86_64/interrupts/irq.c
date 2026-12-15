@@ -11,6 +11,8 @@ void irq_handler(uint64_t irq_no, uint64_t interrupted_cs)
 {
     if (irq_no == QM_LAPIC_TIMER_VECTOR) {
         qm_ap_lapic_timer_interrupt();
+    } else if (irq_no == QM_LAPIC_SMP_TEST_VECTOR) {
+        qm_ap_lapic_test_ipi_interrupt();
     } else if (irq_no == 32U) {
         qm_smp_cpu_local_t *cpu;
         timer_tick();

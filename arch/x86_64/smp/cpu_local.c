@@ -19,6 +19,12 @@ void qm_smp_cpu_local_reset(void)
         g_cpu_local[i].interrupt_stack_top = 0;
         g_cpu_local[i].current_task = NULL;
         g_cpu_local[i].timer_ticks = 0;
+        g_cpu_local[i].lapic_timer_eoi_count = 0;
+        g_cpu_local[i].ipi_received = 0;
+        g_cpu_local[i].ipi_eoi_count = 0;
+        g_cpu_local[i].ipi_test_state = 0U;
+        g_cpu_local[i].ipi_test_target_apic_id = 0U;
+        g_cpu_local[i].ipi_test_send_status = QM_ERR_STATE;
         g_cpu_local[i].reschedule_pending = 0U;
         g_cpu_local[i].runnable_count = 0U;
         __atomic_store_n(&g_cpu_local[i].online, 0U, __ATOMIC_RELEASE);
@@ -212,6 +218,156 @@ qm_status_t qm_smp_cpu_local_get_ticks(uint32_t logical_id,
     if (cpu == NULL)
         return QM_ERR_NOT_FOUND;
     *ticks = __atomic_load_n(&cpu->timer_ticks, __ATOMIC_ACQUIRE);
+    return QM_OK;
+}
+
+static qm_status_t cpu_local_require_online(uint32_t logical_id,
+                                            qm_smp_cpu_local_t **cpu)
+{
+    if (logical_id >= QM_SMP_MAX_CPUS)
+        return QM_ERR_RANGE;
+    *cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (*cpu == NULL ||
+        !__atomic_load_n(&(*cpu)->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_lapic_timer_eoi(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    __atomic_add_fetch(&cpu->lapic_timer_eoi_count, 1U, __ATOMIC_RELAXED);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_get_lapic_timer_eoi(uint32_t logical_id,
+                                                 uint64_t *count)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status;
+
+    if (count == NULL)
+        return QM_ERR_INVALID;
+    status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    *count = __atomic_load_n(&cpu->lapic_timer_eoi_count, __ATOMIC_ACQUIRE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_note_ipi(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    __atomic_add_fetch(&cpu->ipi_received, 1U, __ATOMIC_RELAXED);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_note_ipi_eoi(uint32_t logical_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    __atomic_add_fetch(&cpu->ipi_eoi_count, 1U, __ATOMIC_RELAXED);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_get_ipi_counts(uint32_t logical_id,
+                                            uint64_t *received,
+                                            uint64_t *eoi_count)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status;
+
+    if (received == NULL || eoi_count == NULL)
+        return QM_ERR_INVALID;
+    status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    *received = __atomic_load_n(&cpu->ipi_received, __ATOMIC_ACQUIRE);
+    *eoi_count = __atomic_load_n(&cpu->ipi_eoi_count, __ATOMIC_ACQUIRE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_queue_test_ipi(uint32_t logical_id,
+                                            uint32_t target_apic_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    uint32_t expected = 0U;
+    qm_status_t status;
+
+    if (target_apic_id > UINT8_MAX)
+        return QM_ERR_RANGE;
+    status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    if (!__atomic_compare_exchange_n(&cpu->ipi_test_state, &expected, 2U, 0,
+                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        return QM_ERR_BUSY;
+    __atomic_store_n(&cpu->ipi_test_target_apic_id, target_apic_id,
+                     __ATOMIC_RELAXED);
+    __atomic_store_n(&cpu->ipi_test_send_status, QM_ERR_BUSY,
+                     __ATOMIC_RELAXED);
+    __atomic_store_n(&cpu->ipi_test_state, 1U, __ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_take_test_ipi(uint32_t logical_id,
+                                           uint32_t *target_apic_id)
+{
+    qm_smp_cpu_local_t *cpu;
+    uint32_t expected = 1U;
+    qm_status_t status;
+
+    if (target_apic_id == NULL)
+        return QM_ERR_INVALID;
+    status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    if (!__atomic_compare_exchange_n(&cpu->ipi_test_state, &expected, 2U, 0,
+                                     __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        return expected == 0U ? QM_ERR_NOT_FOUND : QM_ERR_BUSY;
+    *target_apic_id =
+        __atomic_load_n(&cpu->ipi_test_target_apic_id, __ATOMIC_RELAXED);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_complete_test_ipi(uint32_t logical_id,
+                                               qm_status_t send_status)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    if (__atomic_load_n(&cpu->ipi_test_state, __ATOMIC_ACQUIRE) != 2U)
+        return QM_ERR_STATE;
+    __atomic_store_n(&cpu->ipi_test_send_status, (int32_t)send_status,
+                     __ATOMIC_RELAXED);
+    __atomic_store_n(&cpu->ipi_test_state, 0U, __ATOMIC_RELEASE);
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_test_ipi_status(uint32_t logical_id,
+                                             qm_status_t *send_status)
+{
+    qm_smp_cpu_local_t *cpu;
+    qm_status_t status;
+
+    if (send_status == NULL)
+        return QM_ERR_INVALID;
+    status = cpu_local_require_online(logical_id, &cpu);
+    if (status != QM_OK)
+        return status;
+    if (__atomic_load_n(&cpu->ipi_test_state, __ATOMIC_ACQUIRE) != 0U)
+        return QM_ERR_BUSY;
+    *send_status = (qm_status_t)__atomic_load_n(
+        &cpu->ipi_test_send_status, __ATOMIC_ACQUIRE);
     return QM_OK;
 }
 

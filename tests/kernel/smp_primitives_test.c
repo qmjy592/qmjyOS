@@ -53,6 +53,9 @@ int main(void)
     assert(qm_smp_cpu_local_online_count() == 2U);
     assert(qm_smp_cpu_local_set_online(1U, 0) == QM_OK);
     assert(qm_smp_cpu_local_online_count() == 1U);
+    assert(qm_smp_cpu_local_note_ipi(1U) == QM_ERR_STATE);
+    assert(qm_smp_cpu_local_lapic_timer_eoi(1U) == QM_ERR_STATE);
+    assert(qm_smp_cpu_local_queue_test_ipi(1U, 0x10U) == QM_ERR_STATE);
     assert(qm_smp_cpu_local_register(1U, 0x11U, 1,
                                     0x3000U, 0x4000U) == QM_OK);
     assert(qm_smp_cpu_local_online_count() == 2U);
@@ -79,6 +82,45 @@ int main(void)
         assert(ticks == 1U);
         assert(qm_smp_cpu_local_get_ticks(3U, &ticks) == QM_ERR_NOT_FOUND);
         assert(qm_smp_cpu_local_get_ticks(1U, NULL) == QM_ERR_INVALID);
+    }
+    assert(qm_smp_cpu_local_lapic_timer_eoi(1U) == QM_OK);
+    {
+        uint64_t eoi_count = 0U;
+        uint64_t received = 0U;
+        uint64_t ipi_eoi = 0U;
+        qm_status_t send_status = QM_OK;
+        uint32_t target_apic_id = UINT32_MAX;
+
+        assert(qm_smp_cpu_local_get_lapic_timer_eoi(1U, &eoi_count) ==
+               QM_OK);
+        assert(eoi_count == 1U);
+        assert(qm_smp_cpu_local_get_lapic_timer_eoi(0U, &eoi_count) ==
+               QM_OK);
+        assert(eoi_count == 0U);
+        assert(qm_smp_cpu_local_note_ipi(1U) == QM_OK);
+        assert(qm_smp_cpu_local_note_ipi_eoi(1U) == QM_OK);
+        assert(qm_smp_cpu_local_get_ipi_counts(1U, &received, &ipi_eoi) ==
+               QM_OK);
+        assert(received == 1U && ipi_eoi == 1U);
+        assert(qm_smp_cpu_local_get_ipi_counts(0U, &received, &ipi_eoi) ==
+               QM_OK);
+        assert(received == 0U && ipi_eoi == 0U);
+
+        assert(qm_smp_cpu_local_queue_test_ipi(1U, 0x10U) == QM_OK);
+        assert(qm_smp_cpu_local_queue_test_ipi(1U, 0x11U) == QM_ERR_BUSY);
+        assert(qm_smp_cpu_local_take_test_ipi(1U, &target_apic_id) == QM_OK);
+        assert(target_apic_id == 0x10U);
+        assert(qm_smp_cpu_local_queue_test_ipi(1U, 0x12U) == QM_ERR_BUSY);
+        assert(qm_smp_cpu_local_complete_test_ipi(1U, QM_ERR_TIMEOUT) ==
+               QM_OK);
+        assert(qm_smp_cpu_local_test_ipi_status(1U, &send_status) == QM_OK);
+        assert(send_status == QM_ERR_TIMEOUT);
+        assert(qm_smp_cpu_local_complete_test_ipi(1U, QM_OK) ==
+               QM_ERR_STATE);
+        assert(qm_smp_cpu_local_take_test_ipi(1U, &target_apic_id) ==
+               QM_ERR_NOT_FOUND);
+        assert(qm_smp_cpu_local_queue_test_ipi(1U, 0x100U) == QM_ERR_RANGE);
+        assert(qm_smp_cpu_local_take_test_ipi(1U, NULL) == QM_ERR_INVALID);
     }
     assert(qm_smp_cpu_local_request_reschedule(1U) == QM_OK);
     assert(__atomic_load_n(&cpu1->reschedule_pending,

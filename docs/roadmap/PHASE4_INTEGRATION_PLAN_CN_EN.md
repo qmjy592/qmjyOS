@@ -109,3 +109,13 @@ This remains bring-up infrastructure, not SMP completion evidence. The LAPIC MMI
 QBoot 现使用跨固件共享的 CRC-32 保护 512 字节配置格式：BIOS 使用保留扇区 LBA 17，UEFI 使用 ESP 文件 `EFI/QMJYOS/BOOT.CFG`。两条路径均提供两秒 normal/recovery 菜单，超时使用持久化默认项。recovery 将标志传递给同一内核，禁用外部存储初始化和 Ring 3 进程启动；这并不是恢复 Shell 或运行时配置编辑器。
 
 内核现分配每 CPU 启动栈和中断栈，加载独立 GDT/TSS，并为 AP 构造共享 IDT；只有完成本地描述符与 xAPIC 初始化后才发布 AP online。LAPIC MMIO 通过不可缓存页表别名映射，支持高于 1 GiB 的物理地址。BIOS 与 OVMF UEFI 下 QEMU `-smp 2/4` 测试均通过，所有配置 CPU 上线、启动失败数为零，且每个 AP 都实际收到周期 LAPIC 定时器中断；CI 会上传对应日志。AP 目前仅在 HLT 循环中处理中断并更新各自 tick，尚未运行任务。每 CPU 调度、外部 AP 中断路由、跨核 reschedule、任务迁移和 TLB shootdown 尚未实现或验证。Phase 3 尚未验收，Phase 4 仍在进行中。
+
+## AP timer and fixed-vector IPI validation — 2026-12-15 / AP 定时器与固定向量 IPI 验证
+
+The BIOS and OVMF QEMU `-smp 2/4` matrix now requires at least four timer interrupts per AP and checks that each AP's local tick count equals its successful LAPIC EOI count. During that check, BSP local interrupts are disabled and its tick baseline is verified unchanged. A dedicated fixed IPI vector is exercised BSP→each AP, AP→BSP and AP1→AP2 on four CPUs; per-CPU receive counts must match EOI counts. The real serial logs are retained under `build/test-evidence/qemu-smp/` and uploaded by the BIOS and UEFI CI jobs. Current local run logs are documented in [Phase 3 Closeout Status](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md).
+
+These are QEMU interrupt-delivery results, not SMP scheduler acceptance. No task switching is triggered on APs; concurrent task execution, reschedule IPIs, migration, lock-contention stress, TLB shootdown, external device interrupts and physical-hardware verification remain open. Phase 3 is incomplete; Phase 4 is also not accepted.
+
+BIOS 与 OVMF QEMU `-smp 2/4` 矩阵现要求每个 AP 至少收到四次定时器中断，并校验各 AP 的本地 tick 数等于成功 LAPIC EOI 数。检查期间关闭 BSP 本地中断，并确认 BSP tick 基线不变。专用固定向量 IPI 覆盖 BSP→每个 AP、AP→BSP，以及四核时 AP1→AP2；逐 CPU 接收计数必须与 EOI 数一致。真实串口日志保存在 `build/test-evidence/qemu-smp/`，并由 BIOS/UEFI CI 工作流上传。本地运行日志清单见[第三阶段收尾状态](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md)。
+
+这些是 QEMU 中断投递结果，不代表 SMP 调度验收。AP 上没有触发任务切换；多任务并发执行、reschedule IPI、迁移、锁竞争压力、TLB shootdown、设备外部中断和真实硬件验证仍未完成。Phase 3 未完成，Phase 4 也未验收。

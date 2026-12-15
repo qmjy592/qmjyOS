@@ -1,4 +1,5 @@
 #include "idt.h"
+#include "../apic/lapic.h"
 #include <stdint.h>
 
 typedef struct {
@@ -50,6 +51,7 @@ extern void irq0(void);
 extern void irq1(void);
 extern void lapic_timer_entry(void);
 extern void lapic_spurious_entry(void);
+extern void lapic_test_ipi_entry(void);
 extern void syscall_entry(void);
 extern void isr_unexpected_34(void);
 extern void isr_unexpected_35(void);
@@ -542,6 +544,8 @@ void idt_init_with_selector(uint16_t selector) {
     set_idt_gate(253, (uint64_t)isr_unexpected_253);
     set_idt_gate(254, (uint64_t)isr_unexpected_254);
     set_idt_gate(255, (uint64_t)lapic_spurious_entry);
+    set_idt_gate(QM_LAPIC_SMP_TEST_VECTOR,
+                 (uint64_t)lapic_test_ipi_entry);
     /* Ring 3 callable system-call interrupt gate. */
     set_idt_gate(128, (uint64_t)syscall_entry);
     idt[128].type_attr = 0xEE;

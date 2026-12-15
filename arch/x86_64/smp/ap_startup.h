@@ -45,6 +45,7 @@ typedef struct qm_ap_startup_ops {
 
 void qm_ap_trampoline_entry(qm_ap_startup_params_t *params);
 void qm_ap_lapic_timer_interrupt(void);
+void qm_ap_lapic_test_ipi_interrupt(void);
 
 qm_status_t qm_ap_startup_one(const qm_ap_startup_ops_t *ops,
                               void *context,

@@ -79,14 +79,45 @@ void qm_ap_lapic_timer_interrupt(void)
 
     if (cpu != NULL && cpu->logical_id != 0U &&
         cpu->logical_id < QM_SMP_MAX_CPUS) {
-        (void)qm_smp_cpu_local_tick(cpu->logical_id);
-        (void)qm_lapic_eoi(&g_ap_lapics[cpu->logical_id]);
+        if (qm_lapic_eoi(&g_ap_lapics[cpu->logical_id]) == QM_OK) {
+            (void)qm_smp_cpu_local_lapic_timer_eoi(cpu->logical_id);
+            (void)qm_smp_cpu_local_tick(cpu->logical_id);
+        }
         return;
     }
 
-    ((volatile uint32_t *)(uintptr_t)QM_LAPIC_MMIO_VIRTUAL_BASE)
-        [QM_LAPIC_REG_EOI / sizeof(uint32_t)] = 0U;
-    __asm__ volatile("mfence" ::: "memory");
+    (void)qm_lapic_eoi_current_cpu();
+}
+
+void qm_ap_lapic_test_ipi_interrupt(void)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+    uint32_t target_apic_id;
+    qm_status_t status;
+
+    if (cpu == NULL) {
+        (void)qm_lapic_eoi_current_cpu();
+        return;
+    }
+
+    (void)qm_smp_cpu_local_note_ipi(cpu->logical_id);
+    status = qm_lapic_eoi_current_cpu();
+    if (status != QM_OK)
+        return;
+    (void)qm_smp_cpu_local_note_ipi_eoi(cpu->logical_id);
+
+    if (cpu->logical_id == 0U ||
+        cpu->logical_id >= QM_SMP_MAX_CPUS)
+        return;
+    status = qm_smp_cpu_local_take_test_ipi(cpu->logical_id,
+                                            &target_apic_id);
+    if (status != QM_OK)
+        return;
+    status = qm_lapic_send_ipi(
+        &g_ap_lapics[cpu->logical_id], (uint8_t)target_apic_id,
+        QM_LAPIC_SMP_TEST_VECTOR, QM_LAPIC_IPI_FIXED,
+        QM_LAPIC_IPI_TIMEOUT_POLLS);
+    (void)qm_smp_cpu_local_complete_test_ipi(cpu->logical_id, status);
 }
 
 qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,

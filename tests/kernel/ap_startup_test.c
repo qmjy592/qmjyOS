@@ -83,6 +83,24 @@ qm_status_t qm_lapic_eoi(qm_lapic_t *lapic)
     return QM_OK;
 }
 
+qm_status_t qm_lapic_eoi_current_cpu(void)
+{
+    return QM_OK;
+}
+
+qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic,
+                              uint8_t destination_apic_id,
+                              uint8_t vector, uint8_t delivery_mode,
+                              uint32_t poll_limit)
+{
+    (void)lapic;
+    (void)destination_apic_id;
+    (void)vector;
+    (void)delivery_mode;
+    (void)poll_limit;
+    return QM_OK;
+}
+
 qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
 {
     return NULL;
@@ -91,6 +109,40 @@ qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
 qm_status_t qm_smp_cpu_local_tick(uint32_t logical_id)
 {
     (void)logical_id;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_lapic_timer_eoi(uint32_t logical_id)
+{
+    (void)logical_id;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_note_ipi(uint32_t logical_id)
+{
+    (void)logical_id;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_note_ipi_eoi(uint32_t logical_id)
+{
+    (void)logical_id;
+    return QM_OK;
+}
+
+qm_status_t qm_smp_cpu_local_take_test_ipi(uint32_t logical_id,
+                                           uint32_t *target_apic_id)
+{
+    (void)logical_id;
+    (void)target_apic_id;
+    return QM_ERR_NOT_FOUND;
+}
+
+qm_status_t qm_smp_cpu_local_complete_test_ipi(uint32_t logical_id,
+                                               qm_status_t send_status)
+{
+    (void)logical_id;
+    (void)send_status;
     return QM_OK;
 }
 

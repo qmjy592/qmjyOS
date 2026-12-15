@@ -27,6 +27,12 @@ lapic_spurious_entry:
     pushq $255
     jmp irq_common
 
+.global lapic_test_ipi_entry
+lapic_test_ipi_entry:
+    pushq $0
+    pushq $241
+    jmp irq_common
+
 irq_common:
     push %rax
     push %rbx

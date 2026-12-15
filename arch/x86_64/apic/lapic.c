@@ -198,6 +198,19 @@ qm_status_t qm_lapic_eoi(qm_lapic_t *lapic)
     return QM_OK;
 }
 
+qm_status_t qm_lapic_eoi_current_cpu(void)
+{
+#if defined(__x86_64__)
+    volatile uint32_t *registers =
+        (volatile uint32_t *)(uintptr_t)QM_LAPIC_MMIO_VIRTUAL_BASE;
+    registers[QM_LAPIC_REG_EOI / sizeof(uint32_t)] = 0U;
+    lapic_mmio_write_barrier();
+    return QM_OK;
+#else
+    return QM_ERR_NOT_SUPPORTED;
+#endif
+}
+
 qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority)
 {
     if (lapic == NULL || !lapic->initialized)

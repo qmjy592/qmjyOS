@@ -1,6 +1,6 @@
 # qmjyOS Phase 3 Closeout Status / 第三阶段收尾状态
 
-**Status date:** 2026-12-07
+**Status date:** 2026-12-15
 **Source basis:** Uploaded `qmjyOS-phase3-source.tar.gz` plus the developer's later Termux validation reports in this conversation.
 **Acceptance status:** Phase 1 and Phase 2 are accepted. Phase 3 runtime validation has passed on the reported x86_64 BIOS and UEFI QEMU paths; formal Phase 3 acceptance remains pending the explicitly listed scope gates. Phase 4 implementation is in progress and is not accepted.
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | Phase 1 — System foundation | **Accepted / 已验收** | Existing Phase 1 completion record. |
 | Phase 2 — Kernel infrastructure | **Accepted / 已验收** | Kernel foundation, memory, paging, heap, interfaces and supporting tests were accepted before this closeout. |
-| Phase 3 — Runtime integration and hardening | **Runtime validation passed; formal acceptance pending / 运行时验证通过；正式验收待完成** | BIOS and UEFI QEMU paths, Ring 3 process execution, checked syscall write, CPL3 PIT preemption, process exit/reclamation and two-task scheduler progress were reported passing on 2026-12-07. Remaining gates are listed below. |
+| Phase 3 — Runtime integration and hardening | **Partial SMP runtime validation passed; formal acceptance pending / 部分 SMP 运行时验证通过；正式验收待完成** | BIOS and UEFI QEMU `-smp 2/4` now verify AP initialization, repeated per-AP LAPIC timer interrupts with matching EOI counts, unchanged BSP timer ticks during the timer check, and fixed-vector BSP↔AP plus four-CPU AP→AP IPI delivery. SMP scheduling, migration, TLB shootdown and stress gates remain open. |
 | Phase 4 — System integration | **In progress / 实施中** | PCI discovery/driver binding foundations, ACPI MADT topology discovery and block-device lifecycle hardening exist. They are not a complete device/storage integration. |
 
 ## 2. Phase 3 validation reported on 2026-12-07 / 第三阶段验证记录
@@ -71,14 +71,14 @@ A successful local run or a previous GitHub Actions run does not prove that the 
 
 The 2026-12-07 BIOS/UEFI runtime results validate the current single-core runtime path. They do not establish:
 
-- AP startup via INIT/SIPI, a low-memory trampoline, or per-AP GDT/TSS/IDT initialization.
-- Local APIC timer/EOI and IOAPIC interrupt routing.
+- Real-firmware/QEMU AP startup failure and partial-offline scenarios beyond the successful 2/4 CPU matrix; physical-hardware startup validation.
+- External IOAPIC/device interrupt routing and calibrated timer behavior; current AP LAPIC timer/EOI evidence covers periodic local interrupts in QEMU only.
 - Per-CPU scheduler state, cross-core wakeups, SMP-safe scheduling and cross-core stress testing.
 - A production-grade userspace thread/clone ABI or complete concurrent process lifecycle semantics.
 - Comprehensive user exception recovery, broad syscall authorization and a completed security audit.
 - Physical-hardware compatibility beyond the QEMU/OVMF configurations exercised.
 
-Do not mark SMP as complete based only on host tests of spinlocks, ACPI MADT parsing or topology discovery.
+Do not mark SMP as complete based only on host tests of spinlocks, ACPI MADT parsing or topology discovery. The 2026-12-15 QEMU evidence below advances AP startup/timer/IPI validation but does not satisfy the remaining scheduler and cross-core synchronization gates.
 
 ## 5. Phase 4 boundaries / 第四阶段边界
 
@@ -96,7 +96,24 @@ PCI IDE 到块设备再到 QFS 的源码路径现在有主机集成测试：兼�
 
 QBoot now has a shared checksummed config record for BIOS LBA 17 and the UEFI ESP file `EFI/QMJYOS/BOOT.CFG`, with two-second normal/recovery selection and a safe-mode flag into the kernel. Safe mode skips external storage startup and Ring 3 process launch; there is no recovery shell or runtime config editor.
 
-The BSP now owns a per-CPU GDT/TSS and boot stack. AP bring-up, APIC timer routing, per-CPU scheduler state and SMP-safe process runtime are still absent, so SMP remains disabled. Host tests and GNU assembly/layout checks cover only the new format and descriptor foundations; firmware builds and runtime tests remain outstanding.
+The BSP now owns a per-CPU GDT/TSS and boot stack. The AP bring-up and local APIC timer/IPI progress is recorded in the 2026-12-15 update below; per-CPU scheduling and SMP-safe process runtime are still absent, so SMP task scheduling remains disabled.
+
+## AP timer and fixed-vector IPI validation — 2026-12-15 / AP 定时器与固定向量 IPI 验证
+
+The BIOS and OVMF QEMU matrix (`-smp 2` and `-smp 4`) passed using the current `tools/qemu_smp_bringup_test.sh`. Every AP delivered at least four periodic LAPIC timer interrupts; its local tick and post-EOI counts matched. BSP interrupts were disabled while capturing the BSP tick baseline, and its tick remained unchanged during AP timer validation. Fixed-vector IPI tests then passed BSP→each AP, AP→BSP, and (with four CPUs) AP1→AP2. Every logged receiver had matching receive/EOI counts, and each AP had an independent receive counter.
+
+Fresh serial evidence from this run is retained locally at:
+
+- BIOS `-smp 2`: `build/test-evidence/qemu-smp/bios-2/serial-20261215-final.log`
+- BIOS `-smp 4`: `build/test-evidence/qemu-smp/bios-4/serial-20261215-final.log`
+- UEFI `-smp 2`: `build/test-evidence/qemu-smp/uefi-2/serial-20261215-final.log`
+- UEFI `-smp 4`: `build/test-evidence/qemu-smp/uefi-4/serial-20261215-final.log`
+
+The test script retains these logs and the CI workflow uploads `build/test-evidence/qemu-smp/**`. The targeted LAPIC, SMP primitives and AP-startup host tests and BIOS/UEFI kernel builds passed. These results validate repeated local AP timer delivery and fixed-vector communication only; they do not prove calibrated timer frequency, external IOAPIC/device interrupts, concurrent task execution, scheduler integration, task migration, lock-contention safety, TLB shootdown or physical-hardware behavior. APs still do not enter the global scheduler. Phase 3 remains incomplete and is not accepted.
+
+BIOS 与 OVMF QEMU `-smp 2/4` 矩阵通过当前 `tools/qemu_smp_bringup_test.sh` 验收。每个 AP 都实际收到至少四次周期 LAPIC 定时器中断，逐 CPU tick 数与成功 EOI 数相等。定时器检查期间关闭 BSP 本地中断并记录基线，确认 AP 定时器没有改变 BSP tick。随后固定向量 IPI 测试通过：BSP→每个 AP、AP→BSP，以及四核时的 AP1→AP2。每个接收端日志中的接收数与 EOI 数一致，各 AP 使用独立接收计数器。
+
+本次串口原始证据保存在本地 `build/test-evidence/qemu-smp/` 下，文件名见上方英文列表。测试脚本保留这些日志，CI 工作流上传 `build/test-evidence/qemu-smp/**`。LAPIC、SMP primitives、AP startup 定向主机测试以及 BIOS/UEFI 内核构建均通过。以上仅验证 AP 本地重复定时器中断和固定向量通信，不证明定时器频率校准、IOAPIC/设备外部中断、多任务并发执行、调度器接入、任务迁移、锁竞争安全、TLB shootdown 或真实硬件行为。AP 仍未进入全局调度器。Phase 3 仍未完成、未验收。
 
 ## 6. Source archive and repository handling / 源码包与仓库处理
 

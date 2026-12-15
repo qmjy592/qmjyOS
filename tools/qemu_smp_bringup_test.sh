@@ -37,17 +37,74 @@ verify_log() {
     local cpus="$2"
     local cpu
     local marker
+    local line
+
+    verify_pair() {
+        local line="$1"
+        local minimum="$2"
+        local description="$3"
+        local first
+        local second
+
+        if [[ ! "$line" =~ rx=0x([[:xdigit:]]+)[[:space:]]+eoi=0x([[:xdigit:]]+) ]]; then
+            fail "Missing receive/EOI counts for $description: $line"
+        fi
+        first=$((16#${BASH_REMATCH[1]}))
+        second=$((16#${BASH_REMATCH[2]}))
+        [ "$first" -ge "$minimum" ] ||
+            fail "Too few received IPIs for $description: $first"
+        [ "$first" -eq "$second" ] ||
+            fail "IPI receive and EOI counts differ for $description: $first/$second"
+    }
+
+    verify_timer() {
+        local line="$1"
+        local ticks
+        local eoi
+
+        if [[ ! "$line" =~ ticks=0x([[:xdigit:]]+)[[:space:]]+eoi=0x([[:xdigit:]]+) ]]; then
+            fail "Missing timer/EOI counts: $line"
+        fi
+        ticks=$((16#${BASH_REMATCH[1]}))
+        eoi=$((16#${BASH_REMATCH[2]}))
+        [ "$ticks" -ge 4 ] ||
+            fail "AP received fewer than four timer interrupts: $ticks"
+        [ "$ticks" -eq "$eoi" ] ||
+            fail "AP timer and EOI counts differ: $ticks/$eoi"
+    }
 
     grep -Fq "[SMP] CPU online logical=0 apic=0x00000000" "$log" ||
         fail "BSP online marker missing: $log"
+    grep -Fq "[SMP] BSP timer ticks unchanged during AP timer validation" "$log" ||
+        fail "AP timers changed BSP tick state or validation marker missing: $log"
     for ((cpu = 1; cpu < cpus; ++cpu)); do
         printf -v marker '[SMP] CPU online logical=0x%08X apic=0x%08X' \
             "$cpu" "$cpu"
         grep -Fq "$marker" "$log" || fail "CPU online marker missing: $marker"
         printf -v marker '[SMP] LAPIC timer online logical=0x%08X' "$cpu"
-        grep -Fq "$marker" "$log" ||
+        line="$(grep -F "$marker" "$log" | head -n 1)" ||
             fail "AP timer interrupt marker missing: $marker"
+        verify_timer "$line"
+        printf -v marker '[SMP] IPI BSP->AP logical=0x%08X' "$cpu"
+        line="$(grep -F "$marker" "$log" | head -n 1)" ||
+            fail "BSP-to-AP IPI marker missing: $marker"
+        verify_pair "$line" 2 "$marker"
+        printf -v marker '[SMP] IPI counters logical=0x%08X' "$cpu"
+        line="$(grep -F "$marker" "$log" | head -n 1)" ||
+            fail "Per-CPU IPI counter marker missing: $marker"
+        verify_pair "$line" 2 "$marker"
     done
+    line="$(grep -F '[SMP] IPI counters logical=0x00000000' "$log" | head -n 1)" ||
+        fail "BSP IPI counter marker missing: $log"
+    verify_pair "$line" 2 "BSP IPI counter"
+    line="$(grep -F '[SMP] IPI AP->BSP source=0x00000001 target=0x00000000' "$log" | head -n 1)" ||
+        fail "AP-to-BSP IPI marker missing: $log"
+    verify_pair "$line" 2 "AP-to-BSP IPI"
+    if [ "$cpus" -ge 3 ]; then
+        line="$(grep -F '[SMP] IPI AP->AP source=0x00000001 target=0x00000002' "$log" | head -n 1)" ||
+            fail "AP-to-AP IPI marker missing: $log"
+        verify_pair "$line" 2 "AP-to-AP IPI"
+    fi
     grep -Fq "[SMP] AP startup sequence completed for enabled CPUs." "$log" ||
         fail "AP startup completion marker missing: $log"
     grep -Fq "[SMP] APs online; 0x00000000 startup attempts failed." "$log" ||
@@ -119,5 +176,5 @@ for cpus in 2 4; do
     echo "[QEMU SMP BRING-UP PASS] $FIRMWARE -smp $cpus; log: $log"
 done
 
-echo "[QEMU SMP BRING-UP PASS] All requested CPUs initialized and AP timers delivered interrupts."
-echo "[QEMU SMP BRING-UP LIMIT] This does not test per-CPU task scheduling, migration, or TLB shootdown."
+echo "[QEMU SMP BRING-UP PASS] AP timers repeated with EOI; fixed-vector BSP/AP IPI routes passed."
+echo "[QEMU SMP BRING-UP LIMIT] No AP task scheduling, migration, or TLB shootdown was enabled."

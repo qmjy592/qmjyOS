@@ -846,24 +846,74 @@ static int smp_is_online(void *context, uint8_t apic_id)
            __atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE);
 }
 
-static qm_status_t smp_wait_for_ap_timer_ticks(void)
+#define QM_SMP_AP_TIMER_MIN_TICKS 4U
+#define QM_SMP_AP_TIMER_WAIT_POLLS 5000U
+#define QM_SMP_IPI_TEST_ROUNDS 2U
+#define QM_SMP_IPI_WAIT_POLLS 3000U
+
+static uintptr_t smp_irq_save_disable(void)
+{
+    uintptr_t flags;
+    __asm__ volatile("pushfq; popq %0; cli"
+                     : "=r"(flags) :: "memory");
+    return flags;
+}
+
+static void smp_irq_restore(uintptr_t flags)
+{
+    if ((flags & (1UL << 9)) != 0U)
+        __asm__ volatile("sti" ::: "memory");
+    else
+        __asm__ volatile("cli" ::: "memory");
+}
+
+static int smp_read_ap_timer_counts(uint32_t cpu_id,
+                                    uint64_t *ticks,
+                                    uint64_t *eoi_count)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(cpu_id);
+    uint32_t attempt;
+
+    if (cpu == NULL || ticks == NULL || eoi_count == NULL)
+        return 0;
+    for (attempt = 0U; attempt < 100U; ++attempt) {
+        uint64_t eoi_before = __atomic_load_n(
+            &cpu->lapic_timer_eoi_count, __ATOMIC_ACQUIRE);
+        uint64_t observed_ticks = __atomic_load_n(
+            &cpu->timer_ticks, __ATOMIC_ACQUIRE);
+        uint64_t eoi_after = __atomic_load_n(
+            &cpu->lapic_timer_eoi_count, __ATOMIC_ACQUIRE);
+
+        if (eoi_before == eoi_after && observed_ticks == eoi_after) {
+            *ticks = observed_ticks;
+            *eoi_count = eoi_after;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static qm_status_t smp_wait_for_ap_timer_ticks(uint64_t bsp_ticks_before)
 {
     uint32_t poll;
     uint32_t cpu_id;
     int ready = 0;
+    uint64_t bsp_ticks_after;
 
-    for (poll = 0U; poll < 2000U && !ready; ++poll) {
+    for (poll = 0U; poll < QM_SMP_AP_TIMER_WAIT_POLLS && !ready; ++poll) {
         ready = 1;
         for (cpu_id = 1U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
             qm_smp_cpu_local_t *cpu =
                 qm_smp_cpu_local_by_index(cpu_id);
             uint64_t ticks;
+            uint64_t eoi_count;
 
             if (cpu == NULL ||
                 !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
                 continue;
-            if (qm_smp_cpu_local_get_ticks(cpu_id, &ticks) != QM_OK ||
-                ticks == 0U) {
+            if (!smp_read_ap_timer_counts(cpu_id, &ticks, &eoi_count) ||
+                ticks < QM_SMP_AP_TIMER_MIN_TICKS ||
+                eoi_count < QM_SMP_AP_TIMER_MIN_TICKS) {
                 ready = 0;
                 break;
             }
@@ -880,20 +930,246 @@ static qm_status_t smp_wait_for_ap_timer_ticks(void)
     for (cpu_id = 1U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
         qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(cpu_id);
         uint64_t ticks;
+        uint64_t eoi_count;
 
         if (cpu == NULL ||
             !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
             continue;
-        if (qm_smp_cpu_local_get_ticks(cpu_id, &ticks) != QM_OK ||
-            ticks == 0U)
+        if (!smp_read_ap_timer_counts(cpu_id, &ticks, &eoi_count) ||
+            ticks < QM_SMP_AP_TIMER_MIN_TICKS ||
+            eoi_count < QM_SMP_AP_TIMER_MIN_TICKS)
             return QM_ERR_STATE;
         serial_puts("[SMP] LAPIC timer online logical=");
         serial_put_hex32(cpu_id);
         serial_puts(" ticks=");
         serial_put_hex32((uint32_t)ticks);
+        serial_puts(" eoi=");
+        serial_put_hex32((uint32_t)eoi_count);
         serial_puts("\n");
     }
+
+    if (qm_smp_cpu_local_get_ticks(0U, &bsp_ticks_after) != QM_OK ||
+        bsp_ticks_after != bsp_ticks_before) {
+        serial_puts("[SMP] BSP timer ticks changed during AP timer validation.\n");
+        return QM_ERR_STATE;
+    }
+    serial_puts("[SMP] BSP timer ticks unchanged during AP timer validation ticks=");
+    serial_put_hex32((uint32_t)bsp_ticks_after);
+    serial_puts("\n");
     return QM_OK;
+}
+
+static int smp_wait_ipi_count(uint32_t cpu_id, uint64_t minimum_received)
+{
+    uint32_t poll;
+
+    for (poll = 0U; poll < QM_SMP_IPI_WAIT_POLLS; ++poll) {
+        uint64_t received;
+        uint64_t eoi_count;
+
+        if (qm_smp_cpu_local_get_ipi_counts(
+                cpu_id, &received, &eoi_count) == QM_OK &&
+            received >= minimum_received && received == eoi_count)
+            return 1;
+        smp_delay_us(NULL, 1000U);
+    }
+    return 0;
+}
+
+static qm_status_t smp_bsp_send_test_ipi(uint32_t target_cpu_id)
+{
+    qm_smp_cpu_local_t *target =
+        qm_smp_cpu_local_by_index(target_cpu_id);
+
+    if (target == NULL ||
+        !__atomic_load_n(&target->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    if (target->apic_id > UINT8_MAX)
+        return QM_ERR_NOT_SUPPORTED;
+    return qm_lapic_send_ipi(
+        &g_bsp_lapic, (uint8_t)target->apic_id,
+        QM_LAPIC_SMP_TEST_VECTOR, QM_LAPIC_IPI_FIXED,
+        QM_LAPIC_IPI_TIMEOUT_POLLS);
+}
+
+static qm_status_t smp_ap_send_test_ipi(uint32_t source_cpu_id,
+                                        uint32_t target_cpu_id)
+{
+    qm_smp_cpu_local_t *target =
+        qm_smp_cpu_local_by_index(target_cpu_id);
+    uint64_t source_before;
+    uint64_t source_eoi_before;
+    uint64_t target_before;
+    uint64_t target_eoi_before;
+    uint32_t poll;
+    qm_status_t send_status;
+    qm_status_t ap_send_status = QM_ERR_BUSY;
+
+    if (source_cpu_id == 0U || target == NULL ||
+        !__atomic_load_n(&target->online, __ATOMIC_ACQUIRE))
+        return QM_ERR_STATE;
+    if (target->apic_id > UINT8_MAX)
+        return QM_ERR_NOT_SUPPORTED;
+    if (qm_smp_cpu_local_get_ipi_counts(
+            source_cpu_id, &source_before, &source_eoi_before) != QM_OK ||
+        source_before != source_eoi_before ||
+        qm_smp_cpu_local_get_ipi_counts(
+            target_cpu_id, &target_before, &target_eoi_before) != QM_OK ||
+        target_before != target_eoi_before)
+        return QM_ERR_STATE;
+
+    send_status = qm_smp_cpu_local_queue_test_ipi(
+        source_cpu_id, target->apic_id);
+    if (send_status != QM_OK)
+        return send_status;
+    send_status = smp_bsp_send_test_ipi(source_cpu_id);
+    if (send_status != QM_OK)
+        return send_status;
+
+    if (!smp_wait_ipi_count(source_cpu_id, source_before + 1U))
+        return QM_ERR_TIMEOUT;
+    for (poll = 0U; poll < QM_SMP_IPI_WAIT_POLLS; ++poll) {
+        qm_status_t status = qm_smp_cpu_local_test_ipi_status(
+            source_cpu_id, &ap_send_status);
+        if (status == QM_OK)
+            break;
+        if (status != QM_ERR_BUSY)
+            return status;
+        smp_delay_us(NULL, 1000U);
+    }
+    if (poll == QM_SMP_IPI_WAIT_POLLS)
+        return QM_ERR_TIMEOUT;
+    if (ap_send_status != QM_OK)
+        return ap_send_status;
+    if (!smp_wait_ipi_count(target_cpu_id, target_before + 1U))
+        return QM_ERR_TIMEOUT;
+    return QM_OK;
+}
+
+static void smp_log_ipi_counts(const char *label, uint32_t cpu_id)
+{
+    uint64_t received = 0U;
+    uint64_t eoi_count = 0U;
+
+    serial_puts(label);
+    serial_puts(" logical=");
+    serial_put_hex32(cpu_id);
+    if (qm_smp_cpu_local_get_ipi_counts(
+            cpu_id, &received, &eoi_count) != QM_OK) {
+        serial_puts(" counters=ERROR\n");
+        return;
+    }
+    serial_puts(" rx=");
+    serial_put_hex32((uint32_t)received);
+    serial_puts(" eoi=");
+    serial_put_hex32((uint32_t)eoi_count);
+    serial_puts("\n");
+}
+
+static void smp_log_ipi_route(const char *label, uint32_t source_cpu_id,
+                              uint32_t target_cpu_id, uint32_t counter_cpu_id)
+{
+    uint64_t received = 0U;
+    uint64_t eoi_count = 0U;
+
+    serial_puts(label);
+    serial_puts(" source=");
+    serial_put_hex32(source_cpu_id);
+    serial_puts(" target=");
+    serial_put_hex32(target_cpu_id);
+    if (qm_smp_cpu_local_get_ipi_counts(
+            counter_cpu_id, &received, &eoi_count) != QM_OK) {
+        serial_puts(" counters=ERROR\n");
+        return;
+    }
+    serial_puts(" rx=");
+    serial_put_hex32((uint32_t)received);
+    serial_puts(" eoi=");
+    serial_put_hex32((uint32_t)eoi_count);
+    serial_puts("\n");
+}
+
+static qm_status_t smp_run_ipi_communication_test(void)
+{
+    uintptr_t irq_flags = smp_irq_save_disable();
+    uint32_t cpu_id;
+    uint32_t first_ap = UINT32_MAX;
+    uint32_t second_ap = UINT32_MAX;
+    qm_status_t status = QM_OK;
+
+    __asm__ volatile("sti" ::: "memory");
+
+    for (cpu_id = 1U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
+        qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(cpu_id);
+        uint32_t round;
+
+        if (cpu == NULL ||
+            !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+            continue;
+        if (first_ap == UINT32_MAX)
+            first_ap = cpu_id;
+        else if (second_ap == UINT32_MAX)
+            second_ap = cpu_id;
+
+        for (round = 0U; round < QM_SMP_IPI_TEST_ROUNDS; ++round) {
+            uint64_t received;
+            uint64_t eoi_count;
+
+            if (qm_smp_cpu_local_get_ipi_counts(
+                    cpu_id, &received, &eoi_count) != QM_OK ||
+                received != eoi_count) {
+                status = QM_ERR_STATE;
+                goto done;
+            }
+            status = smp_bsp_send_test_ipi(cpu_id);
+            if (status != QM_OK ||
+                !smp_wait_ipi_count(cpu_id, received + 1U)) {
+                status = status == QM_OK ? QM_ERR_TIMEOUT : status;
+                goto done;
+            }
+        }
+        smp_log_ipi_counts("[SMP] IPI BSP->AP", cpu_id);
+    }
+
+    if (first_ap == UINT32_MAX) {
+        status = QM_ERR_STATE;
+        goto done;
+    }
+    {
+        uint32_t round;
+        qm_smp_cpu_local_t *bsp = qm_smp_cpu_local_by_index(0U);
+        if (bsp == NULL || bsp->apic_id > UINT8_MAX) {
+            status = QM_ERR_NOT_SUPPORTED;
+            goto done;
+        }
+        for (round = 0U; round < QM_SMP_IPI_TEST_ROUNDS; ++round) {
+            status = smp_ap_send_test_ipi(first_ap, 0U);
+            if (status != QM_OK)
+                goto done;
+        }
+        smp_log_ipi_route("[SMP] IPI AP->BSP", first_ap, 0U, 0U);
+    }
+
+    if (second_ap != UINT32_MAX) {
+        uint32_t round;
+        for (round = 0U; round < QM_SMP_IPI_TEST_ROUNDS; ++round) {
+            status = smp_ap_send_test_ipi(first_ap, second_ap);
+            if (status != QM_OK)
+                goto done;
+        }
+        smp_log_ipi_route("[SMP] IPI AP->AP", first_ap, second_ap,
+                          second_ap);
+    }
+
+    for (cpu_id = 0U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
+        qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(cpu_id);
+        if (cpu != NULL &&
+            __atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+            smp_log_ipi_counts("[SMP] IPI counters", cpu_id);
+    }
+done:
+    smp_irq_restore(irq_flags);
+    return status;
 }
 
 static qm_status_t kernel_init_early(void)
@@ -969,6 +1245,13 @@ static qm_status_t kernel_init_arch(void)
         uint32_t logical_id = 1U;
         uint32_t started = 0U;
         uint32_t failed = 0U;
+        uintptr_t bsp_irq_flags = smp_irq_save_disable();
+        uint64_t bsp_tick_baseline;
+
+        if (qm_smp_cpu_local_get_ticks(0U, &bsp_tick_baseline) != QM_OK) {
+            smp_irq_restore(bsp_irq_flags);
+            return QM_ERR_STATE;
+        }
 
         rsdp = g_kernel_boot_info.acpi_rsdp_physical != 0U ?
             (const uint8_t *)(uintptr_t)g_kernel_boot_info.acpi_rsdp_physical :
@@ -1070,13 +1353,27 @@ static qm_status_t kernel_init_arch(void)
             }
             serial_puts("[SMP] AP startup unavailable; BSP-only mode retained.\n");
         }
-        if (qm_smp_cpu_local_online_count() > 1U &&
-            smp_wait_for_ap_timer_ticks() != QM_OK)
-            return QM_ERR_TIMEOUT;
+        if (qm_smp_cpu_local_online_count() > 1U) {
+            qm_status_t validation_status =
+                smp_wait_for_ap_timer_ticks(bsp_tick_baseline);
+            if (validation_status != QM_OK) {
+                smp_irq_restore(bsp_irq_flags);
+                return validation_status;
+            }
+            validation_status = smp_run_ipi_communication_test();
+            if (validation_status != QM_OK) {
+                serial_puts("[SMP] Fixed-vector IPI communication test failed; status=");
+                serial_put_hex32((uint32_t)validation_status);
+                serial_puts("\n");
+                smp_irq_restore(bsp_irq_flags);
+                return validation_status;
+            }
+        }
         serial_put_hex32(started);
         serial_puts("[SMP] APs online; ");
         serial_put_hex32(failed);
         serial_puts(" startup attempts failed.\n");
+        smp_irq_restore(bsp_irq_flags);
     }
     serial_puts("GDT and TSS initialized.\n");
     return QM_OK;

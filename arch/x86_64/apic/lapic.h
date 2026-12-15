@@ -24,6 +24,7 @@
 #define QM_LAPIC_REG_TIMER_DIVIDE 0x3E0U
 #define QM_LAPIC_SVR_ENABLE (1U << 8)
 #define QM_LAPIC_TIMER_VECTOR 0x40U
+#define QM_LAPIC_SMP_TEST_VECTOR 0xF1U
 #define QM_LAPIC_TIMER_PERIODIC (1U << 17)
 #define QM_LAPIC_TIMER_MASKED (1U << 16)
 #define QM_LAPIC_TIMER_DIVIDE_BY_16 0x3U
@@ -69,6 +70,7 @@ qm_status_t qm_lapic_init_current_cpu(qm_lapic_t *lapic,
                                       uint64_t physical_base,
                                       uint8_t spurious_vector);
 qm_status_t qm_lapic_eoi(qm_lapic_t *lapic);
+qm_status_t qm_lapic_eoi_current_cpu(void);
 qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority);
 qm_status_t qm_lapic_timer_start_periodic(qm_lapic_t *lapic, uint8_t vector,
                                           uint32_t initial_count);
