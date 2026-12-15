@@ -17,9 +17,17 @@
 #define QM_LAPIC_REG_TPR 0x080U
 #define QM_LAPIC_REG_EOI 0x0B0U
 #define QM_LAPIC_REG_SVR 0x0F0U
+#define QM_LAPIC_REG_LVT_TIMER 0x320U
 #define QM_LAPIC_REG_ICR_LOW 0x300U
 #define QM_LAPIC_REG_ICR_HIGH 0x310U
+#define QM_LAPIC_REG_TIMER_INITIAL 0x380U
+#define QM_LAPIC_REG_TIMER_DIVIDE 0x3E0U
 #define QM_LAPIC_SVR_ENABLE (1U << 8)
+#define QM_LAPIC_TIMER_VECTOR 0x40U
+#define QM_LAPIC_TIMER_PERIODIC (1U << 17)
+#define QM_LAPIC_TIMER_MASKED (1U << 16)
+#define QM_LAPIC_TIMER_DIVIDE_BY_16 0x3U
+#define QM_LAPIC_TIMER_INITIAL_COUNT 1000000U
 #define QM_LAPIC_ICR_DELIVERY_PENDING (1U << 12)
 #define QM_LAPIC_ICR_LEVEL_ASSERT (1U << 14)
 #define QM_LAPIC_ICR_TRIGGER_LEVEL (1U << 15)
@@ -62,6 +70,8 @@ qm_status_t qm_lapic_init_current_cpu(qm_lapic_t *lapic,
                                       uint8_t spurious_vector);
 qm_status_t qm_lapic_eoi(qm_lapic_t *lapic);
 qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority);
+qm_status_t qm_lapic_timer_start_periodic(qm_lapic_t *lapic, uint8_t vector,
+                                          uint32_t initial_count);
 qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
                               uint8_t vector, uint8_t delivery_mode,
                               uint32_t poll_limit);

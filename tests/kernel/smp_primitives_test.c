@@ -73,6 +73,13 @@ int main(void)
     assert(qm_smp_cpu_local_tick(1U) == QM_OK);
     assert(__atomic_load_n(&cpu1->timer_ticks, __ATOMIC_RELAXED) == 1U);
     assert(qm_smp_cpu_local_tick(3U) == QM_ERR_STATE);
+    {
+        uint64_t ticks = 0U;
+        assert(qm_smp_cpu_local_get_ticks(1U, &ticks) == QM_OK);
+        assert(ticks == 1U);
+        assert(qm_smp_cpu_local_get_ticks(3U, &ticks) == QM_ERR_NOT_FOUND);
+        assert(qm_smp_cpu_local_get_ticks(1U, NULL) == QM_ERR_INVALID);
+    }
     assert(qm_smp_cpu_local_request_reschedule(1U) == QM_OK);
     assert(__atomic_load_n(&cpu1->reschedule_pending,
                            __ATOMIC_ACQUIRE) == 1U);

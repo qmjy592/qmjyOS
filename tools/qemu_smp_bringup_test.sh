@@ -44,6 +44,9 @@ verify_log() {
         printf -v marker '[SMP] CPU online logical=0x%08X apic=0x%08X' \
             "$cpu" "$cpu"
         grep -Fq "$marker" "$log" || fail "CPU online marker missing: $marker"
+        printf -v marker '[SMP] LAPIC timer online logical=0x%08X' "$cpu"
+        grep -Fq "$marker" "$log" ||
+            fail "AP timer interrupt marker missing: $marker"
     done
     grep -Fq "[SMP] AP startup sequence completed for enabled CPUs." "$log" ||
         fail "AP startup completion marker missing: $log"
@@ -116,5 +119,5 @@ for cpus in 2 4; do
     echo "[QEMU SMP BRING-UP PASS] $FIRMWARE -smp $cpus; log: $log"
 done
 
-echo "[QEMU SMP BRING-UP PASS] All requested CPUs reached initialized-online state."
-echo "[QEMU SMP BRING-UP LIMIT] This does not test AP interrupts, timers, task scheduling, migration, or TLB shootdown."
+echo "[QEMU SMP BRING-UP PASS] All requested CPUs initialized and AP timers delivered interrupts."
+echo "[QEMU SMP BRING-UP LIMIT] This does not test per-CPU task scheduling, migration, or TLB shootdown."

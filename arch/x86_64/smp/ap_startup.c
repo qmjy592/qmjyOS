@@ -57,13 +57,36 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
             params->apic_id)
         qm_ap_halt();
 
+    status = qm_lapic_timer_start_periodic(
+        &g_ap_lapics[params->logical_id], QM_LAPIC_TIMER_VECTOR,
+        QM_LAPIC_TIMER_INITIAL_COUNT);
+    if (status != QM_OK)
+        qm_ap_halt();
+
     status = qm_smp_cpu_local_set_online(params->logical_id, 1);
     if (status != QM_OK)
         qm_ap_halt();
 
     __atomic_store_n(&params->ap_started, params->logical_id + 1U,
                      __ATOMIC_RELEASE);
-    qm_ap_halt();
+    for (;;)
+        __asm__ volatile("sti; hlt" ::: "memory");
+}
+
+void qm_ap_lapic_timer_interrupt(void)
+{
+    qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+
+    if (cpu != NULL && cpu->logical_id != 0U &&
+        cpu->logical_id < QM_SMP_MAX_CPUS) {
+        (void)qm_smp_cpu_local_tick(cpu->logical_id);
+        (void)qm_lapic_eoi(&g_ap_lapics[cpu->logical_id]);
+        return;
+    }
+
+    ((volatile uint32_t *)(uintptr_t)QM_LAPIC_MMIO_VIRTUAL_BASE)
+        [QM_LAPIC_REG_EOI / sizeof(uint32_t)] = 0U;
+    __asm__ volatile("mfence" ::: "memory");
 }
 
 qm_status_t qm_ap_startup_params_init(qm_ap_startup_params_t *params,

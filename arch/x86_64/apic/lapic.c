@@ -206,6 +206,27 @@ qm_status_t qm_lapic_set_task_priority(qm_lapic_t *lapic, uint8_t priority)
     return QM_OK;
 }
 
+qm_status_t qm_lapic_timer_start_periodic(qm_lapic_t *lapic, uint8_t vector,
+                                          uint32_t initial_count)
+{
+    uint32_t lvt;
+
+    if (lapic == NULL || !lapic->initialized)
+        return QM_ERR_STATE;
+    if (vector < 0x10U || initial_count == 0U)
+        return QM_ERR_RANGE;
+
+    lvt = (uint32_t)vector | QM_LAPIC_TIMER_PERIODIC |
+          QM_LAPIC_TIMER_MASKED;
+    mmio_write(lapic, QM_LAPIC_REG_LVT_TIMER, lvt);
+    mmio_write(lapic, QM_LAPIC_REG_TIMER_DIVIDE,
+               QM_LAPIC_TIMER_DIVIDE_BY_16);
+    mmio_write(lapic, QM_LAPIC_REG_TIMER_INITIAL, initial_count);
+    mmio_write(lapic, QM_LAPIC_REG_LVT_TIMER,
+               lvt & ~QM_LAPIC_TIMER_MASKED);
+    return QM_OK;
+}
+
 qm_status_t qm_lapic_send_ipi(qm_lapic_t *lapic, uint8_t destination_apic_id,
                               uint8_t vector, uint8_t delivery_mode,
                               uint32_t poll_limit)

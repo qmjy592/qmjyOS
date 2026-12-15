@@ -15,6 +15,18 @@ irq1:
     pushq $33
     jmp irq_common
 
+.global lapic_timer_entry
+lapic_timer_entry:
+    pushq $0
+    pushq $64
+    jmp irq_common
+
+.global lapic_spurious_entry
+lapic_spurious_entry:
+    pushq $0
+    pushq $255
+    jmp irq_common
+
 irq_common:
     push %rax
     push %rbx

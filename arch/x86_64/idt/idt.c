@@ -48,6 +48,8 @@ extern void isr30(void);
 extern void isr31(void);
 extern void irq0(void);
 extern void irq1(void);
+extern void lapic_timer_entry(void);
+extern void lapic_spurious_entry(void);
 extern void syscall_entry(void);
 extern void isr_unexpected_34(void);
 extern void isr_unexpected_35(void);
@@ -348,7 +350,7 @@ void idt_init_with_selector(uint16_t selector) {
     set_idt_gate(61, (uint64_t)isr_unexpected_61);
     set_idt_gate(62, (uint64_t)isr_unexpected_62);
     set_idt_gate(63, (uint64_t)isr_unexpected_63);
-    set_idt_gate(64, (uint64_t)isr_unexpected_64);
+    set_idt_gate(64, (uint64_t)lapic_timer_entry);
     set_idt_gate(65, (uint64_t)isr_unexpected_65);
     set_idt_gate(66, (uint64_t)isr_unexpected_66);
     set_idt_gate(67, (uint64_t)isr_unexpected_67);
@@ -539,7 +541,7 @@ void idt_init_with_selector(uint16_t selector) {
     set_idt_gate(252, (uint64_t)isr_unexpected_252);
     set_idt_gate(253, (uint64_t)isr_unexpected_253);
     set_idt_gate(254, (uint64_t)isr_unexpected_254);
-    set_idt_gate(255, (uint64_t)isr_unexpected_255);
+    set_idt_gate(255, (uint64_t)lapic_spurious_entry);
     /* Ring 3 callable system-call interrupt gate. */
     set_idt_gate(128, (uint64_t)syscall_entry);
     idt[128].type_attr = 0xEE;

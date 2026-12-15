@@ -199,6 +199,22 @@ qm_status_t qm_smp_cpu_local_tick(uint32_t logical_id)
     return QM_OK;
 }
 
+qm_status_t qm_smp_cpu_local_get_ticks(uint32_t logical_id,
+                                       uint64_t *ticks)
+{
+    qm_smp_cpu_local_t *cpu;
+
+    if (ticks == NULL)
+        return QM_ERR_INVALID;
+    if (logical_id >= QM_SMP_MAX_CPUS)
+        return QM_ERR_RANGE;
+    cpu = qm_smp_cpu_local_by_index(logical_id);
+    if (cpu == NULL)
+        return QM_ERR_NOT_FOUND;
+    *ticks = __atomic_load_n(&cpu->timer_ticks, __ATOMIC_ACQUIRE);
+    return QM_OK;
+}
+
 qm_status_t qm_smp_cpu_local_request_reschedule(uint32_t logical_id)
 {
     qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(logical_id);

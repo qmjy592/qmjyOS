@@ -846,6 +846,56 @@ static int smp_is_online(void *context, uint8_t apic_id)
            __atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE);
 }
 
+static qm_status_t smp_wait_for_ap_timer_ticks(void)
+{
+    uint32_t poll;
+    uint32_t cpu_id;
+    int ready = 0;
+
+    for (poll = 0U; poll < 2000U && !ready; ++poll) {
+        ready = 1;
+        for (cpu_id = 1U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
+            qm_smp_cpu_local_t *cpu =
+                qm_smp_cpu_local_by_index(cpu_id);
+            uint64_t ticks;
+
+            if (cpu == NULL ||
+                !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+                continue;
+            if (qm_smp_cpu_local_get_ticks(cpu_id, &ticks) != QM_OK ||
+                ticks == 0U) {
+                ready = 0;
+                break;
+            }
+        }
+        if (!ready)
+            smp_delay_us(NULL, 1000U);
+    }
+
+    if (!ready) {
+        serial_puts("[SMP] AP LAPIC timer did not deliver an interrupt.\n");
+        return QM_ERR_TIMEOUT;
+    }
+
+    for (cpu_id = 1U; cpu_id < QM_SMP_MAX_CPUS; ++cpu_id) {
+        qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_by_index(cpu_id);
+        uint64_t ticks;
+
+        if (cpu == NULL ||
+            !__atomic_load_n(&cpu->online, __ATOMIC_ACQUIRE))
+            continue;
+        if (qm_smp_cpu_local_get_ticks(cpu_id, &ticks) != QM_OK ||
+            ticks == 0U)
+            return QM_ERR_STATE;
+        serial_puts("[SMP] LAPIC timer online logical=");
+        serial_put_hex32(cpu_id);
+        serial_puts(" ticks=");
+        serial_put_hex32((uint32_t)ticks);
+        serial_puts("\n");
+    }
+    return QM_OK;
+}
+
 static qm_status_t kernel_init_early(void)
 {
     serial_puts("Hello, x86_64 kernel!\n");
@@ -1020,6 +1070,9 @@ static qm_status_t kernel_init_arch(void)
             }
             serial_puts("[SMP] AP startup unavailable; BSP-only mode retained.\n");
         }
+        if (qm_smp_cpu_local_online_count() > 1U &&
+            smp_wait_for_ap_timer_ticks() != QM_OK)
+            return QM_ERR_TIMEOUT;
         serial_put_hex32(started);
         serial_puts("[SMP] APs online; ");
         serial_put_hex32(failed);

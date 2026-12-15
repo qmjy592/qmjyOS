@@ -67,6 +67,33 @@ uint32_t qm_lapic_current_id(const qm_lapic_t *lapic)
     return lapic->apic_id;
 }
 
+qm_status_t qm_lapic_timer_start_periodic(qm_lapic_t *lapic,
+                                          uint8_t vector,
+                                          uint32_t initial_count)
+{
+    (void)lapic;
+    (void)vector;
+    (void)initial_count;
+    return QM_OK;
+}
+
+qm_status_t qm_lapic_eoi(qm_lapic_t *lapic)
+{
+    (void)lapic;
+    return QM_OK;
+}
+
+qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
+{
+    return NULL;
+}
+
+qm_status_t qm_smp_cpu_local_tick(uint32_t logical_id)
+{
+    (void)logical_id;
+    return QM_OK;
+}
+
 uint64_t qm_x86_64_cpu_boot_stack_top(uint32_t logical_id)
 {
     if (logical_id >= QM_SMP_MAX_CPUS)

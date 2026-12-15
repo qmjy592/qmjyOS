@@ -77,6 +77,17 @@ int main(void)
 
     assert(qm_lapic_set_task_priority(&lapic, 0x20U) == QM_OK);
     assert(hw.regs[QM_LAPIC_REG_TPR / 4U] == 0x20U);
+    assert(qm_lapic_timer_start_periodic(&lapic, QM_LAPIC_TIMER_VECTOR,
+                                         0U) == QM_ERR_RANGE);
+    assert(qm_lapic_timer_start_periodic(&lapic, 0x0FU,
+                                         1000U) == QM_ERR_RANGE);
+    assert(qm_lapic_timer_start_periodic(&lapic, QM_LAPIC_TIMER_VECTOR,
+                                         1000000U) == QM_OK);
+    assert(hw.regs[QM_LAPIC_REG_TIMER_DIVIDE / 4U] ==
+           QM_LAPIC_TIMER_DIVIDE_BY_16);
+    assert(hw.regs[QM_LAPIC_REG_TIMER_INITIAL / 4U] == 1000000U);
+    assert(hw.regs[QM_LAPIC_REG_LVT_TIMER / 4U] ==
+           (QM_LAPIC_TIMER_VECTOR | QM_LAPIC_TIMER_PERIODIC));
     assert(qm_lapic_eoi(&lapic) == QM_OK);
     assert(hw.regs[QM_LAPIC_REG_EOI / 4U] == 0U);
     assert(qm_lapic_send_ipi(&lapic, 0x31U, 0x40U,
