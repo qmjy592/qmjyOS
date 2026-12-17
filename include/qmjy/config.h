@@ -42,6 +42,18 @@
     #define QMjy_SMP_ENABLED 0
 #endif
 
+/*
+ * Per-CPU SMP scheduling is opt-in: application processors stay in their idle
+ * loop unless this build flag is enabled and the runtime path is validated.
+ */
+#ifndef QMjy_SMP_SCHED_ENABLED
+    #if QMjy_SMP_ENABLED
+        #define QMjy_SMP_SCHED_ENABLED 0
+    #else
+        #define QMjy_SMP_SCHED_ENABLED 0
+    #endif
+#endif
+
 /* Full dynamic process/thread preemption is not enabled yet. */
 #ifndef QMjy_PREEMPTION_ENABLED
     #define QMjy_PREEMPTION_ENABLED 0

@@ -12,6 +12,10 @@ qmjyOS 是一个自研的实验性操作系统项目，主要使用 freestanding
 >
 > **证据边界：** 主机测试、QEMU/OVMF 运行、Sanitizer 测试和真实硬件验证属于不同证据类型。2026-12-07 的串口及 Sanitizer 原始日志仍保存在开发者 Termux 的 `build/test-evidence/` 中，并未包含在本次源码包内。推送后仍需针对新提交运行 GitHub Actions。qmjyOS 仍是实验性项目，不适用于生产环境。
 
+**Latest change set / 最新进展 (2026-12-17):** per-CPU scheduler state, task-table locking, affinity/migration and cross-core reschedule IPI are in place, with AP scheduling opt-in and disabled by default; PCI gains a BAR-to-MMIO mapping layer and INTx swizzle/IOAPIC routing. Host tests `test-smp-scheduler` and `test-pci-mmio-intx` cover the new code. AP task execution, scheduler stress, TLB shootdown, ACPI `_PRT` parsing and native storage backends remain open, and no QEMU/OVMF run was produced for this change set.
+
+**最新进展（2026-12-17）：** 已加入每 CPU 调度状态、任务表锁、亲和性与迁移、跨核重调度 IPI；AP 调度为可选项且默认关闭。PCI 新增 BAR 到 MMIO 映射层与 INTx 旋转及 IOAPIC 路由。主机测试 `test-smp-scheduler`、`test-pci-mmio-intx` 覆盖新增代码。AP 任务执行、调度压力测试、TLB shootdown、ACPI `_PRT` 解析与原生存储后端仍未完成，本次也未产生 QEMU/OVMF 运行证据。
+
 ## Documentation / 文档导航
 
 ### Project and development / 项目与开发

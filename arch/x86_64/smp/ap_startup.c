@@ -1,4 +1,15 @@
 #include "ap_startup.h"
+
+/*
+ * Optional scheduler hooks.  They are part of the kernel scheduler, which is
+ * not linked into the AP startup host test and is compiled out of single-core
+ * builds, so they are resolved weakly.
+ */
+extern int task_smp_scheduler_enabled(void) __attribute__((weak));
+extern qm_smp_cpu_local_t *qm_smp_cpu_local_by_index(uint32_t logical_id)
+    __attribute__((weak));
+extern int task_start_ap_scheduler(uint32_t cpu_id) __attribute__((weak));
+extern int task_smp_scheduler_ready(void) __attribute__((weak));
 #include "../apic/lapic.h"
 #include "../cpu/descriptor_tables.h"
 #include "../idt/idt.h"
@@ -67,10 +78,51 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
     if (status != QM_OK)
         qm_ap_halt();
 
+    /* Publish the AP before it can leave this function for the scheduler. */
     __atomic_store_n(&params->ap_started, params->logical_id + 1U,
                      __ATOMIC_RELEASE);
+
+    if (task_smp_scheduler_enabled != 0 && task_smp_scheduler_enabled() &&
+        task_start_ap_scheduler != 0 && task_smp_scheduler_ready != 0) {
+        /*
+         * AP bring-up runs before task_init(), so the scheduler cannot accept
+         * this CPU yet.  Wait for the BSP to arm AP scheduling in a resumable
+         * state: the AP parks in "sti; hlt" and re-checks after every wakeup
+         * (its own LAPIC timer keeps firing), so a slow BSP can never strand
+         * this CPU in a plain idle loop and no timeout can permanently lose the
+         * chance to enter the scheduler.
+         */
+        while (!task_smp_scheduler_ready())
+            __asm__ volatile("sti; hlt" ::: "memory");
+        if (task_start_ap_scheduler(params->logical_id) != 0)
+            qm_ap_halt();
+    }
+
     for (;;)
         __asm__ volatile("sti; hlt" ::: "memory");
+}
+
+qm_status_t qm_ap_send_fixed_ipi(uint32_t logical_id, uint8_t vector)
+{
+    qm_smp_cpu_local_t *target;
+
+    if (qm_smp_cpu_local_by_index == NULL)
+        return QM_ERR_NOT_SUPPORTED;
+    target = qm_smp_cpu_local_by_index(logical_id);
+    qm_smp_cpu_local_t *self = qm_smp_cpu_local_current();
+    qm_lapic_t *sender = NULL;
+
+    if (target == NULL)
+        return QM_ERR_INVALID;
+    if (self != NULL && self->logical_id != 0U &&
+        self->logical_id < QM_SMP_MAX_CPUS)
+        sender = &g_ap_lapics[self->logical_id];
+    else if (qm_ap_bsp_lapic != NULL)
+        sender = qm_ap_bsp_lapic();
+    if (sender == NULL)
+        return QM_ERR_NOT_SUPPORTED;
+    return qm_lapic_send_ipi(sender, (uint8_t)target->apic_id, vector,
+                             QM_LAPIC_IPI_FIXED, QM_LAPIC_IPI_TIMEOUT_POLLS);
 }
 
 void qm_ap_lapic_timer_interrupt(void)
