@@ -241,6 +241,16 @@ qm_status_t qm_sched_cpu_resched(uint32_t logical_id)
     if (logical_id == self || g_ipi_fn == NULL)
         return QM_OK;
 
+    /*
+     * A CPU that has not entered its scheduler loop yet has no interrupt-return
+     * path that can act on a reschedule, and its IDT/TSS/LAPIC may still be
+     * under construction.  The pending flag above is enough: the AP consumes it
+     * on its first dispatch step.  Sending the IPI anyway is what delivered
+     * vector 0xF2 to an AP parked in the trampoline wait loop.
+     */
+    if (!qm_sched_cpu_is_started(logical_id))
+        return QM_OK;
+
     __atomic_add_fetch(&cpu->resched_remote_count, 1U, __ATOMIC_ACQ_REL);
     __atomic_add_fetch(&cpu->resched_ipi_count, 1U, __ATOMIC_ACQ_REL);
     return g_ipi_fn(g_ipi_context, logical_id);
