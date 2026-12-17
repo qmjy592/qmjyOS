@@ -1,8 +1,8 @@
 name: stage3 bootstrap
 
 # One-shot bootstrap: materialise the reviewed stage 3 tree on this branch from
-# the delivered patch, verify its SHA-256, then delete the scaffold files and
-# this workflow so the branch tree equals the reviewed patch tree exactly.
+# the delivered patch, verify its SHA-256, then drop the scaffold files and this
+# workflow so the branch tree equals the reviewed patch tree exactly.
 on:
   push:
     branches:
@@ -52,12 +52,23 @@ jobs:
       - name: Commit and push the materialised tree
         if: steps.gate.outputs.state == 'pending'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           git config user.name "qmjyOS stage3 bootstrap"
           git config user.email "qmjyOS-stage3-bootstrap@users.noreply.github.com"
           git add -A
-          git commit -q -m "sched: fix AP online sync, dispatch/migrate race and wakeup races; build: register SMP/PCI modules"
-          git push origin "HEAD:stage3-smp-sched-2026-12-17"
-          echo "commit=$(git rev-parse HEAD)"
-          echo "tree=$(git rev-parse HEAD^{tree})"
-          echo "files=$(git ls-tree -r --name-only HEAD | wc -l)"
+          if ! git commit -q -m "sched: fix AP online sync, dispatch/migrate race and wakeup races; build: register SMP/PCI modules"; then
+            echo "::error::COMMIT-FAILED status=$(git status --porcelain | wc -l)"
+            exit 1
+          fi
+          commit="$(git rev-parse HEAD)"
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          files="$(git ls-tree -r --name-only HEAD | wc -l)"
+          echo "commit=$commit tree=$tree files=$files"
+          if push_out="$(git push origin "HEAD:stage3-smp-sched-2026-12-17" 2>&1)"; then
+            echo "push=ok commit=$commit tree=$tree files=$files"
+          else
+            flat="$(printf '%s' "$push_out" | tr '\n' '|' | cut -c1-400)"
+            echo "::error::PUSH-FAILED $flat"
+            printf '%s\n' "$push_out"
+            exit 1
+          fi
