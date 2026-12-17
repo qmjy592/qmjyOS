@@ -778,8 +778,15 @@ qm_status_t qm_process_runtime_switch(qm_process_handle_t id)
         target = find_runtime(id);
         if (target == NULL || !target->address_space_valid)
             return QM_ERR_NOT_FOUND;
+        /*
+         * RUNNING is accepted as well as READY: a user task that the timer
+         * preempted keeps its process in RUNNING, because nothing blocked or
+         * exited it.  Rejecting that state here is what discarded the two
+         * boot processes before the Ring 3 marker.
+         */
         if (qm_process_query(id, &target_info) != QM_OK ||
-            target_info.state != QM_PROCESS_READY)
+            (target_info.state != QM_PROCESS_READY &&
+             target_info.state != QM_PROCESS_RUNNING))
             return QM_ERR_STATE;
         target_index = (int)(target - g_runtime);
         status = (qm_status_t)vm_address_space_activate(
@@ -801,7 +808,9 @@ qm_status_t qm_process_runtime_switch(qm_process_handle_t id)
     }
 
     if (target != NULL) {
-        status = qm_process_mark_running(target->id);
+        status = (target_info.state == QM_PROCESS_RUNNING)
+            ? QM_OK
+            : qm_process_mark_running(target->id);
         if (status != QM_OK) {
             if (previous != NULL) {
                 (void)qm_process_mark_running(previous->id);
@@ -821,6 +830,36 @@ qm_status_t qm_process_runtime_switch(qm_process_handle_t id)
     return QM_OK;
 }
 
+
+qm_status_t qm_process_runtime_leave_kernel(void)
+{
+    struct runtime_record *record;
+
+    if (!g_runtime_initialized)
+        return QM_ERR_STATE;
+    if (g_current_runtime < 0) {
+        /* No record to retire; the CPU must still be on the kernel root. */
+        if (vm_current_root_physical() == vm_root_physical())
+            return QM_OK;
+        return (qm_status_t)vm_activate();
+    }
+    if ((qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        return QM_ERR_CORRUPT;
+    record = &g_runtime[g_current_runtime];
+    if (!record->used || !record->address_space_valid)
+        return QM_ERR_CORRUPT;
+    /*
+     * Record, live CR3 and the task being switched out must agree.  A mismatch
+     * means some other path retired or replaced the record behind the owning
+     * CPU's back; report it instead of writing a CR3 that belongs to nobody.
+     */
+    if (vm_current_root_physical() != record->address_space.root_physical)
+        return QM_ERR_STATE;
+    if (vm_activate() != VM_OK)
+        return QM_ERR_IO;
+    g_current_runtime = -1;
+    return QM_OK;
+}
 
 qm_status_t qm_process_runtime_block_current(void)
 {

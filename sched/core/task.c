@@ -410,20 +410,18 @@ static int task_activate_address_space(const struct task *task)
          * discarded the process.
          */
         if (task_local_cpu_id() == 0U) {
-            runtime_status = qm_process_runtime_switch(0);
             /*
-             * Refusal is the "no current record yet" case (runtime not
-             * initialised, no process ever ran).  It is only tolerable when the
-             * CPU already sits on the kernel root; a user root left behind with
-             * a stale record is corruption and must be reported.
+             * Retire the user record without touching the process state.  A
+             * preempted process is still RUNNING; marking it READY here is what
+             * made switch(0) fail with QM_ERR_STATE, roll the CR3 back to the
+             * user root and get the user task discarded.
              */
-            if (runtime_status != QM_OK &&
-                vm_current_root_physical() != vm_root_physical())
+            runtime_status = qm_process_runtime_leave_kernel();
+            if (runtime_status != QM_OK)
                 return VM_ERR_CORRUPT;
-            /* The runtime retires the record and the root together; verify. */
             if (vm_current_root_physical() == vm_root_physical())
                 return VM_OK;
-            return vm_activate();
+            return VM_ERR_CORRUPT;
         }
         if (vm_current_root_physical() == vm_root_physical())
             return VM_OK;
@@ -577,6 +575,17 @@ static int task_switch_to_ready(task_state_t old_state)
         old->wake_pending = 0U;
         old->wake_tick = 0U;
         old->state = TASK_RUNNING;
+        /*
+         * A waker that saw BLOCKED already put this task back on its run queue
+         * (task_ready_wake_locked).  Consuming the wake means the task keeps
+         * running, so that queue entry is now stale: leaving it behind made the
+         * task queued while RUNNING, and the next yield enqueued it a second
+         * time (the "N task(s) were queued twice" stress failures).
+         */
+        if (old->queued != 0U) {
+            (void)qm_sched_cpu_remove(old->home_cpu, (void *)old);
+            old->queued = 0U;
+        }
         task_lock_release(irq_flags);
         return 0;
     }
@@ -827,52 +836,52 @@ int task_sleep_current(uint64_t ticks)
 int task_wake_task(uint32_t task_id)
 {
     struct task *task;
-    uintptr_t irq_flags = task_irq_save();
+    uintptr_t irq_flags = task_lock_acquire();
     if (!scheduler_started || task_id >= TASK_COUNT) {
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return -1;
     }
     task = &tasks[task_id];
     if (task->state != TASK_BLOCKED) {
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return -1;
     }
     if (task->process_id != 0 &&
         qm_process_runtime_wake(task->process_id) != QM_OK) {
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return -1;
     }
     task_ready_wake_locked(task);
-    task_irq_restore(irq_flags);
+    task_lock_release(irq_flags);
     return 0;
 }
 
 int task_wake_task_pending(uint32_t task_id)
 {
     struct task *task;
-    uintptr_t irq_flags = task_irq_save();
+    uintptr_t irq_flags = task_lock_acquire();
     if (!scheduler_started || task_id >= TASK_COUNT) {
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return -1;
     }
     task = &tasks[task_id];
     if (task->state == TASK_BLOCKED) {
         if (task->process_id != 0 &&
             qm_process_runtime_wake(task->process_id) != QM_OK) {
-            task_irq_restore(irq_flags);
+            task_lock_release(irq_flags);
             return -1;
         }
         task->wake_pending = 0U;
         task_ready_wake_locked(task);
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return 0;
     }
     if (task->state == TASK_READY || task->state == TASK_RUNNING) {
         task->wake_pending = 1U;
-        task_irq_restore(irq_flags);
+        task_lock_release(irq_flags);
         return 0;
     }
-    task_irq_restore(irq_flags);
+    task_lock_release(irq_flags);
     return -1;
 }
 
@@ -1065,6 +1074,13 @@ uint32_t task_home_cpu(uint32_t task_id)
     return tasks[task_id].home_cpu;
 }
 
+int task_is_queued(uint32_t task_id)
+{
+    if (task_id >= TASK_COUNT)
+        return -1;
+    return tasks[task_id].queued != 0U ? 1 : 0;
+}
+
 int task_resched_cpu(uint32_t cpu_id)
 {
     return qm_sched_cpu_resched(cpu_id) == QM_OK ? 0 : -1;
@@ -1184,6 +1200,20 @@ int task_ap_dispatch_once(uint32_t cpu_id)
     if (next->home_cpu != cpu_id) {
         /* Migrated away while the stale queue entry was still in flight. */
         QM_SMP_STRESS_HOOK(qm_smp_stress_note_stale_home);
+        (void)task_ready_enqueue_locked(next);
+        task_lock_release(irq_flags);
+        return 0;
+    }
+    if (next->process_id != 0) {
+        /*
+         * User processes are pinned to the boot CPU (see
+         * task_configure_user_process): the process runtime keeps one
+         * machine-wide current record and an AP has no way to retire it.  A
+         * user task on an AP queue is a scheduler bug, so hand it back to its
+         * home queue instead of running CPL3 code on a CPU whose runtime state
+         * nobody maintains.
+         */
+        QM_SMP_STRESS_HOOK(qm_smp_stress_note_bad_dequeue);
         (void)task_ready_enqueue_locked(next);
         task_lock_release(irq_flags);
         return 0;

@@ -79,6 +79,12 @@ int task_create_kernel_thread(void (*entry)(void *), void *argument,
 int task_set_home_cpu(uint32_t task_id, uint32_t cpu_id);
 int task_migrate(uint32_t task_id, uint32_t cpu_id);
 uint32_t task_home_cpu(uint32_t task_id);
+/*
+ * Diagnostics for host tests: 1 while the task sits on a run queue.  A task
+ * that is RUNNING must never be queued, and a task that is queued must never
+ * be seen twice; the stress build counts the second case as "dup".
+ */
+int task_is_queued(uint32_t task_id);
 int task_resched_cpu(uint32_t cpu_id);
 uint32_t task_cpu_runnable(uint32_t cpu_id);
 void task_set_ipi_transport(qm_sched_ipi_fn send, void *context);
