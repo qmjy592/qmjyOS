@@ -111,6 +111,7 @@ static void stress_heartbeat(uint32_t worker)
     if (cpu >= QM_SCHED_MAX_CPUS)
         return;
     seq = __atomic_add_fetch(&g_cpu_hb_seq[cpu], 1U, __ATOMIC_RELAXED) + 1U;
+    serial_line_begin();
     serial_puts("[SMP-STRESS] hb cpu=");
     stress_put_hex32(cpu);
     serial_puts(" seq=");
@@ -118,6 +119,7 @@ static void stress_heartbeat(uint32_t worker)
     serial_puts(" task=");
     stress_put_dec(worker);
     serial_puts("\n");
+    serial_line_end();
 }
 
 static void stress_worker(void *argument)
@@ -206,6 +208,7 @@ static void stress_report(uint32_t stalled_mask)
 {
     uint64_t ticks = task_scheduler_ticks();
 
+    serial_line_begin();
     serial_puts("[SMP-STRESS] report n=");
     stress_put_dec(g_reports + 1U);
     serial_puts(" ticks=");
@@ -237,6 +240,7 @@ static void stress_report(uint32_t stalled_mask)
     serial_puts(" mask=");
     stress_put_hex32(stalled_mask);
     serial_puts("\n");
+    serial_line_end();
 }
 
 static void stress_reporter(void *argument)
@@ -275,6 +279,7 @@ static void stress_reporter(void *argument)
             if (progress == previous[cpu])
                 stalled_mask |= (1U << cpu);
             previous[cpu] = progress;
+            serial_line_begin();
             serial_puts("[SMP-STRESS] cpu=");
             stress_put_hex32(cpu);
             serial_puts(" hb=");
@@ -284,6 +289,7 @@ static void stress_reporter(void *argument)
             serial_puts(" sw=");
             stress_put_dec(switches);
             serial_puts("\n");
+            serial_line_end();
         }
         if (stalled_mask != 0U)
             __atomic_add_fetch(&g_stall_events, 1U, __ATOMIC_RELAXED);
@@ -308,9 +314,11 @@ int task_smp_stress_start(void)
         }
     }
     if (online < 2U || g_target_cpus < 2U) {
+        serial_line_begin();
         serial_puts("[SMP-STRESS] skipped: only ");
         stress_put_dec(online);
         serial_puts(" CPU(s) visible to the scheduler.\n");
+        serial_line_end();
         return -1;
     }
 
@@ -368,6 +376,7 @@ int task_smp_stress_start(void)
     }
 
     __atomic_store_n(&g_stress_active, 1, __ATOMIC_RELEASE);
+    serial_line_begin();
     serial_puts("[SMP-STRESS] start workers=");
     stress_put_dec(g_worker_count);
     serial_puts(" cpus=");
@@ -377,6 +386,7 @@ int task_smp_stress_start(void)
     serial_puts(" report_ticks=");
     stress_put_dec(STRESS_REPORT_TICKS);
     serial_puts("\n");
+    serial_line_end();
     return 0;
 }
 
