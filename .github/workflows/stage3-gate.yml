@@ -29,14 +29,21 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --max-time 60 \
-            -o /tmp/fix.patch \
-            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/stage3-ci-bootstrap/ci-patches/fix-stage3.patch"
-          if git apply --check /tmp/fix.patch 2>/dev/null; then
-            git apply /tmp/fix.patch
-            echo "::notice::PATCH applied fix-stage3"
+            -o /tmp/fix.b64 \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/stage3-ci-bootstrap/ci-patches/fix-v4.b64"
+          tr -d '\n' < /tmp/fix.b64 | base64 -d > /tmp/fix.patch
+          echo "606195e12e52914a9c137fbf359ab70dd79b662bf3dae2492346169d78f63d8c  /tmp/fix.patch" \
+            | sha256sum -c -
+          if grep -q lapic_resched_entry arch/x86_64/idt/idt.c; then
+            echo "::notice::FIX already present in the branch"
           else
-            echo "::notice::PATCH already applied or not applicable"
+            git apply --verbose /tmp/fix.patch
+            echo "::notice::FIX applied from fix-v4.patch"
           fi
+          grep -q "set_idt_gate(QM_LAPIC_RESCHED_VECTOR" arch/x86_64/idt/idt.c \
+            && echo "::notice::ASSERT idt gate present"
+          grep -q "logical_id = params->logical_id" arch/x86_64/smp/ap_startup.c \
+            && echo "::notice::ASSERT ap snapshot present"
           echo "::notice::TREE $(git rev-parse HEAD) dirty=$(git status --porcelain | wc -l)"
 
       - name: Install toolchain and QEMU
@@ -53,6 +60,18 @@ jobs:
           bash tools/ci/run_python_tests.sh
           echo "::notice::GATE code-and-config PASS"
 
+      - name: Kernel build (clang/LLD, SMP_SCHED=1)
+        run: |
+          set -uo pipefail
+          if make -B kernel.elf SMP_SCHED=1 CC=clang LD=ld.lld OBJCOPY=llvm-objcopy \
+               >/tmp/kbuild.log 2>&1; then
+            echo "::notice::KBUILD PASS"
+          else
+            echo "::notice::KBUILD FAIL"
+            tail -40 /tmp/kbuild.log
+            exit 1
+          fi
+
       - name: Host scheduler and PCI tests
         run: |
           set -uo pipefail
@@ -60,7 +79,7 @@ jobs:
             if make -B "$t" HOST_CC=clang >"/tmp/$t.log" 2>&1; then
               echo "::notice::HOSTTEST $t PASS"
             else
-              echo "::notice::HOSTTEST $t FAIL see artifact"
+              echo "::notice::HOSTTEST $t FAIL"
               tail -30 "/tmp/$t.log"
               exit 1
             fi
@@ -105,7 +124,7 @@ jobs:
               urllib.request.urlopen(req).read()
 
           if os.path.exists("/tmp/gate-stdout.log"):
-              text = open("/tmp/gate-stdout.log", errors="replace").read()[:20000]
+              text = open("/tmp/gate-stdout.log", errors="replace").read()[-20000:]
               put("ci-evidence/gate-stdout.log", text)
               print("::notice::PUBLISHED gate-stdout.log")
 
@@ -154,3 +173,4 @@ jobs:
           path: |
             build/test-evidence/qemu-smp-sched/**
             /tmp/test-*.log
+            /tmp/kbuild.log
