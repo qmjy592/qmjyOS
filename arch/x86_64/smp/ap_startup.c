@@ -40,19 +40,30 @@ extern uint8_t qm_ap_trampoline_end[];
 void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
 {
     qm_status_t status;
+    uint32_t logical_id;
+    uint32_t apic_id;
 
     if (qm_ap_startup_params_validate(params) != QM_OK)
         for (;;) __asm__ volatile("cli; hlt" ::: "memory");
 
+    /*
+     * The BSP reuses one parameter page for every AP it starts, so the fields
+     * are only stable until the next AP is released.  Snapshot them here: an AP
+     * that parks waiting for the scheduler would otherwise read the last id the
+     * BSP wrote (with -smp 4 every AP claimed logical id 3).
+     */
+    logical_id = params->logical_id;
+    apic_id = params->apic_id;
+
     status = qm_smp_cpu_local_register(
-        params->logical_id, params->apic_id, 0,
+        logical_id, apic_id, 0,
         params->boot_stack_top,
         params->rsp0);
     if (status != QM_OK)
         qm_ap_halt();
 
     status = qm_x86_64_cpu_descriptor_tables_init(
-        params->logical_id, params->rsp0);
+        logical_id, params->rsp0);
     if (status != QM_OK)
         qm_ap_halt();
 
@@ -60,26 +71,26 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
         qm_ap_halt();
 
     status = qm_lapic_init_current_cpu(
-        &g_ap_lapics[params->logical_id],
+        &g_ap_lapics[logical_id],
         (volatile uint32_t *)(uintptr_t)QM_LAPIC_MMIO_VIRTUAL_BASE,
         params->lapic_physical_base, QM_AP_SPURIOUS_VECTOR);
     if (status != QM_OK ||
-        qm_lapic_current_id(&g_ap_lapics[params->logical_id]) !=
-            params->apic_id)
+        qm_lapic_current_id(&g_ap_lapics[logical_id]) !=
+            apic_id)
         qm_ap_halt();
 
     status = qm_lapic_timer_start_periodic(
-        &g_ap_lapics[params->logical_id], QM_LAPIC_TIMER_VECTOR,
+        &g_ap_lapics[logical_id], QM_LAPIC_TIMER_VECTOR,
         QM_LAPIC_TIMER_INITIAL_COUNT);
     if (status != QM_OK)
         qm_ap_halt();
 
-    status = qm_smp_cpu_local_set_online(params->logical_id, 1);
+    status = qm_smp_cpu_local_set_online(logical_id, 1);
     if (status != QM_OK)
         qm_ap_halt();
 
     /* Publish the AP before it can leave this function for the scheduler. */
-    __atomic_store_n(&params->ap_started, params->logical_id + 1U,
+    __atomic_store_n(&params->ap_started, logical_id + 1U,
                      __ATOMIC_RELEASE);
 
     if (task_smp_scheduler_enabled != 0 && task_smp_scheduler_enabled() &&
@@ -94,7 +105,7 @@ void qm_ap_trampoline_entry(qm_ap_startup_params_t *params)
          */
         while (!task_smp_scheduler_ready())
             __asm__ volatile("sti; hlt" ::: "memory");
-        if (task_start_ap_scheduler(params->logical_id) != 0)
+        if (task_start_ap_scheduler(logical_id) != 0)
             qm_ap_halt();
     }
 
