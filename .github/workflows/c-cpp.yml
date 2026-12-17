@@ -189,7 +189,49 @@ jobs:
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
             build/test-evidence/qemu-smp/**
-            build/phase12-unified/qfs-ide-*/**
+            build/phase12-unified/qfs-ide-*/*
+  smp-sched-qemu:
+    name: x86_64 BIOS AP scheduler test (SMP_SCHED=1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - code-and-config
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang \
+            lld \
+            llvm \
+            make \
+            python3 \
+            qemu-system-x86
+
+      - name: Build kernel with AP scheduling enabled
+        run: |
+          make -B kernel.elf SMP_SCHED=1
+
+      - name: Verify ELF class, architecture and load segments
+        run: |
+          bash tools/ci/verify_elf_layout.sh
+
+      - name: Verify APs execute scheduler tasks with two and four CPUs
+        run: |
+          bash tools/qemu_smp_sched_test.sh bios
+
+      - name: Upload SMP scheduler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-smp-sched-evidence
+          path: build/test-evidence/qemu-smp-sched
+          if-no-files-found: warn
+
   uefi-build-and-test:
     name: x86_64 UEFI build and OVMF boot test
     runs-on: ubuntu-latest
@@ -260,4 +302,4 @@ jobs:
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
             build/test-evidence/qemu-smp/**
-            build/phase12-unified/qfs-ide-*/**
+            build/phase12-unified/qfs-ide-*/*
