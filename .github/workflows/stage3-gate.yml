@@ -1,0 +1,130 @@
+name: stage3 gate
+
+# Runs the stage 3 merge gate on the review branch, opens the draft PR once and
+# publishes the raw serial logs to the stage3-evidence branch so they can be
+# inspected without download credentials.
+on:
+  push:
+    branches:
+      - stage3-smp-sched-2026-12-17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  BRANCH: stage3-smp-sched-2026-12-17
+
+jobs:
+  gate:
+    name: Stage 3 merge gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage3-smp-sched-2026-12-17
+          fetch-depth: 0
+
+      - name: Open the draft pull request once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')" != "0" ]; then
+            echo "draft pull request already open"
+            exit 0
+          fi
+          cat > /tmp/pr-body.md <<'PRBODY'
+          Draft only. Baseline `c2aa496`. The branch tree is byte-identical to the reviewed patch tree (37 changed paths, verified by a full-tree diff on a clean worktree).
+
+          Stage 3: per-CPU scheduler (`sched/core/sched_cpu.[ch]`), home-CPU affinity and migration in `sched/core/task.c`, reschedule IPI vector 0xF2, `SMP_SCHED=1` build switch.
+
+          Blocking fixes from review:
+          1. `task_init()` no longer clears AP online state: `qm_sched_cpu_sync_online()` rebuilds it from the registered CPU-local state, and the self-test refuses to run with no online AP.
+          2. The AP ready wait is a recoverable state machine (`sti; hlt` + LAPIC timer re-check), no timeout that can strand the AP.
+          3. `task_ap_dispatch_once()` does dequeue, home-CPU check, `READY -> RUNNING` and `current` publication under the task table lock; `task_migrate()` uses the same lock and rolls back on refusal.
+          4. Lock order is task table lock -> run-queue lock -> none, `switch_to()` never runs under a lock, `queued` makes enqueue idempotent, `task_wake_expired()` is under the lock, `scheduler_ticks` is atomic, block/sleep publish state under the lock with `wake_pending`.
+          5. `task_reschedule_point()` only trusts the local `current` of a started CPU; an AP outside the scheduler turns a reschedule IPI into a no-op.
+
+          Also fixes a real link failure: `sched_cpu.c`, `pci_mmio.c` and `pci_intx.c` were missing from `tools/qbuild/module_plan.py`.
+
+          The `Stage 3 merge gate` workflow is the evidence source: it builds with `SMP_SCHED=1`, runs `-smp 2` and `-smp 4` under QEMU, asserts per AP that the AP entered the scheduler loop, received a task, executed it and produced at least two heartbeats, and that the scheduler-visible CPU mask matches `-smp`. Raw serial logs are pushed to the `stage3-evidence` branch.
+
+          Nothing here is marked PASS unless the command actually ran. Merge requires: host tests, kernel build, BIOS QEMU at 2 and 4 CPUs, per-AP execution evidence, no scheduling/migration/lock/boot regression. TLB shootdown, ACPI `_PRT` and AHCI remain untouched.
+          PRBODY
+          gh pr create --draft --base main --head "$BRANCH" \
+            --title "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)" \
+            --body-file /tmp/pr-body.md
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make python3 qemu-system-x86
+          qemu-system-x86_64 --version | head -1
+
+      - name: Run the gate
+        run: |
+          set -uo pipefail
+          E=/tmp/evidence
+          mkdir -p "$E"
+          rc=0
+          run() {
+            name="$1"
+            shift
+            echo "::group::$name"
+            if bash -c "$*" 2>&1 | tee "$E/$name.log"; then
+              echo "PASS $name" >> "$E/SUMMARY.txt"
+            else
+              echo "FAIL $name" >> "$E/SUMMARY.txt"
+              rc=1
+            fi
+            echo "::endgroup::"
+          }
+          run source-syntax "bash tools/ci/check_sources.sh"
+          run docs "python3 tools/ci/check_docs.py"
+          run python-tests "bash tools/ci/run_python_tests.sh"
+          run qbuild-config "sh tools/qbuild/qbuild config --arch x86_64 --boot bios --jobs 4"
+          run qbuild-plan "sh tools/qbuild/qbuild plan --arch x86_64 --boot bios --jobs 4"
+          run qbuild-build "sh tools/qbuild/qbuild build --arch x86_64 --boot bios --jobs 4"
+          run elf-layout "bash tools/ci/verify_elf_layout.sh"
+          run qbuild-host-suite "sh tools/qbuild/qbuild test --arch x86_64 --boot bios --jobs 4"
+          run smp-kernel-build "make -B kernel.elf SMP_SCHED=1"
+          run host-smp-scheduler "HOST_CC=clang make -B test-smp-scheduler"
+          run host-scheduler-aspace "HOST_CC=clang make -B test-scheduler-aspace"
+          run host-ap-startup "HOST_CC=clang make -B test-ap-startup"
+          run host-pci-mmio-intx "HOST_CC=clang make -B test-pci-mmio-intx"
+          run qemu-smp-sched "bash tools/qemu_smp_sched_test.sh bios"
+          run qemu-smp-bringup "bash tools/qemu_smp_bringup_test.sh bios"
+          cat "$E/SUMMARY.txt"
+          exit $rc
+
+      - name: Publish evidence branch
+        if: always()
+        run: |
+          set -uo pipefail
+          out=$(mktemp -d)
+          cp -r /tmp/evidence "$out/logs" 2>/dev/null || true
+          if [ -d build/test-evidence ]; then cp -r build/test-evidence "$out/test-evidence"; fi
+          printf 'run=%s\nbranch=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$BRANCH" "$GITHUB_SHA" > "$out/RUN.txt"
+          git config user.name "qmjyOS stage3 gate"
+          git config user.email "qmjyOS-stage3-gate@users.noreply.github.com"
+          git checkout --orphan stage3-evidence-tmp >/dev/null 2>&1
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -r "$out"/. .
+          git add -A
+          git commit -q -m "evidence: stage3 gate run $GITHUB_RUN_ID"
+          git push -f origin "HEAD:stage3-evidence"
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-gate-evidence
+          path: |
+            /tmp/evidence
+            build/test-evidence
+          if-no-files-found: warn
