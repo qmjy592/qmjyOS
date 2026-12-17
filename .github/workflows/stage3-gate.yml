@@ -1,8 +1,9 @@
 name: stage3 gate
 
 # Stage 3 merge gate: build with SMP_SCHED=1, run the QEMU 2/4 CPU evidence
-# checks, resolve any panic RIP to a symbol, and publish all raw logs plus the
-# exact kernel image to the stage3-evidence branch.
+# checks on both firmwares plus the SMP stress run, resolve any panic RIP to a
+# symbol, and publish all raw logs plus the exact kernel image to the
+# stage3-evidence branch.
 on:
   push:
     branches:
@@ -20,7 +21,7 @@ jobs:
   gate:
     name: Stage 3 merge gate
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Checkout branch
@@ -29,7 +30,12 @@ jobs:
           ref: stage3-smp-sched-2026-12-17
           fetch-depth: 0
 
-      - name: Open the draft pull request once
+      - name: Attempt to open the draft pull request once
+        # Best effort only: this repository does not allow Actions to create pull
+        # requests, so the step is allowed to fail.  Existence of the PR is
+        # verified separately by the "pr-draft-open" gate entry, which asks the
+        # API instead of trusting a step outcome.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -38,9 +44,9 @@ jobs:
             echo "state=already-open"
             exit 0
           fi
-          body="Draft only, do not merge. Baseline c2aa496; branch tree byte-identical to the reviewed patch tree (37 paths). Stage 3 per-CPU scheduler plus the five blocking fixes from review, and Phase 4 PCI MMIO/INTx scaffolding. Evidence comes from the Stage 3 merge gate workflow: SMP_SCHED=1 build, QEMU -smp 2 and -smp 4, per-AP scheduler entry/task execution/heartbeat assertions. Nothing is marked PASS unless the command actually ran."
+          body="Draft only, do not merge. Baseline c2aa496. Stage 3 per-CPU scheduler with the five blocking review fixes, one SMP_SCHED image used for both the functional and the stress run, UEFI 2/4 CPU acceptance and the invariant-checked stress gate. Nothing is marked PASS unless the command actually ran."
           if out="$(gh pr create --draft --base main --head "$BRANCH" \
-              --title "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft)" \
+              --title "stage3: per-CPU SMP scheduler fixes + UEFI SMP acceptance + stress gate (draft)" \
               --body "$body" 2>&1)"; then
             echo "pr=created $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-200)"
           else
@@ -50,7 +56,8 @@ jobs:
       - name: Install build and test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm make python3 qemu-system-x86 binutils
+          sudo apt-get install -y clang lld llvm make python3 qemu-system-x86 binutils ovmf
+          ls -l /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd
           qemu-system-x86_64 --version | head -1
 
       - name: Run the gate
@@ -79,6 +86,13 @@ jobs:
           run host-pci-mmio-intx "HOST_CC=clang make -B test-pci-mmio-intx"
           run qemu-boot "bash tools/qemu_boot_test.sh"
           run qemu-smp-sched "bash tools/qemu_smp_sched_test.sh bios"
+          run uefi-kernel-build "make -B kernel64-uefi.elf SMP_SCHED=1 && make qboot-uefi SMP_SCHED=1"
+          run qemu-uefi-smp-sched "bash tools/qemu_smp_sched_test.sh uefi"
+          run qemu-smp-stress-bios "bash tools/qemu_smp_stress_test.sh bios"
+          run qemu-smp-stress-uefi "bash tools/qemu_smp_stress_test.sh uefi"
+          # The PR is an external artefact: a missing draft PR must show up as a
+          # red line here, never as an implicit success somewhere else.
+          run pr-draft-open "bash tools/ci/check_draft_pr.sh"
           cat "$E/SUMMARY.txt"
           exit $rc
 
@@ -88,7 +102,7 @@ jobs:
           set -uo pipefail
           E=/tmp/evidence
           shopt -s nullglob
-          logs=(build/test-evidence/qemu-smp-sched/*/serial-*.log build/test-evidence/qemu-smp/*/serial-*.log)
+          logs=(build/test-evidence/qemu-smp-sched/*/serial-*.log build/test-evidence/qemu-smp-stress/*/serial-*.log build/test-evidence/qemu-smp/*/serial-*.log)
           : > "$E/PANIC.txt"
           for log in "${logs[@]}"; do
             [ -f "$log" ] || continue
@@ -112,6 +126,9 @@ jobs:
           out=$(mktemp -d)
           cp -r /tmp/evidence "$out/logs" 2>/dev/null || true
           if [ -d build/test-evidence ]; then cp -r build/test-evidence "$out/test-evidence"; fi
+          # Full SMP logs reach tens of MiB per run; keep them verbatim but
+          # gzipped so the evidence branch stays usable.
+          find "$out/test-evidence" -name 'serial-*.log' -exec gzip -9 {} \; 2>/dev/null || true
           for f in kernel64.elf kernel.elf kernel64.bin; do [ -f "$f" ] && cp "$f" "$out/"; done
           for f in System.map kernel64.map; do [ -f "$f" ] && cp "$f" "$out/"; done
           printf 'run=%s\nbranch=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$BRANCH" "$GITHUB_SHA" > "$out/RUN.txt"
