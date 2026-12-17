@@ -106,6 +106,7 @@ def main():
             return fail("AP logical CPU %d never entered its scheduler loop" % cpu)
 
     heartbeats = {cpu: [] for cpu in range(args.cpus)}
+    samples = {cpu: [] for cpu in range(args.cpus)}
     malformed = []
     for index, line in enumerate(lines):
         # A second '[' before the first ']' is the signature of two CPUs writing
@@ -118,7 +119,11 @@ def main():
             continue
         if "SMP-STRESS" not in line and "SMP-STRES" not in line:
             continue
-        if START_RE.match(line) or SAMPLE_RE.match(line) or REPORT_RE.match(line):
+        sample = SAMPLE_RE.match(line)
+        if sample is not None:
+            samples[int(sample.group(1), 16)].append(int(sample.group(2)))
+            continue
+        if START_RE.match(line) or REPORT_RE.match(line):
             continue
         match = HB_RE.match(line)
         if match:
@@ -139,6 +144,18 @@ def main():
             if current <= previous:
                 return fail("CPU %d heartbeat sequence is not strictly increasing "
                             "(%d then %d): the console lost or duplicated a line"
+                            % (cpu, previous, current))
+
+    # The reporter samples are per-CPU heartbeat counters, not just decoration:
+    # a CPU whose counter never appears, or never advances, is a silent stall
+    # even when its "hb cpu=" lines all arrived.
+    for cpu in range(args.cpus):
+        sequence = samples[cpu]
+        if not sequence:
+            return fail("CPU %d never printed a reporter heartbeat sample" % cpu)
+        for previous, current in zip(sequence, sequence[1:]):
+            if current <= previous:
+                return fail("CPU %d reporter heartbeat did not advance (%d then %d)"
                             % (cpu, previous, current))
 
     reports = []

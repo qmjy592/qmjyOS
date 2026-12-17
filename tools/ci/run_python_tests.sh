@@ -14,6 +14,7 @@ python3 tests/boot/test_qboot_source_contract.py
 python3 tests/boot/test_usercopy_asm_contract.py
 python3 tests/boot/test_stage3_resched_gate.py
 python3 tests/boot/test_smp_stress_log_checker.py
+python3 tests/ci/test_pr_state.py
 
 if [ -f build/qboot/qboot-bios.img ]; then
     python3 tests/boot/test_qboot_bios_image.py \

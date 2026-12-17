@@ -51,6 +51,16 @@ qm_status_t qm_process_runtime_switch(uint64_t process_id)
     return QM_OK;
 }
 
+/*
+ * Host stub of the real transition: retiring the record means the CPU really
+ * returns to the shared kernel root, so the mock must move the same state the
+ * kernel moves (paging.c keeps a real active root here, it is not a no-op).
+ */
+qm_status_t qm_process_runtime_leave_kernel(void)
+{
+    return (qm_status_t)vm_activate();
+}
+
 qm_status_t qm_process_runtime_block_current(void)
 {
     return QM_OK;
@@ -526,6 +536,110 @@ static void test_dispatch_vs_migrate_race(void)
     }
 }
 
+/* ---- Real block/wake/reschedule interleaving across two CPUs ---------- *
+ * The sequential loop in scheduler_aspace_test cannot reach the race that
+ * produced dup!=0: a wake that lands while the task is still parking.  Here a
+ * blocker thread impersonates CPU 0 and repeatedly blocks/yields task 1 while a
+ * waker thread on CPU 1 hammers it with wake requests.  Queue ownership is
+ * checked against task state throughout: a task is either RUNNING and absent
+ * from the queue, or queued exactly once.
+ */
+#define RACE_ROUNDS 20000U
+
+static atomic_int g_race_stop;
+static atomic_uint g_race_blocked;
+static atomic_uint g_race_violations;
+
+static void race_check_ownership(void)
+{
+    int state = task_get_state(1U);
+    int queued = task_is_queued(1U);
+
+    if (queued < 0)
+        return;
+    if (state == TASK_RUNNING && queued != 0)
+        atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
+    if (state == TASK_READY && queued != 1)
+        atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
+    if (state == TASK_BLOCKED && queued != 0)
+        atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
+}
+
+static void *race_blocker(void *opaque)
+{
+    uint32_t i;
+    (void)opaque;
+    tls_cpu.logical_id = 0U;
+    for (i = 0U; i < RACE_ROUNDS; ++i) {
+        race_check_ownership();
+        if (task_get_state(1U) == TASK_RUNNING) {
+            if (task_block_current() == 0)
+                atomic_fetch_add_explicit(&g_race_blocked, 1U,
+                                          memory_order_relaxed);
+        }
+        task_yield();
+    }
+    atomic_store_explicit(&g_race_stop, 1, memory_order_release);
+    return NULL;
+}
+
+static void *race_waker(void *opaque)
+{
+    uint32_t i;
+    (void)opaque;
+    tls_cpu.logical_id = 1U;
+    for (i = 0U; i < RACE_ROUNDS * 4U; ++i) {
+        if (atomic_load_explicit(&g_race_stop, memory_order_acquire) != 0)
+            break;
+        (void)task_wake_task(1U);
+        (void)task_wake_task_pending(1U);
+        race_check_ownership();
+    }
+    return NULL;
+}
+
+static void test_block_wake_race(void)
+{
+    pthread_t blocker;
+    pthread_t waker;
+    uint32_t guard;
+
+    (void)qm_sched_cpu_set_online(1U, 1);
+    tls_cpu.logical_id = 0U;
+    task_init();
+
+    atomic_init(&g_race_stop, 0);
+    atomic_init(&g_race_blocked, 0U);
+    atomic_init(&g_race_violations, 0U);
+
+    assert(pthread_create(&blocker, NULL, race_blocker, NULL) == 0);
+    assert(pthread_create(&waker, NULL, race_waker, NULL) == 0);
+    assert(pthread_join(blocker, NULL) == 0);
+    assert(pthread_join(waker, NULL) == 0);
+
+    /* The race must actually have happened, not silently degenerated. */
+    assert(atomic_load(&g_race_blocked) > 0U);
+    /* A task is never RUNNING while queued, and never READY while unqueued. */
+    assert(atomic_load(&g_race_violations) == 0U);
+
+    /* No lost wakeup: whatever state the race left behind, one wake makes the
+       task runnable and it is then queued exactly once. */
+    if (task_get_state(1U) == TASK_BLOCKED) {
+        assert(task_wake_task(1U) == 0);
+    }
+    tls_cpu.logical_id = 0U;
+    guard = 0U;
+    while (task_get_state(1U) != TASK_READY) {
+        task_yield();
+        if (++guard > RACE_ROUNDS)
+            break;
+    }
+    assert(guard <= RACE_ROUNDS);
+    assert(task_is_queued(1U) == 1);
+    race_check_ownership();
+    assert(atomic_load(&g_race_violations) == 0U);
+}
+
 int main(void)
 {
     test_state_basics();
@@ -538,6 +652,7 @@ int main(void)
     test_no_duplicate_enqueue();
     test_dispatch_owns_task();
     test_dispatch_vs_migrate_race();
+    test_block_wake_race();
 
     puts("Per-CPU scheduler state, affinity and cross-core reschedule: PASS");
     return 0;

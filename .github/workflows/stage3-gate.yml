@@ -66,12 +66,20 @@ jobs:
           E=/tmp/evidence
           mkdir -p "$E"
           rc=0
+          # Exit code 3 means "the check could not be answered" (for example a
+          # rate-limited API).  It must be recorded as UNKNOWN: never PASS, and
+          # never FAIL for the state of the thing being checked.
           run() {
             name="$1"
             shift
             echo "::group::$name"
-            if bash -c "$*" 2>&1 | tee "$E/$name.log"; then
+            out=0
+            bash -c "$*" 2>&1 | tee "$E/$name.log" || out=$?
+            if [ "$out" -eq 0 ]; then
               echo "PASS $name" >> "$E/SUMMARY.txt"
+            elif [ "$out" -eq 3 ]; then
+              echo "UNKNOWN $name" >> "$E/SUMMARY.txt"
+              echo "::warning title=$name::$name could not be verified (UNKNOWN)"
             else
               echo "FAIL $name" >> "$E/SUMMARY.txt"
               rc=1

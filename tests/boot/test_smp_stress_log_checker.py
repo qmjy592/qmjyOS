@@ -91,13 +91,37 @@ class StressLogCheckerTest(unittest.TestCase):
         # must not be mistaken for two CPUs writing into one line.
         def mutate(lines):
             return [
-                "\x1b[2J\x1b[001;001H\x1b[02;01H\x1b[2J\x1b[09;001HBdsDxe: "
-                "loading Boot0002 'UEFI QEMU HARDDISK'",
+                "\x1b[2J\x1b[001;001H\x1b[02;01H\x1b[2J\x1b[09;001HBdsDxe: loading Boot0002 \"UEFI QEMU HARDDISK\"",
                 "\x1b[01;01H\x1b[2J\x1b[001;001H",
             ] + lines
 
         result = self.run_checker(build_log(mutate=mutate))
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_firmware_escape_text_with_real_interleave_is_still_rejected(self):
+        # Exempting the ESC-heavy firmware banner must not exempt kernel lines:
+        # one real interleaved kernel line still fails next to the banner.
+        def mutate(lines):
+            return [
+                "\x1b[2J\x1b[001;001H\x1b[02;01H\x1b[09;001HBdsDxe: loading Boot0002",
+                "[SMP-STRES[SS] hb cpu=0x00000001 seq=3 task=1",
+            ] + lines
+
+        self.assert_rejected(build_log(mutate=mutate), "malformed")
+
+    def test_truncated_stress_line_is_rejected(self):
+        # A line that starts like a report but is cut mid-write must fail: a
+        # half-written report can hide whatever counter it was about to print.
+        def mutate(lines):
+            out = []
+            for line in lines:
+                if line.startswith("[SMP-STRESS] report n=2"):
+                    out.append("[SMP-STRESS] report n=2 ticks=400 ipi=19")
+                else:
+                    out.append(line)
+            return out
+
+        self.assert_rejected(build_log(mutate=mutate), "malformed")
 
     def test_missing_bound_heartbeat_is_rejected(self):
         def mutate(lines):
@@ -105,6 +129,15 @@ class StressLogCheckerTest(unittest.TestCase):
                     if not line.startswith("[SMP-STRESS] hb cpu=0x00000003")]
 
         self.assert_rejected(build_log(mutate=mutate), "heartbeats")
+
+    def test_missing_ap_report_heartbeat_is_rejected(self):
+        # Every AP must keep reporting heartbeats, not only show up once at
+        # startup: dropping one AP's per-report lines must fail the run.
+        def mutate(lines):
+            return [line for line in lines
+                    if not line.startswith("[SMP-STRESS] cpu=0x00000003 hb=")]
+
+        self.assert_rejected(build_log(mutate=mutate), "reporter")
 
     def test_stalled_cpu_is_rejected(self):
         def mutate(lines):
