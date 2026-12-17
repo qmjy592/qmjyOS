@@ -1,8 +1,9 @@
 name: stage3 gate
 
-# Runs the stage 3 merge gate on the review branch, opens the draft PR once and
-# publishes the raw serial logs to the stage3-evidence branch so they can be
-# inspected without download credentials.
+# Runs the stage 3 merge gate on the review branch, opens the draft PR once
+# (when the repository allows Actions to open pull requests) and publishes the
+# raw serial logs to the stage3-evidence branch so they can be inspected
+# without download credentials.
 on:
   push:
     branches:
@@ -33,9 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')" != "0" ]; then
-            echo "draft pull request already open"
+            echo "state=already-open"
             exit 0
           fi
           cat > /tmp/pr-body.md <<'PRBODY'
@@ -56,9 +57,14 @@ jobs:
 
           Nothing here is marked PASS unless the command actually ran. Merge requires: host tests, kernel build, BIOS QEMU at 2 and 4 CPUs, per-AP execution evidence, no scheduling/migration/lock/boot regression. TLB shootdown, ACPI `_PRT` and AHCI remain untouched.
           PRBODY
-          gh pr create --draft --base main --head "$BRANCH" \
-            --title "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)" \
-            --body-file /tmp/pr-body.md
+          if out="$(gh pr create --draft --base main --head "$BRANCH" \
+              --title "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)" \
+              --body-file /tmp/pr-body.md 2>&1)"; then
+            echo "pr=created $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-200)"
+          else
+            echo "::error::PR-CREATE-FAILED $(printf '%s' "$out" | tr '\n' '|' | cut -c1-300)"
+            printf '%s\n' "$out"
+          fi
 
       - name: Install build and test dependencies
         run: |
