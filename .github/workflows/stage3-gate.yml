@@ -30,10 +30,10 @@ jobs:
           set -euo pipefail
           curl -fsSL --max-time 60 \
             -o /tmp/fix.patch \
-            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/stage3-ci-bootstrap/ci-patches/fix-0f2.patch"
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/stage3-ci-bootstrap/ci-patches/fix-stage3.patch"
           if git apply --check /tmp/fix.patch 2>/dev/null; then
             git apply /tmp/fix.patch
-            echo "::notice::PATCH applied fix-0f2"
+            echo "::notice::PATCH applied fix-stage3"
           else
             echo "::notice::PATCH already applied or not applicable"
           fi
@@ -141,7 +141,7 @@ jobs:
           git config user.name "qmjyOS stage3 gate"
           git config user.email "qmjyOS-stage3-gate@users.noreply.github.com"
           git add -A
-          git commit -q -m "idt: install the 0xF2 reschedule-IPI gate so APs do not panic on the first IPI"
+          git commit -q -m "idt: install the 0xF2 gate; ap: snapshot the AP logical id before parking for the scheduler"
           git push origin "HEAD:refs/heads/stage3-smp-sched-2026-12-17"
           echo "::notice::PUSHED $(git rev-parse HEAD)"
 
