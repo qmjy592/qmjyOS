@@ -69,7 +69,7 @@ static uintptr_t task_irq_save(void)
     return 0;
 #else
     uintptr_t flags;
-    __asm__ volatile("pushfq; popq %0; cli"
+    __asm__ volatile("pushfq; popq %0"
                      : "=r"(flags) :: "memory");
     return flags;
 #endif
@@ -244,22 +244,38 @@ task_state_t task_get_state(uint32_t task_id)
     return tasks[task_id].state;
 }
 
+/*
+ * These two demo tasks used to print every 100000 iterations, which on four
+ * CPUs produced roughly fifteen hundred lines per second and pushed the console
+ * to its limit.  The interleaving it caused then hid the per-AP heartbeat
+ * evidence.  One line per second per task keeps the liveness proof without
+ * saturating COM1, and yielding instead of spinning keeps the run queues fair.
+ */
+static void task_demo_loop(const char *message)
+{
+    uint64_t last_print = 0U;
+
+    for (;;) {
+        uint64_t now = task_scheduler_ticks();
+
+        if (now - last_print >= 100U) {
+            last_print = now;
+            serial_line_begin();
+            serial_puts(message);
+            serial_line_end();
+        }
+        task_yield();
+    }
+}
+
 static void task_a(void)
 {
-    uint64_t n = 0;
-    for (;;) {
-        if (++n % 100000U == 0)
-            serial_puts("[task A] running\n");
-    }
+    task_demo_loop("[task A] running\n");
 }
 
 static void task_b(void)
 {
-    uint64_t n = 0;
-    for (;;) {
-        if (++n % 100000U == 0)
-            serial_puts("[task B] running\n");
-    }
+    task_demo_loop("[task B] running\n");
 }
 
 static void task_idle(void)
@@ -350,11 +366,25 @@ static int task_activate_address_space(const struct task *task)
         return runtime_status == QM_OK ? VM_OK : VM_ERR_CORRUPT;
     }
 
+    /*
+     * Kernel tasks all run on the kernel address space, and the process runtime
+     * tracks one "current" record process for the whole machine.  Calling it
+     * for a kernel task on an AP made the global record and the live CR3
+     * disagree as soon as several CPUs switched concurrently, which failed the
+     * switch and stalled AP dispatch under -smp 4 with a flood of
+     * "address-space/runtime switch failed".  Compare the live root instead: it
+     * is per-CPU by construction, and an AP already running the kernel root
+     * needs no CR3 write at all.
+     */
+    if (task->address_space == 0) {
+        if (vm_current_root_physical() == vm_root_physical())
+            return VM_OK;
+        return vm_activate();
+    }
+
     runtime_status = qm_process_runtime_switch(0);
     if (runtime_status != QM_OK)
         return VM_ERR_CORRUPT;
-    if (task->address_space == 0)
-        return vm_activate();
     return vm_address_space_activate(task->address_space);
 }
 
@@ -471,6 +501,7 @@ static int task_switch_to_ready(task_state_t old_state)
     struct task *next;
     uint32_t *quantum = task_quantum_slot();
     int next_index;
+    int old_index;
     int old_is_idle;
     uintptr_t irq_flags;
 
@@ -480,6 +511,7 @@ static int task_switch_to_ready(task_state_t old_state)
         task_lock_release(irq_flags);
         return -1;
     }
+    old_index = (int)cpu_index[cpu_id];
     old_is_idle = old == idle;
 
     /*
@@ -532,9 +564,32 @@ static int task_switch_to_ready(task_state_t old_state)
     qm_spin_unlock(&g_task_table_lock);
 
     if (task_activate_address_space(next) != VM_OK) {
+        uintptr_t restore_flags;
+
+        /*
+         * The switch never happened, so put the CPU back on the context that is
+         * actually executing instead of leaving current pointing at a task that
+         * was never entered.  Discard the unusable task and keep this CPU
+         * scheduling; printing a line per yield here is what turned one bad
+         * task into a console flood that buried every other symptom.
+         */
+        restore_flags = task_lock_acquire();
+        next->state = TASK_DEAD;
+        if (old->queued != 0U) {
+            (void)qm_sched_cpu_remove(cpu_id, old);
+            old->queued = 0U;
+        }
+        old->state = TASK_RUNNING;
+        if (old->switches != 0U)
+            old->switches--;
+        cpu_index[cpu_id] = (unsigned int)old_index;
+        task_set_current_local(old);
+        task_lock_release(restore_flags);
         task_irq_restore(irq_flags);
-        serial_puts("Scheduler: address-space/runtime switch failed; halting.\n");
-        return -1;
+        serial_line_begin();
+        serial_puts("Scheduler: task address-space activation failed; task discarded.\n");
+        serial_line_end();
+        return 0;
     }
     task_activate_kernel_stack(next);
     switch_to(&old->ctx, next->ctx);
@@ -617,9 +672,11 @@ void task_init(void)
      * nothing can ever be migrated onto one.
      */
     online_cpus = qm_sched_cpu_sync_online();
+    serial_line_begin();
     serial_puts("[SMP] Scheduler-visible online CPUs: ");
     task_serial_hex32(online_cpus);
     serial_puts("\n");
+    serial_line_end();
 }
 
 static __attribute__((noreturn)) void task_halt(void)
@@ -1112,9 +1169,11 @@ int task_start_ap_scheduler(uint32_t cpu_id)
     idle->state = TASK_RUNNING;
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
     (void)qm_sched_cpu_set_started(cpu_id);
+    serial_line_begin();
     serial_puts("[SMP-SCHED] AP scheduler running on cpu=");
     task_serial_hex32(cpu_id);
     serial_puts("\n");
+    serial_line_end();
 
     for (;;) {
         if (task_ap_dispatch_once(cpu_id) == 0) {
@@ -1148,11 +1207,13 @@ static void task_smp_demo_entry(void *argument)
     if (cpu >= QM_SCHED_MAX_CPUS)
         task_halt();
     (void)__atomic_add_fetch(&g_smp_demo_runs[cpu], 1U, __ATOMIC_ACQ_REL);
+    serial_line_begin();
     serial_puts("[SMP-SCHED] task tag=");
     task_serial_hex32(tag);
     serial_puts(" executed on cpu=");
     task_serial_hex32(cpu);
     serial_puts("\n");
+    serial_line_end();
     for (;;) {
         uint64_t now = task_scheduler_ticks();
 
@@ -1164,9 +1225,11 @@ static void task_smp_demo_entry(void *argument)
          */
         if (now - last_print >= 100U) {
             last_print = now;
+            serial_line_begin();
             serial_puts("[SMP-SCHED] heartbeat cpu=");
             task_serial_hex32(task_local_cpu_id());
             serial_puts("\n");
+            serial_line_end();
         }
         task_yield();
     }
@@ -1217,11 +1280,13 @@ int task_smp_selftest_start(uint32_t tasks_per_ap)
                 return -1;
             if (task_migrate(task_id, cpu) != 0)
                 return -1;
+            serial_line_begin();
             serial_puts("[SMP-SCHED] queued task ");
             task_serial_hex32(task_id);
             serial_puts(" on cpu=");
             task_serial_hex32(cpu);
             serial_puts("\n");
+            serial_line_end();
             ++queued;
         }
     }
@@ -1230,11 +1295,13 @@ int task_smp_selftest_start(uint32_t tasks_per_ap)
         serial_puts("[SMP-SCHED] no application processor is online to the scheduler.\n");
         return -1;
     }
+    serial_line_begin();
     serial_puts("[SMP-SCHED] queued ");
     task_serial_hex32(queued);
     serial_puts(" self-test tasks across ");
     task_serial_hex32(ap_count);
     serial_puts(" APs.\n");
+    serial_line_end();
     return 0;
 }
 
