@@ -33,12 +33,11 @@ lapic_test_ipi_entry:
     pushq $241
     jmp irq_common
 
-/*
- * Reschedule IPI: 0xF2 (242).  The IDT default for this vector is
- * isr_unexpected_242; idt_init() overrides it with this entry.  Without both
- * halves a reschedule IPI panics the target CPU (observed as
- * "Exception: Unknown / Vector: 0x...F2" with RIP parked in the AP wait loop).
- */
+/* Reschedule IPI (vector 0xF2).  Without this gate the vector fell through to
+   isr_unexpected_242, so every AP took an unexpected-interrupt panic on the
+   first reschedule IPI.  Same frame shape as the other LAPIC entries: an error
+   code placeholder plus the vector number, then the shared irq_common path
+   (callee-saved registers, aligned C call, iretq). */
 .global lapic_resched_entry
 lapic_resched_entry:
     pushq $0

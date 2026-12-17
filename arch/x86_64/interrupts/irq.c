@@ -16,10 +16,21 @@ void irq_handler(uint64_t irq_no, uint64_t interrupted_cs)
         qm_ap_lapic_test_ipi_interrupt();
     } else if (irq_no == QM_LAPIC_RESCHED_VECTOR) {
         qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+        uint32_t cpu_id = (cpu != 0) ? cpu->logical_id : 0U;
+        /*
+         * Acknowledge before anything else: a reschedule that ends in a switch
+         * suspends this handler, and the LAPIC must not stay in-service.
+         */
         (void)qm_lapic_eoi_current_cpu();
-        if (cpu != 0)
-            (void)qm_sched_cpu_consume_resched(cpu->logical_id);
-        task_reschedule_point();
+        (void)qm_sched_cpu_consume_resched(cpu_id);
+        /*
+         * Only a CPU that owns a scheduler loop may switch here.  An AP parked
+         * in the trampoline wait loop has no current task and no run queue of
+         * its own yet; it keeps the pending flag and picks the work up on its
+         * first dispatch step instead of switching on an uninitialised context.
+         */
+        if (cpu != 0 && qm_sched_cpu_is_started(cpu_id))
+            task_reschedule_point();
     } else if (irq_no == 32U) {
         qm_smp_cpu_local_t *cpu;
         timer_tick();
