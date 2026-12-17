@@ -1,0 +1,46 @@
+name: stage3 v4 apply
+
+# One-shot: apply the reviewed v4 delta (0xF2 reschedule IPI gate, atomic panic
+dump, no IPI to parked APs) onto this branch.
+on:
+  push:
+    branches:
+      - stage3-smp-sched-2026-12-17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: Apply v4 delta
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage3-smp-sched-2026-12-17
+          fetch-depth: 0
+
+      - name: Apply the delta when it is not there yet
+        run: |
+          set -euo pipefail
+          if grep -q "lapic_resched_entry" arch/x86_64/idt/idt.c; then
+            echo "state=already-applied"
+            exit 0
+          fi
+          curl -fsSL --retry 3 --retry-delay 2 --max-time 120 \
+            -o /tmp/v4.patch \
+            "https://aka.doubaocdn.com/s/K0TlR5mpjm"
+          printf '%s  %s\n' \
+            "8cd32ea3185a687b8f650a34fac6a653b653cc64c9b9ec76f77d5e03e9c1f2ea" \
+            /tmp/v4.patch | sha256sum -c -
+          git apply --check /tmp/v4.patch
+          git apply /tmp/v4.patch
+          git config user.name "qmjyOS stage3 v4"
+          git config user.email "qmjyOS-stage3-v4@users.noreply.github.com"
+          git add -A
+          git commit -q -m "sched: install the 0xF2 reschedule IPI gate, serialise panic dumps, skip IPIs to parked APs"
+          git push origin "HEAD:stage3-smp-sched-2026-12-17"
+          echo "commit=$(git rev-parse HEAD)"
