@@ -65,10 +65,33 @@ jobs:
           done
 
       - name: SMP scheduler QEMU gate (BIOS, -smp 2 and -smp 4)
+        id: smp
         run: |
           set -uo pipefail
           bash tools/qemu_smp_sched_test.sh bios
           echo "::notice::GATE qemu-smp-sched PASS"
+
+      - name: Dump serial diagnostics
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+
+          logs = sorted(glob.glob("build/test-evidence/qemu-smp-sched/*/serial-*.log"))
+          if not logs:
+              print("::warning::NO-SERIAL-LOG")
+              raise SystemExit(0)
+
+          for path in logs:
+              text = open(path, "r", errors="replace").read()
+              lines = text.splitlines()
+              keep = [l.strip() for l in lines
+                      if re.search(r"Exception|PANIC|panic|Fault|fault|\[SMP|AP |APIC|LAPIC|scheduler", l)]
+              joined = " || ".join(keep[:18])[:1400]
+              print("::notice::SMP-DIAG %s lines=%d``%s" % (os.path.basename(path), len(lines), joined))
+              tail = " || ".join(l.strip() for l in lines[-12:])[:1200]
+              print("::notice::SMP-TAIL %s``%s" % (os.path.basename(path), tail))
+          PY
 
       - name: Summarise per-AP evidence
         if: always()
