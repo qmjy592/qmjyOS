@@ -1,0 +1,8 @@
+[QEMU SMP SCHED] Building BIOS kernel with SMP_SCHED=1
+[QEMU SMP SCHED] bios with -smp 2
+qemu-system-x86_64: terminating on signal 15 from pid 3612 (timeout)
+[QEMU SMP SCHED] bios -smp 2: AP tasks executed and heartbeating on cpus 1..1
+[QEMU SMP SCHED PASS] bios -smp 2; log: build/test-evidence/qemu-smp-sched/bios-2/serial-20261217-063231-3516.log
+[QEMU SMP SCHED] bios with -smp 4
+qemu-system-x86_64: terminating on signal 15 from pid 3646 (timeout)
+[QEMU SMP SCHED FAIL] AP 0x00000001 never entered the scheduler loop in build/test-evidence/qemu-smp-sched/bios-4/serial-20261217-063231-3516.log
