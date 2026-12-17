@@ -150,7 +150,25 @@ static qm_status_t task_ready_enqueue_locked(struct task *task)
         return QM_ERR_INVALID;
     if (task->queued != 0U) {
         QM_SMP_STRESS_HOOK(qm_smp_stress_note_dup_enqueue);
-        return QM_OK; /* Already queued exactly once: never duplicate an entry. */
+        /*
+         * A second enqueue attempt for a task that is already queued is
+         * suppressed (the queue keeps exactly one entry), but it still means a
+         * caller believed the task was not queued.  Attribute it instead of
+         * hiding it: the stress checker fails the run on dup != 0, so the id,
+         * state and home CPU below are what identifies the offending path.
+         */
+        serial_line_begin();
+        serial_puts("[SMP-DUP] task=");
+        task_serial_hex32(task->id);
+        serial_puts(" state=");
+        task_serial_hex32((uint32_t)task->state);
+        serial_puts(" home=");
+        task_serial_hex32(task->home_cpu);
+        serial_puts(" cpu=");
+        task_serial_hex32(task_local_cpu_id());
+        serial_puts("\n");
+        serial_line_end();
+        return QM_OK;
     }
     if (qm_sched_cpu_enqueue(task->home_cpu, (void *)task) != QM_OK)
         return QM_ERR_NO_SPACE;
@@ -247,7 +265,7 @@ task_state_t task_get_state(uint32_t task_id)
 /*
  * These two demo tasks used to print every 100000 iterations, which on four
  * CPUs produced roughly fifteen hundred lines per second and pushed the console
- * to its limit.  The interleaving it caused then hid the per-AP heartbeat
+ * to its limit — the interleaving it caused then hid the per-AP heartbeat
  * evidence.  One line per second per task keeps the liveness proof without
  * saturating COM1, and yielding instead of spinning keeps the run queues fair.
  */
@@ -377,6 +395,36 @@ static int task_activate_address_space(const struct task *task)
      * needs no CR3 write at all.
      */
     if (task->address_space == 0) {
+        /*
+         * The process runtime keeps one machine-wide "current record", and it
+         * is owned by the CPU that runs user processes (BSP; user tasks are
+         * pinned there by task_configure_user_process/task_migrate).  Only that
+         * CPU may retire the record, and it must do so through the runtime so
+         * the record, the live CR3 and the process state move together.
+         *
+         * APs never hold a user record: they only ever run kernel tasks, so
+         * comparing the live root is enough and touches no global state.  Doing
+         * the compare-only shortcut on the BSP as well was the Ring 3
+         * regression: the user record stayed "current" while the kernel task
+         * ran, and the next user switch failed the record-vs-CR3 check and
+         * discarded the process.
+         */
+        if (task_local_cpu_id() == 0U) {
+            runtime_status = qm_process_runtime_switch(0);
+            /*
+             * Refusal is the "no current record yet" case (runtime not
+             * initialised, no process ever ran).  It is only tolerable when the
+             * CPU already sits on the kernel root; a user root left behind with
+             * a stale record is corruption and must be reported.
+             */
+            if (runtime_status != QM_OK &&
+                vm_current_root_physical() != vm_root_physical())
+                return VM_ERR_CORRUPT;
+            /* The runtime retires the record and the root together; verify. */
+            if (vm_current_root_physical() == vm_root_physical())
+                return VM_OK;
+            return vm_activate();
+        }
         if (vm_current_root_physical() == vm_root_physical())
             return VM_OK;
         return vm_activate();
@@ -434,7 +482,13 @@ int task_configure_user_process(uint32_t task_id, uint64_t process_id,
     task->process_id = process_id;
     task->user_stack_pointer = user_stack_pointer;
     task->user_entry = user_entry;
-    task->home_cpu = task_ready_cpu_id();
+    /*
+     * User processes are pinned to the boot CPU for this stage: the process
+     * runtime tracks a single machine-wide current record, so a user task must
+     * never be dispatched on an AP whose kernel-task switches do not maintain
+     * that record.  task_migrate() rejects moving a process task off CPU 0.
+     */
+    task->home_cpu = 0U;
     task->queued = 0U;
     (void)task_ready_enqueue_locked(task);
     task_lock_release(irq_flags);
@@ -1063,6 +1117,11 @@ int task_migrate(uint32_t task_id, uint32_t cpu_id)
      * dispatch from racing on the same task.
      */
     if (task->state != TASK_READY && task->state != TASK_BLOCKED) {
+        task_lock_release(irq_flags);
+        return -1;
+    }
+    /* Process tasks stay on the boot CPU: see task_configure_user_process(). */
+    if (task->process_id != 0 && cpu_id != 0U) {
         task_lock_release(irq_flags);
         return -1;
     }
