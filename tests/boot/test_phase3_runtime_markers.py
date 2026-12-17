@@ -12,7 +12,7 @@ MARKERS = (
     "[Ring 3] Basic privilege transition: PASS.",
     "[Ring 3] ELF process exit and page reclamation: PASS.",
     "[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.",
-    "Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).",
+    "Scheduler initialized (2 kernel tasks, 8 user task slots, idle context).",
     "Starting unified preemptive task scheduler.",
     "[task A] running",
     "[task B] running",
