@@ -1,0 +1,65 @@
+name: open stage3 PR
+
+# Throwaway helper branch: opens the draft PR for the stage 3 tree with the
+# repository token. The stage 3 branch itself stays byte-identical to the
+# reviewed patch, so this file lives only here.
+on:
+  push:
+    branches:
+      - stage3-ci-bootstrap
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-pr:
+    name: Open draft PR for stage 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create the draft pull request when it does not exist yet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          token = os.environ["GH_TOKEN"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          head = "stage3-smp-sched-2026-12-17"
+
+          def api(path, payload=None, method="GET"):
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/" + repo + path,
+                  method=method,
+                  data=json.dumps(payload).encode() if payload is not None else None,
+                  headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/vnd.github+json",
+                      "User-Agent": "qmjyOS-stage3-bootstrap",
+                  },
+              )
+              return json.load(urllib.request.urlopen(req))
+
+          open_prs = api("/pulls?state=open&per_page=100")
+          hit = [p for p in open_prs if p["head"]["ref"] == head]
+          if hit:
+              print("::notice::PR-EXISTS %s number=%d" % (hit[0]["html_url"], hit[0]["number"]))
+              raise SystemExit(0)
+
+          pr = api(
+              "/pulls",
+              {
+                  "title": "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)",
+                  "head": head,
+                  "base": "main",
+                  "draft": True,
+                  "body": "Draft only - do not merge. Waiting for the SMP QEMU evidence gate; the full review notes and evidence table follow.",
+              },
+              "POST",
+          )
+          print("::notice::PR-CREATED %s number=%d draft=%s" % (pr["html_url"], pr["number"], pr["draft"]))
+          PY
