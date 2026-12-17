@@ -215,11 +215,42 @@ static void test_state_basics(void)
     assert(qm_sched_cpu_runnable(1) == 1U);
 }
 
+/*
+ * An AP that has not entered its scheduler loop yet must not be interrupted:
+ * vector 0xF2 used to reach an AP parked in the trampoline wait loop before it
+ * had a scheduler context, which is what panicked the guest.  The pending flag
+ * has to survive on its own and be consumed by the AP's first dispatch step.
+ */
+static void test_resched_skips_parked_cpu(void)
+{
+    tls_cpu.logical_id = 0U;
+    atomic_store(&g_ipi_total, 0U);
+    atomic_store(&g_ipi_sent[1], 0U);
+    qm_sched_cpu_set_ipi_transport(counting_ipi, NULL);
+
+    assert(qm_sched_cpu_is_started(1) == 0);
+    assert(qm_sched_cpu_resched(1U) == QM_OK);
+    assert(qm_sched_cpu_resched_pending(1U) == 1);
+    /* No IPI while the target CPU has no scheduler to return into. */
+    assert(atomic_load(&g_ipi_total) == 0U);
+    assert(atomic_load(&g_ipi_sent[1]) == 0U);
+
+    /* Once the AP is running its scheduler loop the IPI is delivered again. */
+    assert(qm_sched_cpu_set_started(1U) == QM_OK);
+    assert(qm_sched_cpu_resched(1U) == QM_OK);
+    assert(qm_sched_cpu_resched_pending(1U) == 1);
+    assert(atomic_load(&g_ipi_total) == 1U);
+    assert(atomic_load(&g_ipi_sent[1]) == 1U);
+    (void)qm_sched_cpu_consume_resched(1U);
+}
+
 static void test_reschedule_plumbing(void)
 {
     tls_cpu.logical_id = 0U;
     atomic_store(&g_ipi_total, 0U);
+    atomic_store(&g_ipi_sent[1], 0U);
     qm_sched_cpu_set_ipi_transport(counting_ipi, NULL);
+    assert(qm_sched_cpu_set_started(1U) == QM_OK);
 
     /* Local reschedule: pending only, no IPI. */
     assert(qm_sched_cpu_resched(0U) == QM_OK);
@@ -498,6 +529,7 @@ static void test_dispatch_vs_migrate_race(void)
 int main(void)
 {
     test_state_basics();
+    test_resched_skips_parked_cpu();
     test_reschedule_plumbing();
     test_ipi_failure_keeps_pending();
     test_task_affinity();
