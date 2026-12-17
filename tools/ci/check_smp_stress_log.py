@@ -36,6 +36,8 @@ AP_SCHED_RE = re.compile(r"^\[SMP-SCHED\] AP scheduler running on cpu=0x([0-9A-F
 NESTED_TAG_RE = re.compile(r"\[[^\]\[]*\[")
 FAULT_RE = re.compile(r"KERNEL PANIC|Exception:|Unknown interrupt|triple fault",
                       re.IGNORECASE)
+# Index of the hex-encoded mask field in REPORT_RE.groups().
+MASK_GROUP = 14
 
 
 def fail(message):
@@ -132,8 +134,9 @@ def main():
     for line in lines:
         match = REPORT_RE.match(line)
         if match:
-            reports.append([int(value, 16) if position == 13 else int(value)
-                            for position, value in enumerate(match.groups())])
+            groups = match.groups()
+            reports.append([int(value, 16) if index == MASK_GROUP else int(value)
+                            for index, value in enumerate(groups)])
     if len(reports) < args.min_reports:
         return fail("only %d stress report(s) (need >= %d): the reporter starved, "
                     "which is a deadlock or a stalled timer"
