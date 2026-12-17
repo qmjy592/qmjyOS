@@ -23,9 +23,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, urllib.error, urllib.request
 
           token = os.environ["GH_TOKEN"]
           repo = os.environ["GITHUB_REPOSITORY"]
@@ -44,22 +44,30 @@ jobs:
               )
               return json.load(urllib.request.urlopen(req))
 
-          open_prs = api("/pulls?state=open&per_page=100")
-          hit = [p for p in open_prs if p["head"]["ref"] == head]
-          if hit:
-              print("::notice::PR-EXISTS %s number=%d" % (hit[0]["html_url"], hit[0]["number"]))
-              raise SystemExit(0)
+          try:
+              open_prs = api("/pulls?state=open&per_page=100")
+              hit = [p for p in open_prs if p["head"]["ref"] == head]
+              if hit:
+                  print("::notice::PR-EXISTS %s number=%d" % (hit[0]["html_url"], hit[0]["number"]))
+                  raise SystemExit(0)
 
-          pr = api(
-              "/pulls",
-              {
-                  "title": "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)",
-                  "head": head,
-                  "base": "main",
-                  "draft": True,
-                  "body": "Draft only - do not merge. Waiting for the SMP QEMU evidence gate; the full review notes and evidence table follow.",
-              },
-              "POST",
-          )
-          print("::notice::PR-CREATED %s number=%d draft=%s" % (pr["html_url"], pr["number"], pr["draft"]))
+              pr = api(
+                  "/pulls",
+                  {
+                      "title": "stage3: per-CPU SMP scheduler fixes + Phase 4 PCI MMIO/INTx scaffolding (draft, QEMU gate pending)",
+                      "head": head,
+                      "base": "main",
+                      "draft": True,
+                      "body": "Draft only - do not merge. Waiting for the SMP QEMU evidence gate; the full review notes and evidence table follow.",
+                  },
+                  "POST",
+              )
+              print("::notice::PR-CREATED %s number=%d draft=%s" % (pr["html_url"], pr["number"], pr["draft"]))
+          except urllib.error.HTTPError as exc:
+              detail = exc.read().decode("utf-8", "replace").replace("\n", " ")[:400]
+              print("::error::HTTP-%s %s :: %s" % (exc.code, exc.url, detail))
+              raise SystemExit(1)
+          except Exception as exc:  # noqa: BLE001
+              print("::error::UNEXPECTED %s: %s" % (type(exc).__name__, str(exc)[:300]))
+              raise SystemExit(1)
           PY
