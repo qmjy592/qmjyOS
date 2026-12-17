@@ -40,6 +40,15 @@ FAULT_RE = re.compile(r"KERNEL PANIC|Exception:|Unknown interrupt|triple fault",
 MASK_GROUP = 14
 
 
+def is_kernel_line(line):
+    """True for lines our kernel printed, as opposed to firmware console text."""
+    if not line.startswith("["):
+        return False
+    if "\x1b" in line or "\033" in line:
+        return False
+    return True
+
+
 def fail(message):
     print("[SMP STRESS CHECK FAIL] %s" % message)
     return 1
@@ -100,9 +109,11 @@ def main():
     malformed = []
     for index, line in enumerate(lines):
         # A second '[' before the first ']' is the signature of two CPUs writing
-        # into the same line: "[SMP-SCHE[SD]MP-SCHED ...".  Check every line for
-        # it, not just the stress ones.
-        if NESTED_TAG_RE.search(line):
+        # into the same line: "[SMP-SCHE[SD]MP-SCHED ...".  Only kernel lines can
+        # show it: firmware output (OVMF prints ESC sequences such as
+        # "\x1b[2J\x1b[001;001H") legitimately contains unbalanced brackets and
+        # is not a console interleave.
+        if is_kernel_line(line) and NESTED_TAG_RE.search(line):
             malformed.append((index + 1, line))
             continue
         if "SMP-STRESS" not in line and "SMP-STRES" not in line:

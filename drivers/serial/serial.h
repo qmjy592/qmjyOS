@@ -11,8 +11,14 @@ void serial_puts(const char *s);
  * out welded together.  Between begin and end interrupts stay off and the
  * buffer is flushed only by serial_line_end().
  */
+#if defined(VM_HOST_TEST)
+/* Host test binaries link the scheduler without a console driver. */
+static inline void serial_line_begin(void) {}
+static inline void serial_line_end(void) {}
+#else
 void serial_line_begin(void);
 void serial_line_end(void);
+#endif
 /* Number of times a log write gave up waiting for the console lock. */
 uint32_t serial_lock_timeout_count(void);
 int serial_is_initialized(void);

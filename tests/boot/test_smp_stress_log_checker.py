@@ -86,6 +86,19 @@ class StressLogCheckerTest(unittest.TestCase):
 
         self.assert_rejected(build_log(mutate=mutate), "malformed")
 
+    def test_firmware_escape_text_is_not_an_interleave(self):
+        # OVMF prints bracket-heavy ESC sequences before the kernel starts; they
+        # must not be mistaken for two CPUs writing into one line.
+        def mutate(lines):
+            return [
+                "\x1b[2J\x1b[001;001H\x1b[02;01H\x1b[2J\x1b[09;001HBdsDxe: "
+                "loading Boot0002 'UEFI QEMU HARDDISK'",
+                "\x1b[01;01H\x1b[2J\x1b[001;001H",
+            ] + lines
+
+        result = self.run_checker(build_log(mutate=mutate))
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_missing_bound_heartbeat_is_rejected(self):
         def mutate(lines):
             return [line for line in lines
