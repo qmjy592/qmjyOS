@@ -2,6 +2,20 @@
 #define QMJY_SCHED_STRESS_H
 
 /*
+ * The harness is part of every SMP-scheduler kernel on purpose.  The functional
+ * run and the stress run then use the very same image: the per-AP boot path,
+ * the reschedule IPI and the scheduler are exercised under the load that would
+ * expose a lost wakeup or a duplicate dispatch, instead of being validated in
+ * two different binaries.  A build without SMP scheduling keeps it out
+ * completely, so the single-core boot path is untouched.
+ */
+#ifndef QM_SMP_STRESS
+#if defined(QMjy_SMP_SCHED_ENABLED) && (QMjy_SMP_SCHED_ENABLED != 0)
+#define QM_SMP_STRESS 1
+#endif
+#endif
+
+/*
  * Stage 3 SMP stress harness.
  *
  * The module is compiled into the kernel only when the build passes
