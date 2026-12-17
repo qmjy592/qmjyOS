@@ -1,0 +1,40 @@
+diff --git a/arch/x86_64/idt/idt.c b/arch/x86_64/idt/idt.c
+index 0d7e65b..edfff67 100644
+--- a/arch/x86_64/idt/idt.c
++++ b/arch/x86_64/idt/idt.c
+@@ -52,6 +52,7 @@ extern void irq1(void);
+ extern void lapic_timer_entry(void);
+ extern void lapic_spurious_entry(void);
+ extern void lapic_test_ipi_entry(void);
++extern void lapic_resched_entry(void);
+ extern void syscall_entry(void);
+ extern void isr_unexpected_34(void);
+ extern void isr_unexpected_35(void);
+@@ -546,6 +547,8 @@ void idt_init_with_selector(uint16_t selector) {
+     set_idt_gate(255, (uint64_t)lapic_spurious_entry);
+     set_idt_gate(QM_LAPIC_SMP_TEST_VECTOR,
+                  (uint64_t)lapic_test_ipi_entry);
++    set_idt_gate(QM_LAPIC_RESCHED_VECTOR,
++                 (uint64_t)lapic_resched_entry);
+     /* Ring 3 callable system-call interrupt gate. */
+     set_idt_gate(128, (uint64_t)syscall_entry);
+     idt[128].type_attr = 0xEE;
+diff --git a/arch/x86_64/interrupts/irq_entry.S b/arch/x86_64/interrupts/irq_entry.S
+index 8f63226..9bd8b0c 100644
+--- a/arch/x86_64/interrupts/irq_entry.S
++++ b/arch/x86_64/interrupts/irq_entry.S
+@@ -33,6 +33,14 @@ lapic_test_ipi_entry:
+     pushq $241
+     jmp irq_common
+ 
++/* Reschedule IPI (vector 0xF2). Without this gate the vector fell through to
++   isr_unexpected_242, so every AP panicked on the first reschedule IPI. */
++.global lapic_resched_entry
++lapic_resched_entry:
++    pushq $0
++    pushq $242
++    jmp irq_common
++
+ irq_common:
+     push %rax
+     push %rbx
