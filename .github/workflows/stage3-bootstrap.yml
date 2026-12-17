@@ -1,8 +1,11 @@
 name: stage3 bootstrap
 
 # One-shot bootstrap: materialise the reviewed stage 3 tree on this branch from
-# the delivered patch, verify its SHA-256, then drop the scaffold files and this
-# workflow so the branch tree equals the reviewed patch tree exactly.
+# the delivered patch, verify its SHA-256, then drop the scaffold files.
+#
+# .github/workflows/c-cpp.yml is deliberately excluded from this push: the
+# repository GITHUB_TOKEN has no `workflows` scope, so that single file is
+# written separately with a user-scoped credential.
 on:
   push:
     branches:
@@ -45,9 +48,10 @@ jobs:
             /tmp/stage3-smp-review-v3.patch | sha256sum -c -
           git apply --check /tmp/stage3-smp-review-v3.patch
           git apply /tmp/stage3-smp-review-v3.patch
-          git rm -q stage3/README.md .github/workflows/stage3-verify.yml \
-            .github/workflows/stage3-bootstrap.yml
+          git rm -q stage3/README.md
+          git checkout -- .github/workflows/c-cpp.yml
           echo "changed paths: $(git status --porcelain | wc -l)"
+          git status --porcelain | head -40
 
       - name: Commit and push the materialised tree
         if: steps.gate.outputs.state == 'pending'
