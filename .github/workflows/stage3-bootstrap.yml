@@ -1,0 +1,63 @@
+name: stage3 bootstrap
+
+# One-shot bootstrap: materialise the reviewed stage 3 tree on this branch from
+# the delivered patch, verify its SHA-256, then delete the scaffold files and
+# this workflow so the branch tree equals the reviewed patch tree exactly.
+on:
+  push:
+    branches:
+      - stage3-smp-sched-2026-12-17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    name: Materialise reviewed stage 3 tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage3-smp-sched-2026-12-17
+          fetch-depth: 0
+
+      - name: Detect current state
+        id: gate
+        run: |
+          if [ -f sched/core/sched_cpu.c ]; then
+            echo "state=done" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=pending" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Fetch, verify and apply the reviewed patch
+        if: steps.gate.outputs.state == 'pending'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 2 --max-time 180 \
+            -o /tmp/stage3-smp-review-v3.patch \
+            "https://aka.doubaocdn.com/s/L8iz8uvuxl"
+          printf '%s  %s\n' \
+            "37d8262cb0e8975f30e82a99f2d42368a49b1cf85c9457087033339b6944fd3d" \
+            /tmp/stage3-smp-review-v3.patch | sha256sum -c -
+          git apply --check /tmp/stage3-smp-review-v3.patch
+          git apply /tmp/stage3-smp-review-v3.patch
+          git rm -q stage3/README.md .github/workflows/stage3-verify.yml \
+            .github/workflows/stage3-bootstrap.yml
+          echo "changed paths: $(git status --porcelain | wc -l)"
+
+      - name: Commit and push the materialised tree
+        if: steps.gate.outputs.state == 'pending'
+        run: |
+          set -euo pipefail
+          git config user.name "qmjyOS stage3 bootstrap"
+          git config user.email "qmjyOS-stage3-bootstrap@users.noreply.github.com"
+          git add -A
+          git commit -q -m "sched: fix AP online sync, dispatch/migrate race and wakeup races; build: register SMP/PCI modules"
+          git push origin "HEAD:stage3-smp-sched-2026-12-17"
+          echo "commit=$(git rev-parse HEAD)"
+          echo "tree=$(git rev-parse HEAD^{tree})"
+          echo "files=$(git ls-tree -r --name-only HEAD | wc -l)"
