@@ -70,10 +70,12 @@ jobs:
         id: smp
         run: |
           set -uo pipefail
-          bash tools/qemu_smp_sched_test.sh bios
-          echo "::notice::GATE qemu-smp-sched PASS"
+          bash tools/qemu_smp_sched_test.sh bios 2>&1 | tee /tmp/gate-stdout.log
+          status=${PIPESTATUS[0]}
+          echo "gate-status=$status"
+          exit "$status"
 
-      - name: Publish the serial evidence to the helper branch
+      - name: Publish the serial and gate evidence
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -102,6 +104,11 @@ jobs:
               )
               urllib.request.urlopen(req).read()
 
+          if os.path.exists("/tmp/gate-stdout.log"):
+              text = open("/tmp/gate-stdout.log", errors="replace").read()[:20000]
+              put("ci-evidence/gate-stdout.log", text)
+              print("::notice::PUBLISHED gate-stdout.log")
+
           logs = sorted(glob.glob("build/test-evidence/qemu-smp-sched/*/serial-*.log"))
           if not logs:
               print("::warning::NO-SERIAL-LOG nothing to publish")
@@ -117,7 +124,8 @@ jobs:
                   keep.append(line)
               body = "\n".join(keep[:8000])
               body += "\n[filtered] %d repetitive task-A/task-B lines, %d total lines\n" % (spam, len(lines))
-              name = "ci-evidence/" + os.path.basename(path).replace(".log", "-filtered.log")
+              flat = os.path.basename(os.path.dirname(path)) + "__" + os.path.basename(path)
+              name = "ci-evidence/" + flat.replace(".log", "-filtered.log")
               put(name, body)
               print("::notice::PUBLISHED %s lines=%d" % (name, len(keep[:8000])))
           PY
