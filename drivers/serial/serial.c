@@ -189,6 +189,40 @@ static void serial_line_push(uint32_t slot, char c)
     serial_line[slot][serial_line_len[slot]++] = c;
 }
 
+/*
+ * Logical-line scope.  The per-CPU buffer is shared by every task running on
+ * that CPU, so a line built from multiple serial_puts() calls was still being
+ * shredded: task A pushed "...seq=", the timer preempted it, task B pushed and
+ * flushed its own line, and the console showed "seq=[SMP-STRESS] hb ...".
+ * Keeping interrupts off across the whole line stops the switch, and the flush
+ * stays inside serial_line_end() so nothing half-written reaches COM1.
+ */
+static uint64_t serial_line_flags[QM_SERIAL_SLOTS];
+static uint32_t serial_line_depth[QM_SERIAL_SLOTS];
+
+void serial_line_begin(void)
+{
+    uint32_t slot = serial_cpu_slot();
+
+    if (serial_line_depth[slot] == 0U)
+        serial_line_flags[slot] = serial_irq_save();
+    if (serial_line_depth[slot] != 0xFFFFFFFFU)
+        serial_line_depth[slot]++;
+}
+
+void serial_line_end(void)
+{
+    uint32_t slot = serial_cpu_slot();
+
+    if (serial_line_depth[slot] == 0U)
+        return;
+    serial_line_depth[slot]--;
+    if (serial_line_depth[slot] == 0U) {
+        serial_line_flush(slot);
+        serial_irq_restore(serial_line_flags[slot]);
+    }
+}
+
 void serial_putc(char c)
 {
     uint32_t slot = serial_cpu_slot();
@@ -215,7 +249,9 @@ void serial_puts(const char *text)
         if (c == '\n') {
             serial_line_push(slot, '\r');
             serial_line_push(slot, '\n');
-            serial_line_flush(slot);
+            /* Inside a line scope the flush belongs to serial_line_end(). */
+            if (serial_line_depth[slot] == 0U)
+                serial_line_flush(slot);
         } else {
             serial_line_push(slot, c);
         }
