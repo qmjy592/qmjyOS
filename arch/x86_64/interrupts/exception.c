@@ -41,35 +41,6 @@ static void panic_hex(uint64_t value)
         panic_putc(digits[(value >> (60U - i * 4U)) & 0x0FU]);
 }
 
-static void panic_dec(uint64_t value)
-{
-    char buffer[21];
-    unsigned int i = sizeof(buffer);
-
-    buffer[--i] = '\0';
-    do {
-        buffer[--i] = (char)('0' + (value % 10U));
-        value /= 10U;
-    } while (value != 0U && i > 0U);
-    panic_puts(&buffer[i]);
-}
-
-/*
- * Serialise the panic dump.  A fault on one CPU while another keeps printing
- * (an AP in its idle loop, for example) used to interleave the two streams byte
- * by byte, which made the vector unreadable and sent the first investigation
- * after the wrong exception.  The lock is best effort: it never waits for a CPU
- * that has already halted.
- */
-static volatile int panic_lock;
-
-static void panic_dump_begin(void)
-{
-    __asm__ volatile("cli" ::: "memory");
-    while (__atomic_exchange_n(&panic_lock, 1, __ATOMIC_ACQ_REL) != 0)
-        __asm__ volatile("pause" ::: "memory");
-}
-
 qm_u64_t exception_handler(qm_x86_64_trap_frame_t *frame)
 {
     uint64_t cr2 = 0;
@@ -92,7 +63,6 @@ qm_u64_t exception_handler(qm_x86_64_trap_frame_t *frame)
     }
 
 kernel_panic:
-    panic_dump_begin();
     panic_puts("\n\n!!! KERNEL PANIC !!!\nException: ");
     if (frame != NULL && frame->vector < 32)
         panic_puts(exception_messages[frame->vector]);
@@ -100,7 +70,6 @@ kernel_panic:
         panic_puts("Unknown");
     if (frame != NULL) {
         panic_puts("\nVector: ");     panic_hex(frame->vector);
-        panic_puts("\nVector Dec: "); panic_dec(frame->vector);
         panic_puts("\nError Code: "); panic_hex(frame->error_code);
         panic_puts("\nRIP: ");        panic_hex(frame->rip);
         panic_puts("\nCS: ");         panic_hex(frame->cs);

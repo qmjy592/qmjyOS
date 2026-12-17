@@ -33,13 +33,6 @@ CFLAGS_64 := --target=x86_64-unknown-none -m64 \
 -ffreestanding -fno-stack-protector -fno-pic -fno-pie \
 -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP $(CPPFLAGS)
 
-# Stage 3 opt-in: let application processors run the scheduler.
-# Build with "make SMP_SCHED=1" (or export SMP_SCHED=1) to enable AP tasks.
-SMP_SCHED ?= 0
-ifeq ($(SMP_SCHED),1)
-CFLAGS_64 += -DQMjy_SMP_ENABLED=1 -DQMjy_SMP_SCHED_ENABLED=1
-endif
-
 LDFLAGS_32 := -m elf_i386 -T linker32.ld -nostdlib -static
 LDFLAGS_64 := -m elf_x86_64 -z max-page-size=0x1000 -T linker64.ld -nostdlib -static
 
@@ -307,11 +300,9 @@ HOST_ELF64_TEST := $(HOST_PHASE23_TEST_DIR)/elf64-test
 HOST_PROCESS_TEST := $(HOST_PHASE23_TEST_DIR)/process-test
 HOST_PROCESS_RUNTIME_TEST := $(HOST_PHASE23_TEST_DIR)/process-runtime-test
 HOST_SCHEDULER_ASPACE_TEST := $(HOST_PHASE23_TEST_DIR)/scheduler-aspace-test
-HOST_SMP_SCHEDULER_TEST := $(HOST_PHASE23_TEST_DIR)/smp-scheduler-test
-HOST_PCI_MMIO_INTX_TEST := $(HOST_PHASE23_TEST_DIR)/pci-mmio-intx-test
 
 # QM_USERCOPY_R1_20261121
-.PHONY: test-elf64 test-process test-process-runtime test-scheduler-aspace test-smp-scheduler test-pci-mmio-intx test-user-access-fault
+.PHONY: test-elf64 test-process test-process-runtime test-scheduler-aspace test-user-access-fault
 test-elf64: $(HOST_ELF64_TEST)
 >./$(HOST_ELF64_TEST)
 
@@ -323,15 +314,6 @@ test-process-runtime: $(HOST_PROCESS_RUNTIME_TEST)
 
 test-scheduler-aspace: $(HOST_SCHEDULER_ASPACE_TEST)
 >./$(HOST_SCHEDULER_ASPACE_TEST)
-
-test-smp-scheduler: $(HOST_SMP_SCHEDULER_TEST)
->./$(HOST_SMP_SCHEDULER_TEST)
-
-test-pci-mmio-intx: $(HOST_PCI_MMIO_INTX_TEST)
->./$(HOST_PCI_MMIO_INTX_TEST)
-
-$(HOST_PCI_MMIO_INTX_TEST): tests/kernel/pci_mmio_intx_test.c drivers/pci/pci_mmio.c drivers/pci/pci_intx.c arch/x86_64/apic/ioapic.c include/qmjy/pci_mmio.h drivers/pci/pci_intx.h | $(HOST_PHASE23_TEST_DIR)
->$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Idrivers/pci -o $@ tests/kernel/pci_mmio_intx_test.c drivers/pci/pci_mmio.c drivers/pci/pci_intx.c arch/x86_64/apic/ioapic.c
 
 HOST_BLOCK_DEVICE_TEST := $(HOST_PHASE23_TEST_DIR)/block-device-test
 .PHONY: test-block-device
@@ -345,9 +327,6 @@ HOST_THREAD_LIFECYCLE_TEST := $(HOST_PHASE23_TEST_DIR)/thread-lifecycle-test
 .PHONY: test-thread-lifecycle
 test-thread-lifecycle: $(HOST_THREAD_LIFECYCLE_TEST)
 >./$(HOST_THREAD_LIFECYCLE_TEST)
-
-$(HOST_SMP_SCHEDULER_TEST): tests/kernel/smp_scheduler_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
->$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -pthread -o $@ tests/kernel/smp_scheduler_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
 
 $(HOST_THREAD_LIFECYCLE_TEST): tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c sched/core/thread_manager.h sched/core/task.h include/qmjy/task.h | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -o $@ tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c
@@ -505,8 +484,8 @@ test-qboot-uefi: qboot-uefi
 $(HOST_PROCESS_RUNTIME_TEST): tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c | $(HOST_PHASE23_TEST_DIR)
 >$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Imm/physical -o $@ tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c
 
-$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
->$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
+$(HOST_SCHEDULER_ASPACE_TEST): tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c | $(HOST_PHASE23_TEST_DIR)
+>$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o $@ tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
 
 HOST_SCHEDULER_POLICY_TEST := $(HOST_PHASE23_TEST_DIR)/scheduler-policy-test
 .PHONY: test-scheduler-policy

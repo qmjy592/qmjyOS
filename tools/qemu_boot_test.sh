@@ -97,7 +97,7 @@ require_log "[Ring 3] Checked write syscall via user-copy: PASS."
 require_log "[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS."
 
 # Confirm the PIT-preemptive scheduler started.
-require_log "Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts)."
+require_log "Scheduler initialized (2 kernel tasks, 8 user task slots, idle context)."
 require_log "Starting unified preemptive task scheduler."
 
 # Confirm both tasks actually executed.
