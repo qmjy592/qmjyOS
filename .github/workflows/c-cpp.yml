@@ -189,7 +189,7 @@ jobs:
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
             build/test-evidence/qemu-smp/**
-            build/phase12-unified/qfs-ide-*/*
+            build/phase12-unified/qfs-ide-*/**
   smp-sched-qemu:
     name: x86_64 BIOS AP scheduler test (SMP_SCHED=1)
     runs-on: ubuntu-latest
@@ -302,4 +302,4 @@ jobs:
             build/test-evidence/qboot-uefi/**
             build/test-evidence/qemu-boot/**
             build/test-evidence/qemu-smp/**
-            build/phase12-unified/qfs-ide-*/*
+            build/phase12-unified/qfs-ide-*/**
