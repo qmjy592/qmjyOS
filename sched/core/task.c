@@ -69,7 +69,7 @@ static uintptr_t task_irq_save(void)
     return 0;
 #else
     uintptr_t flags;
-    __asm__ volatile("pushfq; popq %0"
+    __asm__ volatile("pushfq; popq %0; cli"
                      : "=r"(flags) :: "memory");
     return flags;
 #endif
@@ -368,8 +368,8 @@ static int task_activate_address_space(const struct task *task)
 
     /*
      * Kernel tasks all run on the kernel address space, and the process runtime
-     * tracks one "current" record process for the whole machine.  Calling it
-     * for a kernel task on an AP made the global record and the live CR3
+     * below tracks one "current" record process for the whole machine.  Calling
+     * it for a kernel task on an AP made the global record and the live CR3
      * disagree as soon as several CPUs switched concurrently, which failed the
      * switch and stalled AP dispatch under -smp 4 with a flood of
      * "address-space/runtime switch failed".  Compare the live root instead: it
