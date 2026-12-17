@@ -1,0 +1,78 @@
+name: stage3-smp-sched-verify
+
+# This branch carries the stage-3/stage-4 patch series as reviewable patch files
+# (stage3/*.patch) instead of a rewritten tree, so CI has to apply them before it
+# can build. Everything below verifies the *patched* kernel, not the branch tree.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-patched-kernel:
+    name: Apply patch series, build with SMP_SCHED=1, run QEMU AP assertions
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang \
+            lld \
+            llvm \
+            make \
+            python3 \
+            qemu-system-x86
+
+      - name: Apply stage-3 / stage-4 patch series
+        run: |
+          set -euo pipefail
+          for patch in stage3/*.patch; do
+            echo "::group::git apply --check ${patch}"
+            git apply --check "${patch}"
+            git apply "${patch}"
+            echo "applied ${patch}"
+            echo "::endgroup::"
+          done
+          git status --short | head -50
+
+      - name: Validate module plan after applying patches
+        run: |
+          python3 tools/qbuild/module_plan.py --check
+
+      - name: Build kernel with AP scheduling enabled
+        run: |
+          make -B kernel.elf SMP_SCHED=1
+
+      - name: Verify ELF class, architecture and load segments
+        run: |
+          bash tools/ci/verify_elf_layout.sh
+
+      - name: Run scheduler host tests with clang
+        env:
+          HOST_CC: clang
+        run: |
+          make -B test-smp-scheduler
+          make -B test-scheduler-aspace
+          make -B test-ap-startup
+          make -B test-pci-mmio-intx
+
+      - name: Verify APs execute scheduler tasks with two and four CPUs
+        run: |
+          bash tools/qemu_smp_sched_test.sh bios
+
+      - name: Upload SMP scheduler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage3-smp-sched-evidence
+          path: build/test-evidence/qemu-smp-sched
+          if-no-files-found: warn
