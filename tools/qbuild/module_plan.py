@@ -82,6 +82,7 @@ SOURCES_64 = {
     "SCHEDULER": [
         ("sched/core/task.c", "sched/core/task.o"),
         ("sched/core/sched_cpu.c", "sched/core/sched_cpu.o"),
+        ("sched/core/sched_stress.c", "sched/core/sched_stress.o"),
         ("sched/core/thread_manager.c", "sched/core/thread_manager.o"),
         ("sched/core/run_queue.c", "sched/core/run_queue.o"),
     ],
