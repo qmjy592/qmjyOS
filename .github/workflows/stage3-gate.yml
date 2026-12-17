@@ -34,7 +34,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld llvm make python3 qemu-system-x86
           qemu-system-x86_64 --version | head -1
-          clang --version | head -1
 
       - name: Source, docs and Python test gates
         run: |
@@ -71,7 +70,7 @@ jobs:
           bash tools/qemu_smp_sched_test.sh bios
           echo "::notice::GATE qemu-smp-sched PASS"
 
-      - name: Dump serial diagnostics
+      - name: Explain the serial log
         if: always()
         run: |
           python3 - <<'PY'
@@ -83,14 +82,25 @@ jobs:
               raise SystemExit(0)
 
           for path in logs:
-              text = open(path, "r", errors="replace").read()
-              lines = text.splitlines()
-              keep = [l.strip() for l in lines
-                      if re.search(r"Exception|PANIC|panic|Fault|fault|\[SMP|AP |APIC|LAPIC|scheduler", l)]
-              joined = " || ".join(keep[:18])[:1400]
-              print("::notice::SMP-DIAG %s lines=%d``%s" % (os.path.basename(path), len(lines), joined))
-              tail = " || ".join(l.strip() for l in lines[-12:])[:1200]
-              print("::notice::SMP-TAIL %s``%s" % (os.path.basename(path), tail))
+              lines = open(path, "r", errors="replace").read().splitlines()
+              name = os.path.basename(path)
+
+              for key in ("KERNEL PANIC", "Exception:"):
+                  hits = [i for i, l in enumerate(lines) if key in l]
+                  if not hits:
+                      print("::notice::SMP-FAULT %s key=%r none" % (name, key))
+                      continue
+                  i = hits[0]
+                  ctx = " || ".join(l.strip() for l in lines[max(0, i - 2):i + 3])[:900]
+                  print("::notice::SMP-FAULT %s key=%r at=%d count=%d :: %s"
+                        % (name, key, i + 1, len(hits), ctx))
+
+              sched = [l.strip() for l in lines if "[SMP-SCHED]" in l]
+              print("::notice::SMP-SCHED-LINES %s count=%d :: %s"
+                    % (name, len(sched), " || ".join(sched[:8])[:700] or "none"))
+
+              online = [l.strip() for l in lines if "Scheduler-visible" in l]
+              print("::notice::SMP-ONLINE %s :: %s" % (name, " || ".join(online)[:200] or "none"))
           PY
 
       - name: Summarise per-AP evidence
