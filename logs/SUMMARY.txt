@@ -1,0 +1,13 @@
+PASS qbuild-host-suite
+PASS smp-kernel-build
+PASS host-smp-scheduler
+PASS host-scheduler-aspace
+PASS host-ap-startup
+PASS host-pci-mmio-intx
+PASS qemu-boot
+PASS qemu-smp-sched
+PASS uefi-kernel-build
+FAIL qemu-uefi-smp-sched
+FAIL qemu-smp-stress-bios
+FAIL qemu-smp-stress-uefi
+FAIL pr-draft-open

@@ -1,0 +1,1119 @@
+===== QBuild v1.0.0：preflight =====
+命令：/usr/bin/python3 /home/runner/work/qmjyOS/qmjyOS/tools/qbuild/module_plan.py --check
+模块配置与依赖完整性：PASS
+循环依赖检测：PASS
+模块状态清单：PASS
+源码映射存在性：PASS
+对象文件映射唯一性：PASS
+启用模块依赖检查：PASS
+模块总数：59
+源码已映射模块：26
+当前计划模块：21
+状态统计：implemented=1, experimental=26, planned=32
+
+QBuild 报告：build/qbuild/reports/20261217T120638765884909Z-3453-preflight.json
+QBuild 日志：build/qbuild/reports/20261217T120638765884909Z-3453-preflight.log
+QBuild 结果：PASSED
+===== QBuild v1.0.0：test =====
+命令：make -j4 test-qbuild test-memory test-paging test-heap test-vfs test-ramfs test-qfs test-interfaces test-kernel-foundation test-elf64 test-process test-process-runtime test-scheduler-aspace test-smp-scheduler test-thread-lifecycle test-block-device test-user-access-fault test-syscall-x86_64-abi test-smp-primitives test-ap-startup test-percpu-run-queue test-x86_64-tss-descriptor test-acpi-madt test-scheduler-policy test-usercopy-source test-pci test-pci-ide-qfs test-pci-msi test-pci-resource test-pci-mmio-intx test-lapic test-ioapic test-qboot-source test-qboot-config test-python test-services test-boot
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+python3 tests/qbuild/test_qbuild_core.py
+mkdir -p build/tests/host
+mkdir -p build/tests/memory
+mkdir -p build/tests/memory
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Imm/physical -o build/tests/memory/memory_overlap_test tests/memory_overlap_test.c mm/physical/memory.c kernel/core/boot_info.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Imm/physical -o build/tests/memory/memory_boot_info_test tests/memory_boot_info_test.c mm/physical/memory.c kernel/core/boot_info.c
+mkdir -p build/tests/heap
+clang -std=c11 -Wall -Wextra -Werror -I. -o build/tests/host/vfs-host-test tests/filesystem/vfs_host_test.c fs/vfs/vfs.c
+test_cli_compatibility (__main__.QBuildCoreTests.test_cli_compatibility) ... ok
+test_configuration_validates (__main__.QBuildCoreTests.test_configuration_validates) ... ok
+test_cycle_rejected (__main__.QBuildCoreTests.test_cycle_rejected) ... ok
+test_disable_blocks_dependents_and_cascade_works (__main__.QBuildCoreTests.test_disable_blocks_dependents_and_cascade_works) ... ok
+test_duplicate_module_rejected (__main__.QBuildCoreTests.test_duplicate_module_rejected) ... ok
+test_enable_requires_deps_unless_requested (__main__.QBuildCoreTests.test_enable_requires_deps_unless_requested) ... ok
+test_failed_restore_rolls_back_to_pre_restore_state (__main__.QBuildCoreTests.test_failed_restore_rolls_back_to_pre_restore_state) ... ok
+test_firmware_specific_test_selection (__main__.QBuildCoreTests.test_firmware_specific_test_selection) ... ok
+test_module_change_rolls_back_when_full_planner_fails (__main__.QBuildCoreTests.test_module_change_rolls_back_when_full_planner_fails) ... ok
+test_report_output_is_machine_readable (__main__.QBuildCoreTests.test_report_output_is_machine_readable) ... ok
+test_restore_can_recover_invalid_working_config (__main__.QBuildCoreTests.test_restore_can_recover_invalid_working_config) ... ok
+test_snapshot_path_traversal_rejected (__main__.QBuildCoreTests.test_snapshot_path_traversal_rejected) ... ok
+test_snapshot_restore_and_automatic_safety_snapshot (__main__.QBuildCoreTests.test_snapshot_restore_and_automatic_safety_snapshot) ... ok
+test_tampered_snapshot_is_rejected_without_mutation (__main__.QBuildCoreTests.test_tampered_snapshot_is_rejected_without_mutation) ... ok
+test_target_matrix_accepts_x86_64_uefi (__main__.QBuildCoreTests.test_target_matrix_accepts_x86_64_uefi) ... ok
+test_tracked_command_records_failure (__main__.QBuildCoreTests.test_tracked_command_records_failure) ... 已启用模块：MID, TOP
+已禁用模块：MID, TOP
+已启用模块：MID, TOP
+已启用模块：MID, TOP
+===== QBuild v1.0.0：failed-test =====
+命令：/usr/bin/python3 -c raise SystemExit(6)
+ok
+test_tracked_command_writes_log_and_result_report (__main__.QBuildCoreTests.test_tracked_command_writes_log_and_result_report) ... 
+QBuild 报告：build/qbuild/reports/20261217T120639185178789Z-3465-failed-test.json
+QBuild 日志：build/qbuild/reports/20261217T120639185178789Z-3465-failed-test.log
+QBuild 结果：FAILED
+===== QBuild v1.0.0：selftest =====
+命令：/usr/bin/python3 -c print('tracked-output')
+tracked-output
+ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.158s
+
+OK
+
+QBuild 报告：build/qbuild/reports/20261217T120639205505354Z-3465-selftest.json
+QBuild 日志：build/qbuild/reports/20261217T120639205505354Z-3465-selftest.log
+QBuild 结果：PASSED
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/host/ramfs-host-test tests/filesystem/ramfs_host_test.c fs/vfs/vfs.c fs/ramfs/ramfs.c fs/core/fs_init.c fs/qfs/qfs.c drivers/block/block.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/host/qfs-host-test tests/filesystem/qfs_host_test.c fs/qfs/qfs.c fs/vfs/vfs.c drivers/block/block.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/host/interface-header-test tests/interfaces/interface_header_test.c
+mkdir -p build/tests/kernel-foundation
+mkdir -p build/tests/phase2-phase3
+python3 tests/boot/test_usercopy_asm_contract.py
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -Iinclude -o build/tests/phase2-phase3/pci-enumeration-test tests/kernel/pci_enumeration_test.c drivers/pci/pci.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/phase2-phase3/pci-ide-qfs-test tests/kernel/pci_ide_qfs_test.c drivers/pci/pci.c drivers/storage/pci_ide.c drivers/block/ide_pio.c drivers/block/block.c fs/partition/mbr.c fs/qfs/qfs.c fs/vfs/vfs.c
+[USERCOPY ASM PASS] copy_from_user fault range encloses REP MOVSB
+[USERCOPY ASM PASS] copy_from_user fixup returns the fault status
+[USERCOPY ASM PASS] copy_from_user fault symbols are unique
+[USERCOPY ASM PASS] copy_to_user fault range encloses REP MOVSB
+[USERCOPY ASM PASS] copy_to_user fixup returns the fault status
+[USERCOPY ASM PASS] copy_to_user fault symbols are unique
+[USERCOPY ASM PASS] page-fault ISR accounts for the CPU-pushed error code
+[USERCOPY ASM PASS] validated fixup resumes through the saved exception frame
+[USERCOPY ASM PASS] only supervisor page faults enter the registered user-copy fixup
+[USERCOPY ASM PASS] C fixup validates vector, half-open instruction range and resume RIP
+[USERCOPY ASM PASS] C and assembly agree on the exception-resume sentinel
+[USERCOPY ASM PASS] kernel root is activated before the supervisor-fault self-test
+[USERCOPY ASM PASS] boot self-test exercises both read and write recovery directions
+[USERCOPY ASM PASS] boot failure path prints the numeric self-test status
+x86_64 fault-safe user-copy assembly contract: PASS
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/phase2-phase3/pci-msi-test tests/kernel/pci_msi_test.c drivers/pci/pci.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/phase2-phase3/pci-resource-test tests/kernel/pci_resource_test.c drivers/pci/pci.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Idrivers/pci -o build/tests/phase2-phase3/pci-mmio-intx-test tests/kernel/pci_mmio_intx_test.c drivers/pci/pci_mmio.c drivers/pci/pci_intx.c arch/x86_64/apic/ioapic.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -o build/tests/phase2-phase3/lapic-test tests/kernel/lapic_test.c arch/x86_64/apic/lapic.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/phase2-phase3/ioapic-test tests/kernel/ioapic_test.c arch/x86_64/apic/ioapic.c
+python3 tests/boot/test_qboot_source_contract.py
+[QBOOT SOURCE PASS] BIOS EDD capability probe
+[QBOOT SOURCE PASS] BIOS EDD signature validation
+[QBOOT SOURCE PASS] BIOS EDD packet-access validation
+[QBOOT SOURCE PASS] BIOS EDD packet read
+[QBOOT SOURCE PASS] BIOS bounded stage-2 retry count
+[QBOOT SOURCE PASS] BIOS disk interrupt
+[QBOOT SOURCE PASS] BIOS serial-debug failure marker
+[QBOOT SOURCE PASS] BIOS boot-sector size contract
+[QBOOT SOURCE PASS] BIOS boot signature
+[QBOOT SOURCE PASS] BIOS bounded transfer size
+[QBOOT SOURCE PASS] BIOS kernel-read retry count
+[QBOOT SOURCE PASS] BIOS E820 memory discovery
+[QBOOT SOURCE PASS] BIOS reserved-sector config read
+[QBOOT SOURCE PASS] BIOS invalid-config halt path
+[QBOOT SOURCE PASS] BIOS recovery-entry marker
+[QBOOT SOURCE PASS] BIOS normal/recovery menu
+[QBOOT SOURCE PASS] BIOS expected kernel CRC32
+[QBOOT SOURCE PASS] BIOS CRC failure halt path
+[QBOOT SOURCE PASS] BIOS CRC success marker
+[QBOOT SOURCE PASS] BIOS long-mode handoff marker
+[QBOOT SOURCE PASS] UEFI generic file-size bounds
+[QBOOT SOURCE PASS] UEFI kernel-file size limit
+[QBOOT SOURCE PASS] UEFI persistent config read
+[QBOOT SOURCE PASS] UEFI recovery handoff flag
+[QBOOT SOURCE PASS] UEFI normal/recovery menu
+[QBOOT SOURCE PASS] UEFI bounded boot-menu timeout
+[QBOOT SOURCE PASS] UEFI boot-menu timer interval
+[QBOOT SOURCE PASS] UEFI bounded file-read loop
+[QBOOT SOURCE PASS] UEFI zero-progress and over-read rejection
+[QBOOT SOURCE PASS] UEFI read-offset progress
+[QBOOT SOURCE PASS] UEFI bounded ExitBootServices attempts
+[QBOOT SOURCE PASS] UEFI bounded memory-map growth
+[QBOOT SOURCE PASS] UEFI fresh memory-map acquisition
+[QBOOT SOURCE PASS] UEFI ExitBootServices handoff
+[QBOOT SOURCE PASS] UEFI stale-MapKey retry handling
+[QBOOT SOURCE PASS] UEFI post-ExitBootServices contract
+[QBOOT SOURCE PASS] AP INIT IPI delivery
+[QBOOT SOURCE PASS] AP Startup IPI delivery
+[QBOOT SOURCE PASS] AP startup timeout path
+[QBOOT SOURCE PASS] LAPIC delivery-pending wait
+QBoot BIOS/UEFI source contract tests: PASS
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iboot/common -o build/tests/phase2-phase3/qboot-config-test tests/boot/qboot_config_test.c boot/common/qboot_config.c
+bash tools/ci/run_python_tests.sh
+===== CI: Python source/static and unit tests =====
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_service tests/services/test_qm_service.c services/manager/qm_service.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_ipc tests/ipc/test_qm_ipc.c ipc/message/qm_ipc.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_registry tests/services/test_qm_registry.c services/registry/qm_registry.c
+test_cli_compatibility (__main__.QBuildCoreTests.test_cli_compatibility) ... ok
+test_configuration_validates (__main__.QBuildCoreTests.test_configuration_validates) ... ok
+test_cycle_rejected (__main__.QBuildCoreTests.test_cycle_rejected) ... ok
+test_disable_blocks_dependents_and_cascade_works (__main__.QBuildCoreTests.test_disable_blocks_dependents_and_cascade_works) ... clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_log tests/services/test_qm_log.c services/logging/qm_log.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_init tests/services/test_qm_init.c init/startup/qm_init.c
+ok
+test_duplicate_module_rejected (__main__.QBuildCoreTests.test_duplicate_module_rejected) ... ok
+test_enable_requires_deps_unless_requested (__main__.QBuildCoreTests.test_enable_requires_deps_unless_requested) ... clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_cap tests/security/test_qm_cap.c security/capability/qm_cap.c
+ok
+test_failed_restore_rolls_back_to_pre_restore_state (__main__.QBuildCoreTests.test_failed_restore_rolls_back_to_pre_restore_state) ... ok
+test_firmware_specific_test_selection (__main__.QBuildCoreTests.test_firmware_specific_test_selection) ... ok
+test_module_change_rolls_back_when_full_planner_fails (__main__.QBuildCoreTests.test_module_change_rolls_back_when_full_planner_fails) ... ok
+test_report_output_is_machine_readable (__main__.QBuildCoreTests.test_report_output_is_machine_readable) ... ok
+test_restore_can_recover_invalid_working_config (__main__.QBuildCoreTests.test_restore_can_recover_invalid_working_config) ... clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_service_config tests/services/test_qm_service_config.c services/config/qm_service_config.c services/manager/qm_service.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Iservices/manager -Iservices/registry -Iservices/logging -Iservices/config -Iipc/message -Iinit/startup -Isecurity/capability -o build/tests/test_qm_system_integration tests/services/test_qm_system_integration.c services/manager/qm_service.c ipc/message/qm_ipc.c services/registry/qm_registry.c services/logging/qm_log.c init/startup/qm_init.c security/capability/qm_cap.c services/config/qm_service_config.c
+clang --target=i386-unknown-none -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c boot/bios/boot.S -o boot/bios/boot.o
+ok
+test_snapshot_path_traversal_rejected (__main__.QBuildCoreTests.test_snapshot_path_traversal_rejected) ... ok
+test_snapshot_restore_and_automatic_safety_snapshot (__main__.QBuildCoreTests.test_snapshot_restore_and_automatic_safety_snapshot) ... ok
+test_tampered_snapshot_is_rejected_without_mutation (__main__.QBuildCoreTests.test_tampered_snapshot_is_rejected_without_mutation) ... ok
+test_target_matrix_accepts_x86_64_uefi (__main__.QBuildCoreTests.test_target_matrix_accepts_x86_64_uefi) ... ok
+test_tracked_command_records_failure (__main__.QBuildCoreTests.test_tracked_command_records_failure) ... 已启用模块：MID, TOP
+已禁用模块：MID, TOP
+已启用模块：MID, TOP
+已启用模块：MID, TOP
+===== QBuild v1.0.0：failed-test =====
+命令：/usr/bin/python3 -c raise SystemExit(6)
+ok
+test_tracked_command_writes_log_and_result_report (__main__.QBuildCoreTests.test_tracked_command_writes_log_and_result_report) ... 
+QBuild 报告：build/qbuild/reports/20261217T120643133021408Z-3562-failed-test.json
+QBuild 日志：build/qbuild/reports/20261217T120643133021408Z-3562-failed-test.log
+QBuild 结果：FAILED
+===== QBuild v1.0.0：selftest =====
+命令：/usr/bin/python3 -c print('tracked-output')
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/boot/entry64.S -o arch/x86_64/boot/entry64.o
+tracked-output
+ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.221s
+
+OK
+
+QBuild 报告：build/qbuild/reports/20261217T120643159496936Z-3562-selftest.json
+QBuild 日志：build/qbuild/reports/20261217T120643159496936Z-3562-selftest.log
+QBuild 结果：PASSED
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/gdt/gdt_load.S -o arch/x86_64/gdt/gdt_load.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/ring3_entry.S -o arch/x86_64/cpu/ring3_entry.o
+[PASS] exactly one CPUID extended-leaf detection sequence
+[PASS] exactly one CPUID NX feature-bit test
+[PASS] NX-supported path enables LME and NXE
+[PASS] NX-unavailable fallback enables LME without NXE
+[PASS] CR0.PG and CR0.WP are enabled after EFER setup
+[PASS] extended CPUID query present
+[PASS] Multiboot EAX saved before CPUID
+[PASS] Multiboot EBX saved before CPUID
+[PASS] existing GDT load and long-mode far jump retained
+BIOS NXE static regression test: PASS
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/descriptor_tables.c -o arch/x86_64/cpu/descriptor_tables.o
+[PASS] tools/qemu_boot_test.sh requires all Phase 3 runtime markers
+[PASS] tools/qboot/test_bios_boot.sh requires all Phase 3 runtime markers
+[PASS] tools/qboot/test_uefi_boot.sh requires all Phase 3 runtime markers
+Phase 3 runtime and QBoot hardening marker contract: PASS
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/usercopy.S -o arch/x86_64/cpu/usercopy.o
+[PASS] QBoot enters 32-bit protected mode through selector 0x18
+[PASS] QBoot enters 64-bit long mode through selector 0x08
+[PASS] QBoot GDT uses 64-bit code at 0x08 and 32-bit code at 0x18
+[PASS] Multiboot bootstrap retains 64-bit code at selector 0x08
+[PASS] early IDT uses the actual current CS selector
+[PASS] early IDT no longer assumes a hard-coded loader selector
+[PASS] per-CPU GDT/TSS initialization is present
+[PASS] kernel GDT/TSS is active before replacing the early IDT
+[PASS] E820 entry-capacity exhaustion reaches the failure path
+[PASS] E820 capacity/API errors return carry to the boot caller
+QBoot GDT/early-IDT selector tests: PASS
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/switch.S -o arch/x86_64/cpu/switch.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/idt/idt.c -o arch/x86_64/idt/idt.o
+[QBOOT SOURCE PASS] BIOS EDD capability probe
+[QBOOT SOURCE PASS] BIOS EDD signature validation
+[QBOOT SOURCE PASS] BIOS EDD packet-access validation
+[QBOOT SOURCE PASS] BIOS EDD packet read
+[QBOOT SOURCE PASS] BIOS bounded stage-2 retry count
+[QBOOT SOURCE PASS] BIOS disk interrupt
+[QBOOT SOURCE PASS] BIOS serial-debug failure marker
+[QBOOT SOURCE PASS] BIOS boot-sector size contract
+[QBOOT SOURCE PASS] BIOS boot signature
+[QBOOT SOURCE PASS] BIOS bounded transfer size
+[QBOOT SOURCE PASS] BIOS kernel-read retry count
+[QBOOT SOURCE PASS] BIOS E820 memory discovery
+[QBOOT SOURCE PASS] BIOS reserved-sector config read
+[QBOOT SOURCE PASS] BIOS invalid-config halt path
+[QBOOT SOURCE PASS] BIOS recovery-entry marker
+[QBOOT SOURCE PASS] BIOS normal/recovery menu
+[QBOOT SOURCE PASS] BIOS expected kernel CRC32
+[QBOOT SOURCE PASS] BIOS CRC failure halt path
+[QBOOT SOURCE PASS] BIOS CRC success marker
+[QBOOT SOURCE PASS] BIOS long-mode handoff marker
+[QBOOT SOURCE PASS] UEFI generic file-size bounds
+[QBOOT SOURCE PASS] UEFI kernel-file size limit
+[QBOOT SOURCE PASS] UEFI persistent config read
+[QBOOT SOURCE PASS] UEFI recovery handoff flag
+[QBOOT SOURCE PASS] UEFI normal/recovery menu
+[QBOOT SOURCE PASS] UEFI bounded boot-menu timeout
+[QBOOT SOURCE PASS] UEFI boot-menu timer interval
+[QBOOT SOURCE PASS] UEFI bounded file-read loop
+[QBOOT SOURCE PASS] UEFI zero-progress and over-read rejection
+[QBOOT SOURCE PASS] UEFI read-offset progress
+[QBOOT SOURCE PASS] UEFI bounded ExitBootServices attempts
+[QBOOT SOURCE PASS] UEFI bounded memory-map growth
+[QBOOT SOURCE PASS] UEFI fresh memory-map acquisition
+[QBOOT SOURCE PASS] UEFI ExitBootServices handoff
+[QBOOT SOURCE PASS] UEFI stale-MapKey retry handling
+[QBOOT SOURCE PASS] UEFI post-ExitBootServices contract
+[QBOOT SOURCE PASS] AP INIT IPI delivery
+[QBOOT SOURCE PASS] AP Startup IPI delivery
+[QBOOT SOURCE PASS] AP startup timeout path
+[QBOOT SOURCE PASS] LAPIC delivery-pending wait
+QBoot BIOS/UEFI source contract tests: PASS
+[USERCOPY ASM PASS] copy_from_user fault range encloses REP MOVSB
+[USERCOPY ASM PASS] copy_from_user fixup returns the fault status
+[USERCOPY ASM PASS] copy_from_user fault symbols are unique
+[USERCOPY ASM PASS] copy_to_user fault range encloses REP MOVSB
+[USERCOPY ASM PASS] copy_to_user fixup returns the fault status
+[USERCOPY ASM PASS] copy_to_user fault symbols are unique
+[USERCOPY ASM PASS] page-fault ISR accounts for the CPU-pushed error code
+[USERCOPY ASM PASS] validated fixup resumes through the saved exception frame
+[USERCOPY ASM PASS] only supervisor page faults enter the registered user-copy fixup
+[USERCOPY ASM PASS] C fixup validates vector, half-open instruction range and resume RIP
+[USERCOPY ASM PASS] C and assembly agree on the exception-resume sentinel
+[USERCOPY ASM PASS] kernel root is activated before the supervisor-fault self-test
+[USERCOPY ASM PASS] boot self-test exercises both read and write recovery directions
+[USERCOPY ASM PASS] boot failure path prints the numeric self-test status
+x86_64 fault-safe user-copy assembly contract: PASS
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/exception.c -o arch/x86_64/interrupts/exception.o
+[PASS] reschedule vector is defined as 0xF2
+[PASS] idt.c declares the reschedule entry point
+[PASS] idt.c installs a gate for the reschedule vector
+[PASS] default unexpected-interrupt stub for 242 still exists
+[PASS] reschedule gate is installed after the default 242 stub
+[PASS] irq_entry.S pushes a well-formed frame and reuses irq_common
+[PASS] reschedule entry is defined next to the other LAPIC entries
+[PASS] irq.c dispatches the reschedule vector
+[PASS] reschedule handler acknowledges the LAPIC (EOI)
+[PASS] EOI happens before a potential context switch
+[PASS] reschedule handler clears the pending flag
+[PASS] reschedule handler only switches on a CPU that started its scheduler
+[PASS] reschedule sender does not IPI a CPU that is not running its scheduler
+LAPIC reschedule gate static regression test: PASS
+test_duplicate_execution_is_rejected (__main__.StressLogCheckerTest.test_duplicate_execution_is_rejected) ... ok
+test_firmware_escape_text_is_not_an_interleave (__main__.StressLogCheckerTest.test_firmware_escape_text_is_not_an_interleave) ... ok
+test_firmware_escape_text_with_real_interleave_is_still_rejected (__main__.StressLogCheckerTest.test_firmware_escape_text_with_real_interleave_is_still_rejected) ... ok
+test_healthy_run_passes (__main__.StressLogCheckerTest.test_healthy_run_passes) ... ok
+test_interleaved_line_is_rejected (__main__.StressLogCheckerTest.test_interleaved_line_is_rejected) ... ok
+test_lost_wakeup_is_rejected (__main__.StressLogCheckerTest.test_lost_wakeup_is_rejected) ... clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/excep.S -o arch/x86_64/interrupts/excep.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/pic.c -o arch/x86_64/interrupts/pic.o
+ok
+test_missing_ap_report_heartbeat_is_rejected (__main__.StressLogCheckerTest.test_missing_ap_report_heartbeat_is_rejected) ... clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/timer.c -o arch/x86_64/interrupts/timer.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq.c -o arch/x86_64/interrupts/irq.o
+ok
+test_missing_ap_scheduler_entry_is_rejected (__main__.StressLogCheckerTest.test_missing_ap_scheduler_entry_is_rejected) ... clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq_entry.S -o arch/x86_64/interrupts/irq_entry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/main.c -o kernel/core/main.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/boot_info.c -o kernel/core/boot_info.o
+ok
+test_missing_bound_heartbeat_is_rejected (__main__.StressLogCheckerTest.test_missing_bound_heartbeat_is_rejected) ... ok
+test_panic_is_rejected (__main__.StressLogCheckerTest.test_panic_is_rejected) ... ok
+test_stalled_cpu_is_rejected (__main__.StressLogCheckerTest.test_stalled_cpu_is_rejected) ... clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/init_registry.c -o kernel/core/init_registry.o
+ok
+test_truncated_run_is_rejected (__main__.StressLogCheckerTest.test_truncated_run_is_rejected) ... ok
+test_truncated_stress_line_is_rejected (__main__.StressLogCheckerTest.test_truncated_stress_line_is_rejected) ... clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/memory_ops.c -o kernel/core/memory_ops.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/physical/memory.c -o mm/physical/memory.o
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.602s
+
+OK
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/paging/paging.c -o mm/paging/paging.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/heap/heap.c -o mm/heap/heap.o
+draft-PR checker states (PASS/FAIL/UNKNOWN): PASS
+[CI PASS] Maintained Python test suite passed.
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/block.c -o drivers/block/block.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/ide_pio.c -o drivers/block/ide_pio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci.c -o drivers/pci/pci.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_mmio.c -o drivers/pci/pci_mmio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_intx.c -o drivers/pci/pci_intx.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/serial/serial.c -o drivers/serial/serial.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/storage/pci_ide.c -o drivers/storage/pci_ide.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/vfs/vfs.c -o fs/vfs/vfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/partition/mbr.c -o fs/partition/mbr.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/qfs/qfs.c -o fs/qfs/qfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_storage.c -o fs/core/fs_storage.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/ramfs/ramfs.c -o fs/ramfs/ramfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_init.c -o fs/core/fs_init.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c exec/elf/elf64.c -o exec/elf/elf64.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process.c -o kernel/core/process.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process_runtime.c -o kernel/core/process_runtime.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/user_access.c -o kernel/core/user_access.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/task.c -o sched/core/task.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_cpu.c -o sched/core/sched_cpu.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_stress.c -o sched/core/sched_stress.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/thread_manager.c -o sched/core/thread_manager.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/run_queue.c -o sched/core/run_queue.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/policies/round_robin.c -o sched/policies/round_robin.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/cpu_local.c -o arch/x86_64/smp/cpu_local.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/acpi_madt.c -o arch/x86_64/smp/acpi_madt.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_startup.c -o arch/x86_64/smp/ap_startup.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_trampoline.S -o arch/x86_64/smp/ap_trampoline.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/lapic.c -o arch/x86_64/apic/lapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/ioapic.c -o arch/x86_64/apic/ioapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/syscall.c -o kernel/syscall/syscall.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/x86_64_abi.c -o kernel/syscall/x86_64_abi.o
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -Imm/physical -o build/tests/host/memory-host-test tests/memory_host_test.c mm/physical/memory.c kernel/core/boot_info.c
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -I. -Imm/paging -o build/tests/host/paging-host-test tests/paging_host_test.c mm/paging/paging.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/heap/heap_host_test tests/memory/heap_host_test.c mm/heap/heap.c
+./build/tests/host/vfs-host-test
+PASS: VFS initializes with a directory root
+PASS: root accepts a child directory
+PASS: directory tree accepts nested directories
+PASS: directory accepts a file
+PASS: mount point directory is created
+PASS: absolute path lookup resolves nested files
+PASS: path lookup handles repeated separators and dot
+PASS: path lookup handles parent directory
+PASS: missing path returns not-found
+PASS: relative path is rejected
+PASS: VFS dispatches file writes
+PASS: VFS dispatches file reads
+PASS: directory enumeration returns first child
+PASS: directory enumeration detects end of directory
+PASS: filesystem registration succeeds
+PASS: duplicate filesystem registration is rejected
+PASS: RAM filesystem root accepts a file
+PASS: registered filesystem mounts successfully
+PASS: path lookup crosses a mount point
+PASS: unregistered filesystem cannot be mounted
+PASS: mount point cannot be mounted twice
+PASS: reading a directory is rejected
+PASS: unsupported create operation returns explicit error
+PASS: detached subtree can be assembled
+PASS: ancestor cannot be attached below its descendant
+PASS: detached mount tree can be assembled
+PASS: mounting a root below its own descendant is rejected
+PASS: detached filesystem root can be mounted once
+PASS: already attached filesystem root cannot be mounted twice
+VFS HOST TESTS PASSED
+./build/tests/host/ramfs-host-test
+[PASS] initialize VFS and RAMFS
+[PASS] RAMFS is VFS root
+[PASS] create directory
+[PASS] reject duplicate directory
+[PASS] create file
+[PASS] lookup file by absolute path
+[PASS] write file
+[PASS] read back file contents
+[PASS] sparse write
+[PASS] read sparse region
+[PASS] sparse gap is zero-filled
+[PASS] read beyond EOF
+[PASS] reject write beyond capacity
+[PASS] reject removal of non-empty directory
+[PASS] remove file
+[PASS] removed file is no longer visible
+[PASS] remove empty directory
+[PASS] removed directory is no longer visible
+
+RAMFS TESTS PASSED
+./build/tests/host/qfs-host-test
+[PASS] register memory-backed block device
+[PASS] format QFS partition
+[PASS] mount formatted QFS
+[PASS] obtain QFS root
+[PASS] initialize VFS with QFS root
+[PASS] register QFS filesystem
+[PASS] create persistent file
+[PASS] obtain created file node
+[PASS] write initial file contents
+[PASS] write data beyond the first two sectors
+[PASS] read file including sparse gap
+[PASS] verify read did not cross buffer boundaries
+[PASS] verify initial data
+[PASS] verify sparse gap is zero-filled
+[PASS] verify data in the third sector
+[PASS] unmount QFS
+[PASS] remount QFS from the same disk image
+[PASS] obtain QFS root after remount
+[PASS] reinitialize VFS after remount
+[PASS] register QFS after remount
+[PASS] find file after remount
+[PASS] obtain persistent file node
+[PASS] read persistent file after remount
+[PASS] verify remount read did not cross buffer boundaries
+[PASS] verify contents survived unmount and remount
+[PASS] verify sparse gap survived remount
+[PASS] final QFS unmount
+[PASS] reject allocated data block without inode owner
+[PASS] reject bitmap allocation beyond partition boundary
+[PASS] mount succeeds after restoring valid bitmap
+[PASS] unmount after bitmap corruption tests
+[PASS] unregister test block device
+
+QFS PERSISTENCE TESTS PASSED
+./build/tests/host/interface-header-test
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/kernel-foundation tests/kernel/kernel_foundation_test.c kernel/core/boot_info.c kernel/core/init_registry.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/init-failure tests/kernel/init_failure_test.c kernel/core/boot_info.c kernel/core/init_registry.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/syscall tests/syscall/syscall_test.c kernel/syscall/syscall.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/boot-info-multiboot tests/kernel/boot_info_multiboot_test.c kernel/core/boot_info.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/boot-info-uefi tests/kernel/boot_info_uefi_test.c kernel/core/boot_info.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/kernel-foundation/config-capabilities tests/kernel/config_capabilities_test.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/phase2-phase3/elf64-test tests/exec/elf64_test.c exec/elf/elf64.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/phase2-phase3/process-test tests/kernel/process_test.c kernel/core/process.c
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -I. -Iinclude -Imm/paging -Imm/physical -o build/tests/phase2-phase3/process-runtime-test tests/kernel/process_runtime_test.c kernel/core/process_runtime.c kernel/core/user_access.c kernel/core/process.c exec/elf/elf64.c mm/paging/paging.c mm/heap/heap.c
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o build/tests/phase2-phase3/scheduler-aspace-test tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -pthread -o build/tests/phase2-phase3/smp-scheduler-test tests/kernel/smp_scheduler_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -o build/tests/phase2-phase3/thread-lifecycle-test tests/kernel/thread_lifecycle_test.c sched/core/thread_manager.c
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -Iinclude -o build/tests/phase2-phase3/block-device-test tests/kernel/block_device_test.c drivers/block/block.c
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -I. -Iinclude -Imm/paging -o build/tests/phase2-phase3/user-access-fault-test tests/kernel/user_access_fault_test.c kernel/core/user_access.c mm/paging/paging.c
+clang -std=c11 -Wall -Wextra -Werror -Iinclude -o build/tests/phase2-phase3/syscall-x86-64-abi-test tests/syscall/x86_64_abi_test.c kernel/syscall/x86_64_abi.c
+clang -std=c11 -Wall -Wextra -Werror -pthread -DQM_SPINLOCK_HOST_TEST -Iinclude -o build/tests/phase2-phase3/smp-primitives-test tests/kernel/smp_primitives_test.c arch/x86_64/smp/cpu_local.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -o build/tests/phase2-phase3/ap-startup-test tests/kernel/ap_startup_test.c arch/x86_64/smp/ap_startup.c
+clang -std=c11 -Wall -Wextra -Werror -pthread -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -o build/tests/phase2-phase3/percpu-run-queue-test tests/kernel/percpu_run_queue_test.c sched/core/run_queue.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -o build/tests/phase2-phase3/x86_64-tss-descriptor-test tests/kernel/x86_64_tss_descriptor_test.c arch/x86_64/cpu/descriptor_tables.c
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -o build/tests/phase2-phase3/acpi-madt-test tests/kernel/acpi_madt_test.c arch/x86_64/smp/acpi_madt.c
+clang -std=c11 -Wall -Wextra -Werror -I. -o build/tests/phase2-phase3/scheduler-policy-test tests/scheduler/round_robin_policy_test.c sched/policies/round_robin.c
+./build/tests/phase2-phase3/pci-enumeration-test
+PCI bridge topology, multifunction, BAR probing and driver binding: PASS
+./build/tests/phase2-phase3/pci-ide-qfs-test
+PCI IDE binding, block registration, MBR scan and QFS mount: PASS
+./build/tests/phase2-phase3/pci-msi-test
+PCI MSI/MSI-X capability discovery and programming tests: PASS
+./build/tests/phase2-phase3/pci-resource-test
+PCI BAR resource reserve, align, conflict and release tests: PASS
+./build/tests/phase2-phase3/pci-mmio-intx-test
+PCI MMIO mapping, release tracking and INTx routing: PASS
+./build/tests/phase2-phase3/lapic-test
+Local APIC xAPIC register, MSR, EOI, IPI and failure-path tests: PASS
+./build/tests/phase2-phase3/ioapic-test
+IOAPIC GSI bounds, polarity, trigger, destination, mask and error tests: PASS
+./build/tests/phase2-phase3/qboot-config-test
+QBoot persistent config format tests: PASS
+ld.lld -m elf_x86_64 -z max-page-size=0x1000 -T linker64.ld -nostdlib -static -o kernel64.elf arch/x86_64/boot/entry64.o arch/x86_64/gdt/gdt_load.o arch/x86_64/cpu/ring3_entry.o arch/x86_64/cpu/descriptor_tables.o arch/x86_64/cpu/usercopy.o arch/x86_64/cpu/switch.o arch/x86_64/idt/idt.o arch/x86_64/interrupts/exception.o arch/x86_64/interrupts/excep.o arch/x86_64/interrupts/pic.o arch/x86_64/interrupts/timer.o arch/x86_64/interrupts/irq.o arch/x86_64/interrupts/irq_entry.o kernel/core/main.o kernel/core/boot_info.o kernel/core/init_registry.o kernel/core/memory_ops.o mm/physical/memory.o mm/paging/paging.o mm/heap/heap.o drivers/block/block.o drivers/block/ide_pio.o drivers/pci/pci.o drivers/pci/pci_mmio.o drivers/pci/pci_intx.o drivers/serial/serial.o drivers/storage/pci_ide.o fs/vfs/vfs.o fs/partition/mbr.o fs/qfs/qfs.o fs/core/fs_storage.o fs/ramfs/ramfs.o fs/core/fs_init.o exec/elf/elf64.o kernel/core/process.o kernel/core/process_runtime.o kernel/core/user_access.o sched/core/task.o sched/core/sched_cpu.o sched/core/sched_stress.o sched/core/thread_manager.o sched/core/run_queue.o sched/policies/round_robin.o arch/x86_64/smp/cpu_local.o arch/x86_64/smp/acpi_madt.o arch/x86_64/smp/ap_startup.o arch/x86_64/smp/ap_trampoline.o arch/x86_64/apic/lapic.o arch/x86_64/apic/ioapic.o kernel/syscall/syscall.o kernel/syscall/x86_64_abi.o
+===== build/tests/test_qm_service =====
+[PASS] qm_service_register( "app", app_start, app_stop, app_deps, 1 ) == QM_SERVICE_OK
+[PASS] qm_service_register( "network", network_start, network_stop, network_deps, 1 ) == QM_SERVICE_OK
+[PASS] qm_service_register( "base", base_start, base_stop, NULL, 0 ) == QM_SERVICE_OK
+[PASS] qm_service_register( "base", base_start, base_stop, NULL, 0 ) == QM_SERVICE_ERR_DUPLICATE
+[PASS] qm_service_count() == 3
+[PASS] qm_service_start("app") == QM_SERVICE_ERR_DEPENDENCY
+[PASS] qm_service_start_all() == QM_SERVICE_OK
+[PASS] base_started == 1
+[PASS] network_started == 1
+[PASS] app_started == 1
+[PASS] qm_service_stop("base") == QM_SERVICE_ERR_IN_USE
+[PASS] qm_service_stop_all() == QM_SERVICE_OK
+[PASS] stop_count == 3
+[PASS] stop_order[0] == 3
+[PASS] stop_order[1] == 2
+[PASS] stop_order[2] == 1
+[PASS] qm_service_get_state("base", &state) == QM_SERVICE_OK
+[PASS] state == QM_SERVICE_STOPPED
+[PASS] qm_service_register( "bad", failing_start, NULL, NULL, 0 ) == QM_SERVICE_OK
+[PASS] qm_service_start_all() == QM_SERVICE_ERR_CALLBACK
+[PASS] qm_service_get_error("bad", &error) == QM_SERVICE_OK
+[PASS] error == -123
+[PASS] qm_service_register( "a", dummy_start, NULL, a_deps, 1 ) == QM_SERVICE_OK
+[PASS] qm_service_register( "b", dummy_start, NULL, b_deps, 1 ) == QM_SERVICE_OK
+[PASS] qm_service_start_all() == QM_SERVICE_ERR_CYCLE
+[PASS] qm_service_register( "x", dummy_start, NULL, deps, 1 ) == QM_SERVICE_OK
+[PASS] qm_service_start_all() == QM_SERVICE_ERR_DEPENDENCY
+
+All service manager regression tests passed.
+===== build/tests/test_qm_ipc =====
+[PASS] qm_ipc_endpoint_create(&a) == QM_IPC_OK
+[PASS] qm_ipc_endpoint_create(&b) == QM_IPC_OK
+[PASS] a != b
+[PASS] qm_ipc_endpoint_count() == 2
+[PASS] qm_ipc_receive(b, &message) == QM_IPC_ERR_EMPTY
+[PASS] qm_ipc_send( a, b, 100, payload, sizeof(payload) ) == QM_IPC_OK
+[PASS] qm_ipc_pending(b) == 1
+[PASS] qm_ipc_receive(b, &message) == QM_IPC_OK
+[PASS] message.sender == a
+[PASS] message.type == 100
+[PASS] message.length == sizeof(payload)
+[PASS] memcmp( message.data, payload, sizeof(payload) ) == 0
+[PASS] qm_ipc_pending(b) == 0
+[PASS] qm_ipc_send( a, b, 1, payload, QM_IPC_DATA_SIZE + 1 ) == QM_IPC_ERR_TOO_LARGE
+[PASS] qm_ipc_endpoint_destroy(a) == QM_IPC_OK
+[PASS] qm_ipc_send( a, b, 1, payload, sizeof(payload) ) == QM_IPC_ERR_NOT_FOUND
+[PASS] qm_ipc_endpoint_destroy(b) == QM_IPC_OK
+[PASS] qm_ipc_endpoint_count() == 0
+
+All IPC tests passed.
+===== build/tests/test_qm_registry =====
+[PASS] qm_registry_register("logger", 10) == QM_REGISTRY_OK
+[PASS] qm_registry_register("network", 20) == QM_REGISTRY_OK
+[PASS] qm_registry_count() == 2
+[PASS] qm_registry_register("logger", 30) == QM_REGISTRY_ERR_EXISTS
+[PASS] qm_registry_lookup("logger", &endpoint) == QM_REGISTRY_OK
+[PASS] endpoint == 10
+[PASS] qm_registry_lookup("missing", &endpoint) == QM_REGISTRY_ERR_NOT_FOUND
+[PASS] qm_registry_register("invalid", 0) == QM_REGISTRY_ERR_INVALID
+[PASS] qm_registry_unregister("logger") == QM_REGISTRY_OK
+[PASS] qm_registry_lookup("logger", &endpoint) == QM_REGISTRY_ERR_NOT_FOUND
+[PASS] qm_registry_count() == 1
+
+All registry tests passed.
+===== build/tests/test_qm_log =====
+[PASS] qm_log_count() == 0
+[PASS] qm_log_read(&record) == -2
+[PASS] qm_log_write( QM_LOG_INFO, "kernel", "system started" ) == 0
+[PASS] qm_log_write( QM_LOG_ERROR, "memory", "allocation failed" ) == 0
+[PASS] qm_log_count() == 2
+[PASS] qm_log_read(&record) == 0
+[PASS] record.sequence == 1
+[PASS] record.level == QM_LOG_INFO
+[PASS] strcmp(record.tag, "kernel") == 0
+[PASS] strcmp(record.message, "system started") == 0
+[PASS] qm_log_read(&record) == 0
+[PASS] record.sequence == 2
+[PASS] record.level == QM_LOG_ERROR
+[PASS] qm_log_read(&record) == -2
+[PASS] qm_log_write( (qm_log_level_t)99, "test", "invalid" ) == -1
+[PASS] qm_log_write( QM_LOG_INFO, NULL, "invalid" ) == -1
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_write( QM_LOG_DEBUG, "test", "ring buffer" ) == 0
+[PASS] qm_log_count() == QM_LOG_CAPACITY
+[PASS] qm_log_dropped() == 5
+[PASS] qm_log_read(&record) == 0
+[PASS] record.sequence == 6
+[PASS] strcmp( qm_log_level_name(QM_LOG_WARN), "WARN" ) == 0
+
+All logging tests passed.
+===== build/tests/test_qm_init =====
+[PASS] qm_init tests
+===== build/tests/test_qm_cap =====
+[PASS] qm_cap tests
+===== build/tests/test_qm_service_config =====
+[PASS] qm_service_config tests
+===== build/tests/test_qm_system_integration =====
+[PASS] qm_system_integration tests
+./build/tests/host/memory-host-test
+./build/tests/host/paging-host-test
+PASS: caller reservation accepted before init
+PASS: initialization accepts a valid Multiboot map
+PASS: initial free and managed counts agree
+PASS: overlapping usable ranges are preserved without double-counting pages
+PASS: low-memory/zero page cannot be freed
+PASS: caller-reserved page cannot be freed
+PASS: allocator self-test covers alloc/free/double-free
+PASS: page allocation succeeds
+PASS: allocator skips the first 2 MiB and kernel image
+PASS: runtime reservation accepted for a free page
+PASS: runtime reservation decrements free count once
+PASS: runtime reservation decrements managed count once
+PASS: runtime-reserved page cannot be freed
+PASS: reservation cannot silently invalidate a live allocation
+PASS: allocated page can be freed
+PASS: double-free is rejected
+PASS: second initialization succeeds with changed kernel range
+PASS: caller reservation survives reinitialization
+PASS: self-test passes after reinitialization
+PASS: former kernel range becomes usable after boot reservation rebuild
+PASS: page from former kernel range can be freed
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: repeated initialization does not leak boot reservation slots
+PASS: invalid map address rejected
+PASS: failed parse clears active allocator state
+PASS: allocation rejected after failed parse
+PASS: malformed entry length rejected
+PASS: failed initialization rolls back active state
+PASS: overflowing type-1 memory range rejected
+PASS: overflowing range leaves allocator disabled
+ALL TESTS PASSED
+./build/tests/memory/memory_overlap_test
+PASS: non-usable reserved page cannot be freed
+PASS: non-usable overlap takes precedence
+ALL OVERLAP TESTS PASSED
+./build/tests/memory/memory_boot_info_test
+Paging self-test and isolated address-space tests: PASS
+./build/tests/heap/heap_host_test
+PMM normalized Boot Info tests: PASS
+===== build/tests/kernel-foundation/kernel-foundation =====
+Kernel boot-info and init-registry tests: PASS
+===== build/tests/kernel-foundation/init-failure =====
+Kernel init failure propagation test: PASS
+===== build/tests/kernel-foundation/syscall =====
+System-call ABI v1 registry and dispatch tests: PASS
+===== build/tests/kernel-foundation/boot-info-multiboot =====
+Multiboot v1 to Boot Info adapter tests: PASS
+===== build/tests/kernel-foundation/boot-info-uefi =====
+UEFI memory-map to QBoot protocol tests: PASS
+===== build/tests/kernel-foundation/config-capabilities =====
+Kernel capability defaults: PASS (SMP/full preemption disabled until complete)
+./build/tests/phase2-phase3/elf64-test
+ELF64 loader batch hardening and rollback tests: PASS
+./build/tests/phase2-phase3/process-test
+Process metadata lifecycle, block/wake and validation tests: PASS
+./build/tests/phase2-phase3/process-runtime-test
+ELF runtime, user-copy, context validation, parent/wait and user-exception isolation: PASS
+./build/tests/phase2-phase3/scheduler-aspace-test
+Scheduler process-slot, block/wake, CR3 and PIT-preemption tests: PASS
+./build/tests/phase2-phase3/smp-scheduler-test
+[PASS] qm_heap_init() == QM_OK
+[PASS] qm_heap_init() == QM_ERR_BUSY
+[PASS] a != NULL
+[PASS] b != NULL
+[PASS] ((uintptr_t)a & (QM_HEAP_ALIGNMENT - 1U)) == 0
+[PASS] ((uintptr_t)b & (QM_HEAP_ALIGNMENT - 1U)) == 0
+[PASS] qm_heap_get_stats(&stats) == QM_OK
+[PASS] stats.allocated_blocks == 2
+[PASS] stats.free_blocks >= 1
+[PASS] kfree(a) == QM_OK
+[PASS] kfree(b) == QM_OK
+[PASS] memory != NULL
+[PASS] all_zero
+[PASS] kfree(memory) == QM_OK
+[PASS] kfree(memory) == QM_ERR_STATE
+[PASS] kfree(memory + QM_HEAP_ALIGNMENT) == QM_ERR_INVALID
+[PASS] kcalloc((qm_size_t)-1, 2) == NULL
+[PASS] kmalloc(0) == NULL
+[PASS] kfree(&foreign) == QM_ERR_INVALID
+[PASS] kfree(NULL) == QM_OK
+[PASS] a != NULL && b != NULL && c != NULL
+[PASS] qm_heap_get_stats(&before) == QM_OK
+[PASS] kfree(a) == QM_OK
+[PASS] kfree(c) == QM_OK
+[PASS] kfree(b) == QM_OK
+[PASS] qm_heap_get_stats(&after) == QM_OK
+[PASS] after.free_blocks == 1
+[PASS] after.free_bytes > before.free_bytes
+[PASS] after.largest_free_block == after.free_bytes
+[PASS] count > 0
+[PASS] kmalloc(128) == NULL
+[PASS] freed_all
+[PASS] qm_heap_get_stats(&stats) == QM_OK
+[PASS] stats.free_blocks == 1
+[PASS] stats.allocated_blocks == 0
+Kernel heap host tests: PASS
+./build/tests/phase2-phase3/thread-lifecycle-test
+Kernel process/thread create, block, wake, exit, join and reap: PASS
+./build/tests/phase2-phase3/block-device-test
+Block device registration, permissions, bounds, I/O and flush: PASS
+./build/tests/phase2-phase3/user-access-fault-test
+Fault-safe user-copy exception fixup tests: PASS
+./build/tests/phase2-phase3/syscall-x86-64-abi-test
+x86_64 syscall trap-frame ABI tests: PASS
+./build/tests/phase2-phase3/smp-primitives-test
+Per-CPU scheduler state, affinity and cross-core reschedule: PASS
+./build/tests/phase2-phase3/ap-startup-test
+AP INIT/SIPI bounded startup handshake tests: PASS
+./build/tests/phase2-phase3/percpu-run-queue-test
+Per-CPU run queue bounds, stealing and concurrent stress: PASS
+SMP per-CPU registry and concurrent spinlock tests: PASS
+./build/tests/phase2-phase3/x86_64-tss-descriptor-test
+./build/tests/phase2-phase3/acpi-madt-test
+x86_64 per-CPU TSS descriptor tests: PASS
+ACPI RSDP/XSDT/MADT checksum, xAPIC/x2APIC discovery and bounds tests: PASS
+./build/tests/phase2-phase3/scheduler-policy-test
+Round-robin scheduler policy tests: PASS
+llvm-objcopy -O binary kernel64.elf kernel64.bin
+llvm-objcopy -I binary -O elf32-i386 -B i386 kernel64.bin kernel64.o
+QBOOT_DEFAULT_ENTRY="normal" bash tools/qboot/build_bios_image.sh
+ld.lld -m elf_i386 -T linker32.ld -nostdlib -static -o kernel.elf boot/bios/boot.o kernel64.o
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (344 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0x5F5FA72B
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 176128 bytes (344 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/qboot/qboot-bios.img (185344 bytes)
+python3 tests/boot/test_phase3_runtime_markers.py
+[PASS] tools/qemu_boot_test.sh requires all Phase 3 runtime markers
+[PASS] tools/qboot/test_bios_boot.sh requires all Phase 3 runtime markers
+[PASS] tools/qboot/test_uefi_boot.sh requires all Phase 3 runtime markers
+Phase 3 runtime and QBoot hardening marker contract: PASS
+python3 tests/boot/test_bios_nxe.py
+[PASS] exactly one CPUID extended-leaf detection sequence
+[PASS] exactly one CPUID NX feature-bit test
+[PASS] NX-supported path enables LME and NXE
+[PASS] NX-unavailable fallback enables LME without NXE
+[PASS] CR0.PG and CR0.WP are enabled after EFER setup
+[PASS] extended CPUID query present
+[PASS] Multiboot EAX saved before CPUID
+[PASS] Multiboot EBX saved before CPUID
+[PASS] existing GDT load and long-mode far jump retained
+BIOS NXE static regression test: PASS
+python3 tests/boot/test_qboot_gdt.py
+[PASS] QBoot enters 32-bit protected mode through selector 0x18
+[PASS] QBoot enters 64-bit long mode through selector 0x08
+[PASS] QBoot GDT uses 64-bit code at 0x08 and 32-bit code at 0x18
+[PASS] Multiboot bootstrap retains 64-bit code at selector 0x08
+[PASS] early IDT uses the actual current CS selector
+[PASS] early IDT no longer assumes a hard-coded loader selector
+[PASS] per-CPU GDT/TSS initialization is present
+[PASS] kernel GDT/TSS is active before replacing the early IDT
+[PASS] E820 entry-capacity exhaustion reaches the failure path
+[PASS] E820 capacity/API errors return carry to the boot caller
+QBoot GDT/early-IDT selector tests: PASS
+bash tools/verify_boot.sh
+[BOOT PASS] Multiboot header offset = 0x1000
+[BOOT PASS] Multiboot flags = 0x2
+[BOOT PASS] 64 位文件映像与 BSS 没有重叠
+[BOOT PASS] kernel64.bin = 176128 bytes
+[BOOT PASS] BSS = 0x22b000 .. 0x4b6000
+[BOOT PASS] 启动链静态检查全部通过
+bash tools/qboot/test_bios_boot.sh
+[FRESH BUILD] Rebuilding BIOS kernel and image.
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/boot/entry64.S -o arch/x86_64/boot/entry64.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/gdt/gdt_load.S -o arch/x86_64/gdt/gdt_load.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/ring3_entry.S -o arch/x86_64/cpu/ring3_entry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/descriptor_tables.c -o arch/x86_64/cpu/descriptor_tables.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/usercopy.S -o arch/x86_64/cpu/usercopy.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/switch.S -o arch/x86_64/cpu/switch.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/idt/idt.c -o arch/x86_64/idt/idt.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/exception.c -o arch/x86_64/interrupts/exception.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/excep.S -o arch/x86_64/interrupts/excep.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/pic.c -o arch/x86_64/interrupts/pic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/timer.c -o arch/x86_64/interrupts/timer.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq.c -o arch/x86_64/interrupts/irq.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq_entry.S -o arch/x86_64/interrupts/irq_entry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/main.c -o kernel/core/main.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/boot_info.c -o kernel/core/boot_info.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/init_registry.c -o kernel/core/init_registry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/memory_ops.c -o kernel/core/memory_ops.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/physical/memory.c -o mm/physical/memory.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/paging/paging.c -o mm/paging/paging.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/heap/heap.c -o mm/heap/heap.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/block.c -o drivers/block/block.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/ide_pio.c -o drivers/block/ide_pio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci.c -o drivers/pci/pci.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_mmio.c -o drivers/pci/pci_mmio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_intx.c -o drivers/pci/pci_intx.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/serial/serial.c -o drivers/serial/serial.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/storage/pci_ide.c -o drivers/storage/pci_ide.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/vfs/vfs.c -o fs/vfs/vfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/partition/mbr.c -o fs/partition/mbr.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/qfs/qfs.c -o fs/qfs/qfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_storage.c -o fs/core/fs_storage.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/ramfs/ramfs.c -o fs/ramfs/ramfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_init.c -o fs/core/fs_init.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c exec/elf/elf64.c -o exec/elf/elf64.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process.c -o kernel/core/process.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process_runtime.c -o kernel/core/process_runtime.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/user_access.c -o kernel/core/user_access.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/task.c -o sched/core/task.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_cpu.c -o sched/core/sched_cpu.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_stress.c -o sched/core/sched_stress.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/thread_manager.c -o sched/core/thread_manager.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/run_queue.c -o sched/core/run_queue.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/policies/round_robin.c -o sched/policies/round_robin.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/cpu_local.c -o arch/x86_64/smp/cpu_local.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/acpi_madt.c -o arch/x86_64/smp/acpi_madt.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_startup.c -o arch/x86_64/smp/ap_startup.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_trampoline.S -o arch/x86_64/smp/ap_trampoline.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/lapic.c -o arch/x86_64/apic/lapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/ioapic.c -o arch/x86_64/apic/ioapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/syscall.c -o kernel/syscall/syscall.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/x86_64_abi.c -o kernel/syscall/x86_64_abi.o
+ld.lld -m elf_x86_64 -z max-page-size=0x1000 -T linker64.ld -nostdlib -static -o kernel64.elf arch/x86_64/boot/entry64.o arch/x86_64/gdt/gdt_load.o arch/x86_64/cpu/ring3_entry.o arch/x86_64/cpu/descriptor_tables.o arch/x86_64/cpu/usercopy.o arch/x86_64/cpu/switch.o arch/x86_64/idt/idt.o arch/x86_64/interrupts/exception.o arch/x86_64/interrupts/excep.o arch/x86_64/interrupts/pic.o arch/x86_64/interrupts/timer.o arch/x86_64/interrupts/irq.o arch/x86_64/interrupts/irq_entry.o kernel/core/main.o kernel/core/boot_info.o kernel/core/init_registry.o kernel/core/memory_ops.o mm/physical/memory.o mm/paging/paging.o mm/heap/heap.o drivers/block/block.o drivers/block/ide_pio.o drivers/pci/pci.o drivers/pci/pci_mmio.o drivers/pci/pci_intx.o drivers/serial/serial.o drivers/storage/pci_ide.o fs/vfs/vfs.o fs/partition/mbr.o fs/qfs/qfs.o fs/core/fs_storage.o fs/ramfs/ramfs.o fs/core/fs_init.o exec/elf/elf64.o kernel/core/process.o kernel/core/process_runtime.o kernel/core/user_access.o sched/core/task.o sched/core/sched_cpu.o sched/core/sched_stress.o sched/core/thread_manager.o sched/core/run_queue.o sched/policies/round_robin.o arch/x86_64/smp/cpu_local.o arch/x86_64/smp/acpi_madt.o arch/x86_64/smp/ap_startup.o arch/x86_64/smp/ap_trampoline.o arch/x86_64/apic/lapic.o arch/x86_64/apic/ioapic.o kernel/syscall/syscall.o kernel/syscall/x86_64_abi.o
+llvm-objcopy -O binary kernel64.elf kernel64.bin
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (344 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0x5F5FA72B
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 176128 bytes (344 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/qboot/qboot-bios.img (185344 bytes)
+[FRESH BUILD PASS] Mode: bios
+[FRESH BUILD PASS] Manifest: /home/runner/work/qmjyOS/qmjyOS/build/test-evidence/qboot-bios/build-20261217-120647-3978.txt
+[FRESH BUILD PASS] Build log: /home/runner/work/qmjyOS/qmjyOS/build/test-evidence/qboot-bios/build-20261217-120647-3978.txt.build.log
+mode=bios
+timestamp=2026-12-17T12:06:49Z
+git_head=116066c6c7ea460ef029515458fa76141d83f497
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+8df8f059450566eedddf069ca69f9a3f83cbb0bede56747cf9e5f0bab2d80c90  kernel64.elf
+c357c334568a85fa4a10c9391138bdc64e03c5484f8f34e8f8f8bc53d4359a7f  kernel64.bin
+03fd3ad3a57d90e1d320789d65dd8b8276c93ad65d82a92ab83acf2bbcc76635  build/qboot/qboot-bios.img
+[QBOOT TEST] Booting from BIOS IDE disk...
+qemu-system-x86_64: terminating on signal 15 from pid 4133 (timeout)
+[QBOOT TEST PASS] QBOOT_STAGE2_OK
+[QBOOT TEST PASS] QBOOT_E820_OK
+[QBOOT TEST PASS] QBOOT_KERNEL_LOADED
+[QBOOT TEST PASS] QBOOT_LONG_MODE_HANDOFF
+[QBOOT TEST PASS] Hello, x86_64 kernel!
+[QBOOT TEST PASS] [Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[QBOOT TEST PASS] Physical page allocator: initialized from Multiboot mmap.
+[QBOOT TEST PASS] [Ring 3] Basic privilege transition: PASS.
+[QBOOT TEST PASS] [Ring 3] User process tasks configured: PASS.
+[QBOOT TEST PASS] [Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[QBOOT TEST PASS] [Ring 3] Private CR3 activated. Entering CPL3.
+[QBOOT TEST PASS] [Ring 3] Checked write syscall via user-copy: PASS.
+[QBOOT TEST PASS] [Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS.
+[QBOOT TEST PASS] [Ring 3] ELF process exit and page reclamation: PASS.
+[QBOOT TEST PASS] Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[QBOOT TEST PASS] Starting unified preemptive task scheduler.
+[QBOOT TEST PASS] [task A] running
+[QBOOT TEST PASS] [task B] running
+[QBOOT TEST PASS] BIOS disk boot and kernel runtime verified.
+[QBOOT TEST] Runtime evidence retained: build/test-evidence/qboot-bios
+bash tools/qboot/test_qfs_ide.sh
+[QFS IDE TEST] Building independent test kernels.
+模块配置与依赖完整性：PASS
+循环依赖检测：PASS
+模块状态清单：PASS
+源码映射存在性：PASS
+对象文件映射唯一性：PASS
+启用模块依赖检查：PASS
+模块总数：59
+源码已映射模块：26
+当前计划模块：21
+状态统计：implemented=1, experimental=26, planned=32
+[QFS IDE BUILD] Compiling isolated common objects.
+[QFS IDE BUILD] Compiling test mode 1.
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (304 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0x7542C404
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 155648 bytes (304 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/phase12-unified/qfs-ide-20261217-120709-4165/format/qboot-bios.img (164864 bytes)
+[QFS IDE BUILD PASS] format
+[QFS IDE BUILD] Compiling test mode 2.
+tests/qfs_ide_test_main.c:59:13: warning: unused function 'qfs_log_int' [-Wunused-function]
+   59 | static void qfs_log_int(const char *prefix, int value)
+      |             ^~~~~~~~~~~
+1 warning generated.
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (304 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0xE5AE6418
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 155648 bytes (304 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/phase12-unified/qfs-ide-20261217-120709-4165/verify/qboot-bios.img (164864 bytes)
+[QFS IDE BUILD PASS] verify
+[QFS IDE BUILD PASS] Format and verify images generated.
+[QFS IDE BUILD PASS] Normal kernel objects were not modified.
+[QFS IDE TEST] Build manifest: build/phase12-unified/qfs-ide-20261217-120709-4165/qfs-build-manifest.txt
+mode=qfs-ide
+timestamp=2026-12-17T12:07:14Z
+git_head=116066c6c7ea460ef029515458fa76141d83f497
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+3c39568b557a640555624536ee71ce90a3c9e2413e0cd576c3227a1af22faf88  build/phase12-unified/qfs-ide-20261217-120709-4165/build/format/kernel64.elf
+d500dce3aa96741264904c274733f3c4461f839f7871e709b696d40d6892662b  build/phase12-unified/qfs-ide-20261217-120709-4165/build/format/kernel64.bin
+21a060813b63fbe8660187b8187cc7050a87b725d7cfd4894a8e459f63adebc1  build/phase12-unified/qfs-ide-20261217-120709-4165/build/verify/kernel64.elf
+9d36cf18270d94bf06c9fed1fe6be7f218793169b1647d9d9c5c9291afaf4d6b  build/phase12-unified/qfs-ide-20261217-120709-4165/build/verify/kernel64.bin
+e3dcd62b8cf4f3e7512cd6e433abe8e2ca06eb03255fc204002f2cf971d23a0a  build/phase12-unified/qfs-ide-20261217-120709-4165/format/qboot-bios.img
+81999b4e23221baba198d11c3f7826e125a7b7c401bd394cbdf373669052b00b  build/phase12-unified/qfs-ide-20261217-120709-4165/verify/qboot-bios.img
+[QFS IDE TEST] Creating isolated 16 MiB secondary disk.
+[QFS IDE TEST] Starting format QEMU boot.
+qemu-system-x86_64: terminating on signal 15 from pid 4493 (timeout)
+[QFS IDE TEST PASS] QBOOT_STAGE2_OK
+[QFS IDE TEST PASS] QBOOT_E820_OK
+[QFS IDE TEST PASS] QBOOT_KERNEL_LOADED
+[QFS IDE TEST PASS] QBOOT_LONG_MODE_HANDOFF
+[QFS IDE TEST PASS] [QFS] MAIN_ENTER
+[QFS IDE TEST PASS] [QFS IDE FORMAT PASS] Formatted, wrote, read and flushed.
+[QFS IDE TEST PASS] Writes stayed inside the designated partition.
+[QFS IDE TEST] Starting verify QEMU boot.
+qemu-system-x86_64: terminating on signal 15 from pid 4527 (timeout)
+[QFS IDE TEST PASS] QBOOT_STAGE2_OK
+[QFS IDE TEST PASS] QBOOT_E820_OK
+[QFS IDE TEST PASS] QBOOT_KERNEL_LOADED
+[QFS IDE TEST PASS] QBOOT_LONG_MODE_HANDOFF
+[QFS IDE TEST PASS] [QFS] MAIN_ENTER
+[QFS IDE TEST PASS] [QFS IDE VERIFY PASS] Data survived independent QEMU restart.
+[QFS IDE TEST PASS] Verification boot performed no disk writes.
+[QFS IDE TEST PASS] QFS data survived independent QEMU restart.
+[QFS IDE TEST PASS] Both QBoot system images remained unchanged.
+[QFS IDE TEST PASS] Complete QFS IDE persistence test passed.
+[QFS IDE TEST] Runtime artifacts retained at: build/phase12-unified/qfs-ide-20261217-120709-4165/runtime
+
+QBuild 报告：build/qbuild/reports/20261217T120638826221694Z-3453-test.json
+QBuild 日志：build/qbuild/reports/20261217T120638826221694Z-3453-test.log
+QBuild 结果：PASSED

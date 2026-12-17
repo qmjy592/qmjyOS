@@ -1,0 +1,8 @@
+[QEMU SMP SCHED] Building UEFI kernel and ESP with SMP_SCHED=1
+[QEMU SMP SCHED] uefi with -smp 2 (120s)
+qemu-system-x86_64: terminating on signal 15 from pid 5283 (timeout)
+[QEMU SMP SCHED] uefi -smp 2: AP tasks executed and heartbeating on cpus 1..1
+[QEMU SMP SCHED PASS] uefi -smp 2; log: build/test-evidence/qemu-smp-sched/uefi-2/serial-20261217-121035-5182.log
+[QEMU SMP SCHED] uefi with -smp 4 (120s)
+qemu-system-x86_64: terminating on signal 15 from pid 5365 (timeout)
+[QEMU SMP SCHED FAIL] AP 0x00000001 produced 0 heartbeats (need >=2) in build/test-evidence/qemu-smp-sched/uefi-4/serial-20261217-121035-5182.log

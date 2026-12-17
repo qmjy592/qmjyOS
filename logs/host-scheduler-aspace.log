@@ -1,0 +1,6 @@
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+mkdir -p build/tests/phase2-phase3
+clang -std=c11 -Wall -Wextra -Werror -DVM_HOST_TEST -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Imm/paging -Isched/core -Idrivers/serial -o build/tests/phase2-phase3/scheduler-aspace-test tests/kernel/scheduler_aspace_test.c sched/core/task.c sched/core/sched_cpu.c sched/core/run_queue.c sched/policies/round_robin.c mm/paging/paging.c
+./build/tests/phase2-phase3/scheduler-aspace-test
+Scheduler process-slot, block/wake, CR3 and PIT-preemption tests: PASS

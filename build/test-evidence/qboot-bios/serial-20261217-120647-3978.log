@@ -1,0 +1,94 @@
+[BOOT] Versioned qm_boot_info_t constructed and validated.
+Hello, x86_64 kernel!
+[MM DEBUG] magic=0x2BADB002 info=0x00005000\n[MM DEBUG] flags=0x00000040 mmap_addr=0x00006000 mmap_length=0x000000A8\n[MM DEBUG] entry 0x00000000 size=0x00000014 base_hi=0x00000000 base_lo=0x00000000 len_hi=0x00000000 len_lo=0x0009FC00 type=0x00000001\n[MM DEBUG] entry 0x00000001 size=0x00000014 base_hi=0x00000000 base_lo=0x0009FC00 len_hi=0x00000000 len_lo=0x00000400 type=0x00000002\n[MM DEBUG] entry 0x00000002 size=0x00000014 base_hi=0x00000000 base_lo=0x000F0000 len_hi=0x00000000 len_lo=0x00010000 type=0x00000002\n[MM DEBUG] entry 0x00000003 size=0x00000014 base_hi=0x00000000 base_lo=0x00100000 len_hi=0x00000000 len_lo=0x0FEE0000 type=0x00000001\n[VM] Paging manager self-test: PASS.
+[SMP] CPU online logical=0 apic=0x00000000
+[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.
+[SMP] MADT parsed; CPUs=0x00000001 LAPIC physical=0xFEE00000
+[SMP] Mapping and initializing BSP LAPIC.
+[SMP] BSP LAPIC initialized.
+[SMP] No additional AP reached online state.
+0x00000000[SMP] APs online; 0x00000000 startup attempts failed.
+GDT and TSS initialized.
+Physical page allocator: initialized from Multiboot mmap.
+Physical page allocator self-test: PASS (alloc/free/double-free).
+[MM] Kernel heap initialized (bounded early arena).
+[FS] VFS initialized.
+[FS] RAMFS mounted as root filesystem.
+[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.
+
+[Storage] Enumerating PCI devices and binding IDE backend.
+[PCI] Devices enumerated: 0x00000006; legacy IDE controllers bound: 0x00000001
+[Storage] PCI IDE driver registered block devices.
+[Storage] IDE block devices ready.
+[Storage] Cannot read secondary disk MBR.
+[KERNEL] Ordered initialization registry: PASS.
+
+[Ring 3] Preparing independent ELF processes for scheduler.
+[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[Ring 3] ELF loader committed private RX segments.
+[Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[Ring 3] Kernel identity mappings remain supervisor-only.
+[Ring 3] Two independent process address spaces prepared.
+Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[SMP] Scheduler-visible online CPUs: 0x00000001
+[Ring 3] User process tasks configured: PASS.
+Starting unified preemptive task scheduler.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS.
+[task A] running
+[task B] running
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running

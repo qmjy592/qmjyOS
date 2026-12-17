@@ -1,0 +1,11 @@
+[QEMU SMP SCHED] Building BIOS kernel with SMP_SCHED=1
+[QEMU SMP SCHED] bios with -smp 2 (60s)
+qemu-system-x86_64: terminating on signal 15 from pid 4927 (timeout)
+[QEMU SMP SCHED] bios -smp 2: AP tasks executed and heartbeating on cpus 1..1
+[QEMU SMP SCHED PASS] bios -smp 2; log: build/test-evidence/qemu-smp-sched/bios-2/serial-20261217-120825-4833.log
+[QEMU SMP SCHED] bios with -smp 4 (60s)
+qemu-system-x86_64: terminating on signal 15 from pid 5037 (timeout)
+[QEMU SMP SCHED] bios -smp 4: AP tasks executed and heartbeating on cpus 1..3
+[QEMU SMP SCHED PASS] bios -smp 4; log: build/test-evidence/qemu-smp-sched/bios-4/serial-20261217-120825-4833.log
+[QEMU SMP SCHED PASS] AP scheduler executed tasks on every enabled CPU.
+[QEMU SMP SCHED LIMIT] Functional validation only; stress and invariant coverage lives in qemu_smp_stress_test.sh.

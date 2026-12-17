@@ -1,0 +1,85 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+QBOOT_EFI_SERIAL_START
+[QBOOT UEFI] x86_64 firmware application entered
+[QBOOT UEFI] persistent boot config validated
+QBoot: R recovery, N normal; 2s timeout uses configured entry.
+[QBOOT UEFI] boot-menu timeout; using configured entry
+[QBOOT UEFI] kernel ELF file read
+[QBOOT UEFI] ELF64 PT_LOAD image loaded and validated
+[QBOOT UEFI] 4 KiB kernel page tables built with W^X permissions
+[QBOOT UEFI] kernel identity page tables prepared
+[QBOOT UEFI] GOP and ACPI discovery complete
+[QBOOT UEFI] ExitBootServices PASS
+[QBOOT UEFI] qm_boot_info_t validated
+[QBOOT UEFI] kernel handoff via RDI
+[BOOT] UEFI qm_boot_info_t accepted.
+Hello, x86_64 kernel!
+[BOOT] UEFI boot information is active.
+[VM] Paging manager self-test: PASS.
+[SMP] CPU online logical=0 apic=0x00000000
+[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.
+[SMP] MADT parsed; CPUs=0x00000004 LAPIC physical=0xFEE00000
+[SMP] Mapping and initializing BSP LAPIC.
+[SMP] BSP LAPIC initialized.
+[SMP] Starting AP logical=0x00000001 apic=0x00000001
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000001 apic=0x00000001
+[SMP] Starting AP logical=0x00000002 apic=0x00000002
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000002 apic=0x00000002
+[SMP] Starting AP logical=0x00000003 apic=0x00000003
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000003 apic=0x00000003
+[SMP] AP startup sequence completed for enabled CPUs.
+[SMP] LAPIC timer online logical=0x00000001 ticks=0x00000045 eoi=0x00000045
+[SMP] LAPIC timer online logical=0x00000002 ticks=0x0000000F eoi=0x0000000F
+[SMP] LAPIC timer online logical=0x00000003 ticks=0x00000004 eoi=0x00000004
+[SMP] BSP timer ticks unchanged during AP timer validation ticks=0x00000000
+[SMP] IPI BSP->AP logical=0x00000001 rx=0x00000002 eoi=0x00000002
+[SMP] IPI BSP->AP logical=0x00000002 rx=0x00000002 eoi=0x00000002
+[SMP] IPI BSP->AP logical=0x00000003 rx=0x00000002 eoi=0x00000002
+[SMP] IPI AP->BSP source=0x00000001 target=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI AP->AP source=0x00000001 target=0x00000002 rx=0x00000004 eoi=0x00000004
+[SMP] IPI counters logical=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI counters logical=0x00000001 rx=0x00000006 eoi=0x00000006
+[SMP] IPI counters logical=0x00000002 rx=0x00000004 eoi=0x00000004
+[SMP] IPI counters logical=0x00000003 rx=0x00000002 eoi=0x00000002
+0x00000003[SMP] APs online; 0x00000000 startup attempts failed.
+GDT and TSS initialized.
+Physical page allocator: initialized from qm_boot_info_t memory map.
+Physical page allocator self-test: PASS (alloc/free/double-free).
+[MM] Kernel heap initialized (bounded early arena).
+[FS] VFS initialized.
+[FS] RAMFS mounted as root filesystem.
+[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.
+
+[Storage] Enumerating PCI devices and binding IDE backend.
+[PCI] Devices enumerated: 0x00000005; legacy IDE controllers bound: 0x00000000
+[Storage] No usable PCI legacy IDE block device found.
+[KERNEL] Ordered initialization registry: PASS.
+
+[Ring 3] Preparing independent ELF processes for scheduler.
+[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[Ring 3] ELF loader committed private RX segments.
+[Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[Ring 3] Kernel identity mappings remain supervisor-only.
+[Ring 3] Two independent process address spaces prepared.
+Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[SMP] Scheduler-visible online CPUs: 0x00000004
+[Ring 3] User process tasks configured: PASS.
+[SMP-SCHED] queued task 0x0000000A on cpu=0x00000001
+[SMP-SCHED] queued task 0x0000000B on cpu=0x00000002
+[SMP-SCHED] queued task 0x0000000C on cpu=0x00000003
+[SMP-SCHED] queued 0x00000003 self-test tasks across 0x00000003 APs.
+[SMP-SCHED] Self-test task queued per AP; arming AP scheduling.
+[SMP-STRESS] start workers=4 cpus=4 burst=32 report_ticks=200
+Starting unified preemptive task scheduler.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[SMP-SCHED] AP scheduler running on cpu=0x00000001
+[Ring 3] Checked write syscall via user-copy: PASS.
+[SMP-SCHED] task tag=0x00000101 executed on cpu=0x00000001
+[SMP-SCHED] AP scheduler running on cpu=0x00000003
+[SMP-SCHED] task tag=0x00000301 executed on cpu=0x00000003
+[SMP-SCHED] AP scheduler running on cpu=0x00000002
+[SMP-SCHED] task tag=0x00000201 executed on cpu=0x00000002
