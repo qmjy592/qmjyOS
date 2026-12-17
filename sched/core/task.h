@@ -93,6 +93,7 @@ uint64_t task_smp_demo_runs(uint32_t cpu_id);
 /* One AP dispatch step; the AP loop calls this, host tests drive it directly. */
 int task_ap_dispatch_once(uint32_t cpu_id);
 int task_scheduler_is_started(void);
+uint64_t task_scheduler_ticks(void);
 void task_start(void) __attribute__((noreturn));
 void task_yield(void);
 void task_preempt_timer_tick(void);
