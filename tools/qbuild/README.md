@@ -1,8 +1,8 @@
-# QBuild 1.0.0
+# QBuild 2.0.0
 
-qmjyOS 统一构建与工程管理入口。QBuild 1.0.0 在保留 v0.5.0 命令和 Makefile 执行基础的同时，增加安全模块配置管理、可校验配置快照、可追溯构建/测试报告、环境诊断和自身回归测试。
+qmjyOS 统一构建与工程管理入口。QBuild 2.0.0 在保留 v0.5.0 命令和 Makefile 执行基础的同时，增加安全模块配置管理、可校验配置快照、可追溯构建/测试报告、环境诊断和自身回归测试。
 
-QBuild 版本与 qmjyOS 操作系统版本独立。QBuild 1.0.0 不代表 qmjyOS 已发布 1.0.0；当前 CI 覆盖 x86_64 + BIOS 与 x86_64 + UEFI；UEFI 属于初步实现，AArch64 仍不支持。
+QBuild 版本与 qmjyOS 操作系统版本独立。QBuild 2.0.0 不代表 qmjyOS 已发布 1.0.0；当前 CI 覆盖 x86_64 + BIOS 与 x86_64 + UEFI；UEFI 属于初步实现，AArch64 仍不支持。
 
 ## 要求与边界
 
@@ -81,9 +81,9 @@ QBuild 版本与 qmjyOS 操作系统版本独立。QBuild 1.0.0 不代表 qmjyOS
 
 快照、报告、日志及测试临时目录都位于 `build/` 下，不进入 Git 提交。配置变更只编辑 `config/modules.conf`，不会自动更改依赖定义或成熟度状态。恢复操作会生成恢复前安全快照。请在提交前检查 `git status --short` 与 `git diff --check`。
 
-## 1.0.0 发布门槛
+## 1.0.0 历史基线
 
-QBuild 代码版本设为 1.0.0；正式对外发布仍须在目标 Termux 环境完成 `doctor`、`self-test`、完整 `build`、完整 `test`、快照/恢复操作验收、`git diff --check`，并确认新提交的 GitHub Actions CI 全部通过。不能把本地 PASS 写成 GitHub CI PASS。
+QBuild 1.0.0 的历史验收门槛为：在目标 Termux 环境完成 `doctor`、`self-test`、完整 `build`、完整 `test`、快照/恢复操作验收、`git diff --check`，并确认新提交的 GitHub Actions CI 全部通过。不能把本地 PASS 写成 GitHub CI PASS。
 
 ## CI runtime coverage (2026-11-21)
 
@@ -103,3 +103,12 @@ The QBuild default host suite now includes `test-scheduler-policy`, backed by `s
 The ASan/UBSan CI target also covers process-runtime, scheduler/address-space, scheduler-policy, usercopy fault-frame, syscall ABI and SMP primitive host tests. BIOS and UEFI runtime jobs continue to require actual QEMU/OVMF serial markers.
 
 > **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
+
+
+## QBuild 2.0.0 DAG build engine
+
+QBuild 2.0.0 keeps the 1.0.0 management CLI and makes the parallel DAG engine the default for qbuild build. The old Make-based path remains available with --engine make. Supported targets remain x86_64 BIOS and initial x86_64 UEFI; AArch64 is explicitly rejected.
+
+Common commands: qbuild build --arch x86_64 --boot bios --jobs 2; qbuild build --arch x86_64 --boot uefi --jobs 2; qbuild build --force; qbuild build --engine make; qbuild verify; qbuild self-test.
+
+The module planner exports structured module/source/object/bitness mappings. Each object is a DAG task; the final BIOS or UEFI link task depends on all object tasks. Cache keys include command, cwd, environment, compiler version, explicit inputs, and depfile-discovered headers. Cache hits verify output path, size, and SHA-256. The first successful compile recomputes the key after depfile creation. Failed builds invalidate the latest artifact manifest. Build-engine task reports and top-level QBuild reports are stored under build/qbuild/reports. Formal acceptance requires unit tests, BIOS build and QEMU tests, UEFI build and OVMF tests, a second-build cache hit, input-change invalidation, artifact tamper detection, and the legacy Make path.

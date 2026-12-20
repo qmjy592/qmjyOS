@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QBuild 1.0.0: stable command-line build and project-management frontend."""
+"""QBuild 2.0.0: stable management CLI with a parallel DAG build engine."""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 CONFIG_FILES = ("modules.conf", "modules.dep", "modules.status")
 MODULE_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 SNAPSHOT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
@@ -399,7 +399,7 @@ def run_tracked(root: Path, kind: str, command: list[str], context: dict) -> int
     started_at = utc_now()
     return_code = 127
     launch_error = None
-    print("===== QBuild v1.0.0：" + kind + " =====", flush=True)
+    print(f"===== QBuild v{VERSION}：" + kind + " =====", flush=True)
     print("命令：" + " ".join(command), flush=True)
     process = None
     try:
@@ -475,12 +475,35 @@ def module_tool(root: Path, *args: str, capture: bool = False):
 
 def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> int:
     validate_target(args.arch, args.boot, args.jobs)
-    context = {"arch": args.arch, "boot": args.boot, "jobs": args.jobs, "modules": selected or "all"}
+    engine = getattr(args, "engine", "dag")
+    force = bool(getattr(args, "force", False))
+    context = {
+        "arch": args.arch, "boot": args.boot, "jobs": args.jobs,
+        "modules": selected or "all", "engine": engine, "force": force,
+    }
     preflight = run_tracked(
         root, "preflight", [sys.executable, str(root / "tools/qbuild/module_plan.py"), "--check"], context
     )
     if preflight != 0:
         return preflight
+    if engine == "dag":
+        command = [sys.executable, str(root / "tools/qbuild/kernel_build.py"),
+                   "--boot", args.boot, "--jobs", str(args.jobs)]
+        if force:
+            command.append("--force")
+        for module in selected:
+            if not MODULE_NAME_RE.fullmatch(module):
+                raise ValueError(f"模块名称非法：{module}")
+            command.extend(["--module", module])
+        return run_tracked(root, "build", command, context)
+    if engine != "make":
+        raise ValueError(f"未知构建引擎：{engine}")
+    artifact_manifest = root / "build/qbuild/engine/artifacts.json"
+    if artifact_manifest.is_file():
+        write_json_atomic(artifact_manifest, {
+            "format": 1, "qbuild_version": VERSION,
+            "status": "legacy-make-build-not-verified", "artifacts": [],
+        })
     if args.boot == "uefi":
         if selected and any(module not in {"QBOOT", "QBOOT_UEFI"} for module in selected):
             raise ValueError("UEFI 启动目标需要完整内核映像；请勿使用局部内核模块选择")
@@ -489,16 +512,15 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         )
         if plan_result != 0:
             return plan_result
-        return run_tracked(
-            root, "build", ["make", f"-j{args.jobs}", "qboot-uefi"], context
-        )
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", "qboot-uefi"]
+        return run_tracked(root, "build", command, context)
     if not selected:
         plan_result = run_tracked(
             root, "plan", [sys.executable, str(root / "tools/qbuild/module_plan.py"), "--make"], context
         )
         if plan_result != 0:
             return plan_result
-        command = ["make", f"-j{args.jobs}", "all"]
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", "all"]
     else:
         for module in selected:
             if not MODULE_NAME_RE.fullmatch(module):
@@ -510,7 +532,7 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         object_targets = [line.strip() for line in (objects.stdout or "").splitlines() if line.strip()]
         if not object_targets:
             raise ValueError("所选模块没有可构建的内核对象文件")
-        command = ["make", f"-j{args.jobs}", *object_targets]
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", *object_targets]
         print("选中对象文件：\n" + "\n".join(object_targets))
     return run_tracked(root, "build", command, context)
 
@@ -572,9 +594,9 @@ def command_disable(root: Path, module: str, cascade: bool) -> None:
 
 def command_doctor(root: Path, strict: bool) -> int:
     required = ("python3", "make", "clang", "ld.lld", "llvm-objcopy")
-    optional = ("qemu-system-x86_64", "git")
+    optional = ("qemu-system-x86_64", "git", "lld-link")
     failed = False
-    print("QBuild v1.0.0 环境诊断")
+    print(f"QBuild v{VERSION} 环境诊断")
     py_ok = sys.version_info >= (3, 10)
     print(f"{'PASS' if py_ok else 'FAIL'}  Python version: {platform.python_version()} (requires >= 3.10)")
     failed = not py_ok
@@ -597,7 +619,16 @@ def command_doctor(root: Path, strict: bool) -> int:
 
 def command_report(root: Path, action: str, target: str | None) -> int:
     folder = root / "build/qbuild/reports"
-    reports = sorted(folder.glob("*.json"), key=lambda p: p.name, reverse=True) if folder.exists() else []
+    if folder.exists():
+        def report_timestamp(path: Path) -> tuple[str, str]:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                return str(data.get("finished_at", "")), path.name
+            except (OSError, json.JSONDecodeError):
+                return "", path.name
+        reports = sorted(folder.glob("*.json"), key=report_timestamp, reverse=True)
+    else:
+        reports = []
     if action == "list":
         if not reports:
             print("暂无构建/测试报告。")
@@ -620,7 +651,7 @@ def command_report(root: Path, action: str, target: str | None) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="qbuild", description="qmjyOS QBuild 1.0.0")
+    parser = argparse.ArgumentParser(prog="qbuild", description="qmjyOS QBuild 2.0.0")
     parser.add_argument("--version", action="version", version=f"QBuild {VERSION}")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("help", help="显示帮助")
@@ -663,6 +694,10 @@ def build_parser() -> argparse.ArgumentParser:
         cmd.add_argument("--boot", default="bios")
         cmd.add_argument("--jobs", type=int, default=int(os.environ.get("QBUILD_JOBS", "2")))
         cmd.add_argument("--module", action="append", default=[])
+        if name == "build":
+            cmd.add_argument("--engine", choices=("dag", "make"), default="dag",
+                             help="dag 使用 QBuild 2.0.0；make 保留旧构建路径")
+            cmd.add_argument("--force", action="store_true", help="忽略缓存并强制重建")
 
     clean = sub.add_parser("clean", help="调用 Makefile 清理构建产物")
     clean.add_argument("--arch", default="x86_64")
@@ -673,6 +708,7 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--strict", action="store_true", help="同时要求可选工具存在")
     sub.add_parser("self-test", help="运行 QBuild 自身回归测试")
 
+    verify = sub.add_parser("verify", help="校验最近一次 QBuild 2.0.0 构建产物")
     report = sub.add_parser("report", help="查看构建/测试报告")
     report_sub = report.add_subparsers(dest="report_action", required=True)
     report_sub.add_parser("list", help="列出报告")
@@ -694,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"QBuild {VERSION}")
             return 0
         if command == "info":
-            print(f"qmjyOS QBuild v{VERSION}\n当前内核目标：x86_64 + BIOS\n模块配置：config/modules.conf\n依赖关系：config/modules.dep\n实现状态：config/modules.status\n报告目录：build/qbuild/reports\n快照目录：build/qbuild/snapshots")
+            print(f"qmjyOS QBuild v{VERSION}\n构建引擎：DAG + SHA-256 cache\n当前内核目标：x86_64 + BIOS\n模块配置：config/modules.conf\n依赖关系：config/modules.dep\n实现状态：config/modules.status\n报告目录：build/qbuild/reports\n快照目录：build/qbuild/snapshots")
             return 0
         if command == "config":
             if args.action in ("validate", None):
@@ -745,8 +781,15 @@ def main(argv: list[str] | None = None) -> int:
         if command == "doctor":
             return command_doctor(root, args.strict)
         if command == "self-test":
-            tests = root / "tests/qbuild/test_qbuild_core.py"
-            return subprocess.run([sys.executable, str(tests)], cwd=root, check=False).returncode
+            for name in ("test_qbuild_core.py", "test_build_engine.py"):
+                tests = root / "tests/qbuild" / name
+                result = subprocess.run([sys.executable, str(tests)], cwd=root, check=False)
+                if result.returncode:
+                    return result.returncode
+            return 0
+        if command == "verify":
+            return run_tracked(root, "verify",
+                [sys.executable, str(root / "tools/qbuild/build_engine.py"), "verify"], {})
         if command == "report":
             return command_report(root, args.report_action, getattr(args, "target", None))
     except RuntimeError as error:

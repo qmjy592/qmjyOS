@@ -140,6 +140,32 @@ jobs:
             --boot bios \
             --jobs 4
 
+      - name: Verify QBuild 2.0.0 build artifacts
+        run: |
+          sh tools/qbuild/qbuild verify
+
+      - name: Verify incremental DAG cache
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot bios \
+            --jobs 4
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          reports = sorted(Path("build/qbuild/reports").glob("engine-*.json"))
+          if not reports:
+              raise SystemExit("No QBuild engine report found")
+          report = json.loads(reports[-1].read_text(encoding="utf-8"))
+          tasks = report.get("tasks", [])
+          if not tasks or report.get("status") != "passed":
+              raise SystemExit("Incremental QBuild report is missing or failed")
+          not_cached = [task["id"] for task in tasks if task.get("status") != "CACHED"]
+          if not_cached:
+              raise SystemExit("Expected all incremental tasks to be CACHED: " + ", ".join(not_cached))
+          print("[PASS] QBuild incremental cache hit for", len(tasks), "DAG tasks")
+          PY
+
       - name: Verify ELF class, architecture and load segments
         run: |
           bash tools/ci/verify_elf_layout.sh
@@ -170,6 +196,23 @@ jobs:
       - name: Verify BIOS AP bring-up with two and four CPUs
         run: |
           bash tools/qemu_smp_bringup_test.sh bios
+
+      - name: Verify legacy Make BIOS build compatibility
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot bios \
+            --jobs 4 \
+            --engine make \
+            --force
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("build/qbuild/engine/artifacts.json").read_text(encoding="utf-8"))
+          if state.get("status") != "legacy-make-build-not-verified":
+              raise SystemExit("Legacy Make build did not invalidate the DAG artifact manifest")
+          print("[PASS] Legacy BIOS Make build completed and DAG manifest was invalidated")
+          PY
 
       - name: Upload kernel build artifacts
         if: always()
@@ -282,6 +325,23 @@ jobs:
       - name: Verify UEFI AP bring-up with two and four CPUs
         run: |
           bash tools/qemu_smp_bringup_test.sh uefi
+
+      - name: Verify legacy Make UEFI build compatibility
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot uefi \
+            --jobs 4 \
+            --engine make \
+            --force
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("build/qbuild/engine/artifacts.json").read_text(encoding="utf-8"))
+          if state.get("status") != "legacy-make-build-not-verified":
+              raise SystemExit("Legacy Make build did not invalidate the DAG artifact manifest")
+          print("[PASS] Legacy UEFI Make build completed and DAG manifest was invalidated")
+          PY
 
       - name: Upload UEFI boot artifacts and runtime evidence
         if: always()
