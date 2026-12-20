@@ -125,10 +125,16 @@ def generate_manifest(boot, jobs, selected):
     if full_build:
         dependencies = [task["id"] for task in tasks]
         if boot == "bios":
-            final_command = ["make", f"-j{jobs}", "all"]
+            final_command = ["make", "-B", "-o", "build/modules.mk"]
+            for task in tasks:
+                final_command.extend(["-o", task["outputs"][0]])
+            final_command.extend([f"-j{jobs}", "all"])
             final_outputs = ["kernel.elf", "kernel64.elf", "kernel64.bin", "kernel64.o"]
         else:
-            final_command = ["make", f"-j{jobs}", "qboot-uefi"]
+            final_command = ["make", "-B", "-o", "build/modules.mk"]
+            for task in tasks:
+                final_command.extend(["-o", task["outputs"][0]])
+            final_command.extend([f"-j{jobs}", "qboot-uefi"])
             final_outputs = [
                 "kernel64-uefi.elf",
                 "build/qboot-uefi/esp/EFI/BOOT/BOOTX64.EFI",

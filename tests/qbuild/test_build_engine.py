@@ -138,6 +138,14 @@ class BuildEngineTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "最近一次构建未通过"):
             engine.verify()
 
+    def test_tampered_cached_output_is_rebuilt(self):
+        self.assertEqual(self.run_build([self.task()]), 0)
+        (self.root / "out.txt").write_text("broken", encoding="utf-8")
+        self.assertEqual(self.run_build([self.task()]), 0)
+        self.assertEqual((self.root / "out.txt").read_text(), "alpha\n")
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        self.assertEqual(json.loads(report.read_text())["tasks"][0]["status"], "BUILT")
+
     def test_verify_detects_modified_artifact(self):
         self.assertEqual(self.run_build([self.task()]), 0)
         (self.root / "out.txt").write_text("tampered\n", encoding="utf-8")
