@@ -498,6 +498,12 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         return run_tracked(root, "build", command, context)
     if engine != "make":
         raise ValueError(f"未知构建引擎：{engine}")
+    artifact_manifest = root / "build/qbuild/engine/artifacts.json"
+    if artifact_manifest.is_file():
+        write_json_atomic(artifact_manifest, {
+            "format": 1, "qbuild_version": VERSION,
+            "status": "legacy-make-build-not-verified", "artifacts": [],
+        })
     if args.boot == "uefi":
         if selected and any(module not in {"QBOOT", "QBOOT_UEFI"} for module in selected):
             raise ValueError("UEFI 启动目标需要完整内核映像；请勿使用局部内核模块选择")

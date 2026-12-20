@@ -140,6 +140,32 @@ jobs:
             --boot bios \
             --jobs 4
 
+      - name: Verify QBuild 2.0.0 build artifacts
+        run: |
+          sh tools/qbuild/qbuild verify
+
+      - name: Verify incremental DAG cache
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot bios \
+            --jobs 4
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          reports = sorted(Path("build/qbuild/reports").glob("engine-*.json"))
+          if not reports:
+              raise SystemExit("No QBuild engine report found")
+          report = json.loads(reports[-1].read_text(encoding="utf-8"))
+          tasks = report.get("tasks", [])
+          if not tasks or report.get("status") != "passed":
+              raise SystemExit("Incremental QBuild report is missing or failed")
+          not_cached = [task["id"] for task in tasks if task.get("status") != "CACHED"]
+          if not_cached:
+              raise SystemExit("Expected all incremental tasks to be CACHED: " + ", ".join(not_cached))
+          print("[PASS] QBuild incremental cache hit for", len(tasks), "DAG tasks")
+          PY
+
       - name: Verify ELF class, architecture and load segments
         run: |
           bash tools/ci/verify_elf_layout.sh

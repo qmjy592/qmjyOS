@@ -143,6 +143,17 @@ def generate_manifest(boot, jobs, selected):
     return manifest
 
 
+def invalidate_artifact_manifest():
+    path = ROOT / "build/qbuild/engine/artifacts.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps({
+        "format": 1, "qbuild_version": "2.0.0",
+        "status": "running", "artifacts": [],
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser(description="QBuild 2.0.0 kernel build adapter")
     parser.add_argument("--boot", choices=("bios", "uefi"), default="bios")
@@ -158,6 +169,8 @@ def main():
     ):
         parser.error("UEFI 构建需要完整内核映像；不能指定局部内核模块")
     try:
+        if not args.plan_only:
+            invalidate_artifact_manifest()
         manifest = generate_manifest(args.boot, args.jobs, args.module)
         if args.plan_only:
             print("PLAN PASS:", len(manifest["tasks"]), "DAG tasks")
