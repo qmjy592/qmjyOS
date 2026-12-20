@@ -44,7 +44,21 @@ qm_status_t qm_process_runtime_copy_from_user(void *kernel_destination,
 qm_status_t qm_process_runtime_copy_to_user(qm_u64_t user_destination,
                                            const void *kernel_source,
                                            qm_size_t length);
-/* Validate CPL3 return state against the active process mappings and RFLAGS. */
+/* First failing invariant when a CPL3 return context is rejected. */
+typedef enum qm_process_runtime_context_reason {
+    QM_PROCESS_CONTEXT_VALID = 0,
+    QM_PROCESS_CONTEXT_NO_ACTIVE_RECORD = 1,
+    QM_PROCESS_CONTEXT_BAD_FLAGS_OR_STACK_RANGE = 2,
+    QM_PROCESS_CONTEXT_BAD_RECORD = 3,
+    QM_PROCESS_CONTEXT_CR3_MISMATCH = 4,
+    QM_PROCESS_CONTEXT_RIP_NOT_EXECUTABLE_USER = 5,
+    QM_PROCESS_CONTEXT_RSP_NOT_WRITABLE_USER = 6
+} qm_process_runtime_context_reason_t;
+
+/* Validate CPL3 return state; the _ex form also reports the first failure. */
+qm_status_t qm_process_runtime_validate_user_context_ex(
+    qm_u64_t user_rip, qm_u64_t user_rsp, qm_u64_t user_rflags,
+    qm_process_runtime_context_reason_t *out_reason);
 qm_status_t qm_process_runtime_validate_user_context(qm_u64_t user_rip,
                                                      qm_u64_t user_rsp,
                                                      qm_u64_t user_rflags);

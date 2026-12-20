@@ -633,35 +633,65 @@ qm_status_t qm_process_runtime_copy_to_user(qm_u64_t user_destination,
                            kernel_source, length);
 }
 
-qm_status_t qm_process_runtime_validate_user_context(qm_u64_t user_rip,
-                                                     qm_u64_t user_rsp,
-                                                     qm_u64_t user_rflags)
+qm_status_t qm_process_runtime_validate_user_context_ex(
+    qm_u64_t user_rip, qm_u64_t user_rsp, qm_u64_t user_rflags,
+    qm_process_runtime_context_reason_t *out_reason)
 {
     struct runtime_record *record;
     qm_u64_t physical = 0;
     qm_u64_t flags = 0;
+    qm_status_t status;
     const qm_u64_t forbidden_rflags = (3ULL << 12) | (1ULL << 14) |
                                       (1ULL << 17);
 
+    if (out_reason != NULL)
+        *out_reason = QM_PROCESS_CONTEXT_VALID;
     if (g_current_runtime < 0 ||
-        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX)
+        (qm_u32_t)g_current_runtime >= QM_PROCESS_RUNTIME_MAX) {
+        if (out_reason != NULL)
+            *out_reason = QM_PROCESS_CONTEXT_NO_ACTIVE_RECORD;
         return QM_ERR_STATE;
+    }
     if ((user_rflags & forbidden_rflags) != 0 ||
-        user_rsp <= VM_USER_MIN_VA || user_rsp > VM_USER_MAX_VA)
+        user_rsp <= VM_USER_MIN_VA || user_rsp > VM_USER_MAX_VA) {
+        if (out_reason != NULL)
+            *out_reason = QM_PROCESS_CONTEXT_BAD_FLAGS_OR_STACK_RANGE;
         return QM_ERR_PERMISSION;
+    }
 
     record = &g_runtime[g_current_runtime];
-    if (!record->used || !record->address_space_valid ||
-        vm_current_root_physical() != record->address_space.root_physical)
+    if (!record->used || !record->address_space_valid) {
+        if (out_reason != NULL)
+            *out_reason = QM_PROCESS_CONTEXT_BAD_RECORD;
         return QM_ERR_STATE;
+    }
+    if (vm_current_root_physical() != record->address_space.root_physical) {
+        if (out_reason != NULL)
+            *out_reason = QM_PROCESS_CONTEXT_CR3_MISMATCH;
+        return QM_ERR_STATE;
+    }
 
     if (vm_address_space_query_page(&record->address_space,
                                     user_rip, &physical, &flags) != VM_OK ||
         !(flags & VM_PRESENT) || !(flags & VM_USER) ||
-        (flags & VM_NO_EXECUTE) != 0)
+        (flags & VM_NO_EXECUTE) != 0) {
+        if (out_reason != NULL)
+            *out_reason = QM_PROCESS_CONTEXT_RIP_NOT_EXECUTABLE_USER;
         return QM_ERR_PERMISSION;
+    }
 
-    return qm_user_range_check(&record->address_space, user_rsp - 1U, 1U, 1);
+    status = qm_user_range_check(&record->address_space, user_rsp - 1U, 1U, 1);
+    if (status != QM_OK && out_reason != NULL)
+        *out_reason = QM_PROCESS_CONTEXT_RSP_NOT_WRITABLE_USER;
+    return status;
+}
+
+qm_status_t qm_process_runtime_validate_user_context(qm_u64_t user_rip,
+                                                     qm_u64_t user_rsp,
+                                                     qm_u64_t user_rflags)
+{
+    return qm_process_runtime_validate_user_context_ex(
+        user_rip, user_rsp, user_rflags, NULL);
 }
 
 qm_status_t qm_process_runtime_set_parent(qm_process_handle_t child,

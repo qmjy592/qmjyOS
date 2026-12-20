@@ -224,15 +224,22 @@ int main(void)
         assert(qm_process_runtime_copy_to_user(0x40000000ULL, payload,
                                                sizeof(payload)) ==
                QM_ERR_PERMISSION);
-        assert(qm_process_runtime_validate_user_context(
-                   first_info.entry, first_info.user_stack_pointer,
-                   0x202U) == QM_OK);
-        assert(qm_process_runtime_validate_user_context(
-                   0x40001010ULL, first_info.user_stack_pointer,
-                   0x202U) == QM_ERR_PERMISSION);
-        assert(qm_process_runtime_validate_user_context(
-                   first_info.entry, first_info.user_stack_pointer,
-                   0x3202U) == QM_ERR_PERMISSION);
+        {
+            qm_process_runtime_context_reason_t reason =
+                QM_PROCESS_CONTEXT_NO_ACTIVE_RECORD;
+            assert(qm_process_runtime_validate_user_context_ex(
+                       first_info.entry, first_info.user_stack_pointer,
+                       0x202U, &reason) == QM_OK);
+            assert(reason == QM_PROCESS_CONTEXT_VALID);
+            assert(qm_process_runtime_validate_user_context_ex(
+                       0x40001010ULL, first_info.user_stack_pointer,
+                       0x202U, &reason) == QM_ERR_PERMISSION);
+            assert(reason == QM_PROCESS_CONTEXT_RIP_NOT_EXECUTABLE_USER);
+            assert(qm_process_runtime_validate_user_context_ex(
+                       first_info.entry, first_info.user_stack_pointer,
+                       0x3202U, &reason) == QM_ERR_PERMISSION);
+            assert(reason == QM_PROCESS_CONTEXT_BAD_FLAGS_OR_STACK_RANGE);
+        }
     }
 
     /* Loading a child while a different process is actively running is safe. */
