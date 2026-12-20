@@ -103,3 +103,12 @@ The QBuild default host suite now includes `test-scheduler-policy`, backed by `s
 The ASan/UBSan CI target also covers process-runtime, scheduler/address-space, scheduler-policy, usercopy fault-frame, syscall ABI and SMP primitive host tests. BIOS and UEFI runtime jobs continue to require actual QEMU/OVMF serial markers.
 
 > **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
+
+
+# QBuild 2.0.0 build engine
+
+QBuild 2.0.0 keeps the 1.0.0 management CLI and makes the parallel DAG engine the default for qbuild build. The old Make-based path remains available with --engine make. Supported targets remain x86_64 BIOS and initial x86_64 UEFI; AArch64 is explicitly rejected.
+
+Common commands: qbuild build --arch x86_64 --boot bios --jobs 2; qbuild build --arch x86_64 --boot uefi --jobs 2; qbuild build --force; qbuild build --engine make; qbuild verify; qbuild self-test.
+
+The module planner exports structured module/source/object/bitness mappings. Each object is a DAG task; the final BIOS or UEFI link task depends on all object tasks. Cache keys include command, cwd, environment, compiler version, explicit inputs, and depfile-discovered headers. Cache hits verify output path, size, and SHA-256. The first successful compile recomputes the key after depfile creation. Failed builds invalidate the latest artifact manifest. Build-engine task reports and top-level QBuild reports are stored under build/qbuild/reports. Formal acceptance requires unit tests, BIOS build and QEMU tests, UEFI build and OVMF tests, a second-build cache hit, input-change invalidation, artifact tamper detection, and the legacy Make path.

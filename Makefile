@@ -92,6 +92,7 @@ clean:
 	rm -rf build/tests
 	rm -f $(MODULE_MK)
 	rm -rf build/qboot
+	rm -rf build/qbuild/engine
 
 $(HOST_TEST_BIN_DIR):
 	mkdir -p $@
@@ -467,6 +468,7 @@ $(HOST_PROCESS_TEST): tests/kernel/process_test.c kernel/core/process.c include/
 .PHONY: test-qbuild
 test-qbuild:
 >python3 tests/qbuild/test_qbuild_core.py
+>python3 tests/qbuild/test_build_engine.py
 
 
 # QBoot x86_64 UEFI application and UEFI-entry kernel image.
