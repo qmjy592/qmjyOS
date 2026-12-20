@@ -152,6 +152,37 @@ class QBuildCoreTests(unittest.TestCase):
         args = q.build_parser().parse_args(["build"])
         self.assertEqual(args.engine, "dag")
 
+    def test_build_defaults_to_dag_adapter(self):
+        args = q.build_parser().parse_args(["build", "--jobs", "2"])
+        calls = []
+
+        def capture(root, label, command, context):
+            calls.append((label, list(command), dict(context)))
+            return 0
+
+        with patch.object(q, "run_tracked", side_effect=capture):
+            self.assertEqual(q.command_build(self.root, args, []), 0)
+        self.assertEqual([item[0] for item in calls], ["preflight", "build"])
+        self.assertTrue(calls[1][1][1].endswith("tools/qbuild/kernel_build.py"))
+        self.assertEqual(calls[1][2]["engine"], "dag")
+
+    def test_legacy_make_force_path_invalidates_dag_artifact_manifest(self):
+        manifest = self.root / "build/qbuild/engine/artifacts.json"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps({"status": "passed", "artifacts": []}), encoding="utf-8")
+        args = q.build_parser().parse_args(["build", "--engine", "make", "--force"])
+        calls = []
+
+        def capture(root, label, command, context):
+            calls.append((label, list(command), dict(context)))
+            return 0
+
+        with patch.object(q, "run_tracked", side_effect=capture):
+            self.assertEqual(q.command_build(self.root, args, []), 0)
+        self.assertEqual([item[0] for item in calls], ["preflight", "plan", "build"])
+        self.assertEqual(calls[-1][1][:3], ["make", "-B", "-j2"])
+        self.assertEqual(json.loads(manifest.read_text())["status"], "legacy-make-build-not-verified")
+
     def test_tracked_command_writes_log_and_result_report(self):
         code = q.run_tracked(
             self.root, "selftest", [sys.executable, "-c", "print('tracked-output')"],

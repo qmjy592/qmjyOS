@@ -60,7 +60,7 @@ class BuildEngineTests(unittest.TestCase):
             engine.validate_tasks([task])
 
     def test_dependency_cycle_rejected(self):
-        first, second = self.task("first"), self.task("second")
+        first, second = self.task("first", "first.out"), self.task("second", "second.out")
         first["deps"], second["deps"] = ["second"], ["first"]
         with self.assertRaisesRegex(ValueError, "循环"):
             engine.validate_tasks([first, second])
