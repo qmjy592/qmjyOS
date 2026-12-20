@@ -87,6 +87,29 @@ class BuildEngineTests(unittest.TestCase):
         report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
         self.assertEqual(json.loads(report.read_text())["tasks"][0]["status"], "BUILT")
 
+    def test_dependency_output_change_invalidates_downstream_cache(self):
+        first = {
+            "id": "compile",
+            "command": [sys.executable, "-c", "from pathlib import Path; Path('object.bin').write_text(Path('input.txt').read_text())"],
+            "inputs": ["input.txt"], "outputs": ["object.bin"],
+        }
+        second = {
+            "id": "link",
+            "command": [sys.executable, "-c", "from pathlib import Path; Path('kernel.bin').write_text(Path('object.bin').read_text() + '!')"],
+            "outputs": ["kernel.bin"], "deps": ["compile"],
+        }
+        self.assertEqual(self.run_build([first, second]), 0)
+        self.assertEqual(self.run_build([first, second]), 0)
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        statuses = {item["id"]: item["status"] for item in json.loads(report.read_text())["tasks"]}
+        self.assertEqual(statuses, {"compile": "CACHED", "link": "CACHED"})
+        (self.root / "input.txt").write_text("changed", encoding="utf-8")
+        self.assertEqual(self.run_build([first, second]), 0)
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        statuses = {item["id"]: item["status"] for item in json.loads(report.read_text())["tasks"]}
+        self.assertEqual(statuses, {"compile": "BUILT", "link": "BUILT"})
+        self.assertEqual((self.root / "kernel.bin").read_text(), "changed!")
+
     def test_dag_dependency_order(self):
         first = {"id": "first",
                  "command": [sys.executable, "-c", "from pathlib import Path; Path('first.txt').write_text('ready')"],

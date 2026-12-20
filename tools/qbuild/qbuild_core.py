@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QBuild 1.0.0: stable command-line build and project-management frontend."""
+"""QBuild 2.0.0: stable management CLI with a parallel DAG build engine."""
 from __future__ import annotations
 
 import argparse
@@ -399,7 +399,7 @@ def run_tracked(root: Path, kind: str, command: list[str], context: dict) -> int
     started_at = utc_now()
     return_code = 127
     launch_error = None
-    print("===== QBuild v1.0.0：" + kind + " =====", flush=True)
+    print(f"===== QBuild v{VERSION}：" + kind + " =====", flush=True)
     print("命令：" + " ".join(command), flush=True)
     process = None
     try:
@@ -506,14 +506,15 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         )
         if plan_result != 0:
             return plan_result
-        return run_tracked(root, "build", ["make", f"-j{args.jobs}", "qboot-uefi"], context)
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", "qboot-uefi"]
+        return run_tracked(root, "build", command, context)
     if not selected:
         plan_result = run_tracked(
             root, "plan", [sys.executable, str(root / "tools/qbuild/module_plan.py"), "--make"], context
         )
         if plan_result != 0:
             return plan_result
-        command = ["make", f"-j{args.jobs}", "all"]
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", "all"]
     else:
         for module in selected:
             if not MODULE_NAME_RE.fullmatch(module):
@@ -525,7 +526,7 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         object_targets = [line.strip() for line in (objects.stdout or "").splitlines() if line.strip()]
         if not object_targets:
             raise ValueError("所选模块没有可构建的内核对象文件")
-        command = ["make", f"-j{args.jobs}", *object_targets]
+        command = ["make"] + (["-B"] if force else []) + [f"-j{args.jobs}", *object_targets]
         print("选中对象文件：\n" + "\n".join(object_targets))
     return run_tracked(root, "build", command, context)
 

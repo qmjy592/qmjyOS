@@ -92,6 +92,7 @@ def task_key(task):
     command = task["command"]
     cwd = resolve(task.get("cwd", "."))
     paths = [resolve(item) for item in task.get("inputs", [])]
+    paths.extend(resolve(item) for item in task.get("_dependency_outputs", []))
     if task.get("depfile"):
         paths.extend(depfile_inputs(resolve(task["depfile"]), cwd))
     records = []
@@ -169,6 +170,13 @@ def validate_tasks(tasks):
         visited.add(ident)
     for ident in by_id:
         visit(ident)
+    # Downstream cache keys must include the exact artifacts produced by their
+    # direct prerequisites; otherwise a changed object could leave a stale link.
+    for ident, task in by_id.items():
+        task["_dependency_outputs"] = [
+            output for dependency in task["deps"]
+            for output in by_id[dependency]["outputs"]
+        ]
     return by_id
 
 

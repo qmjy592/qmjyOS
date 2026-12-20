@@ -382,7 +382,7 @@ def write_makefile(order, objects32, objects64, userspace_sources, efi_sources):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="QBuild v1.0.0 module planner")
+    parser = argparse.ArgumentParser(description="QBuild v2.0.0 module planner")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--show", action="store_true")
     parser.add_argument("--modules", action="store_true")

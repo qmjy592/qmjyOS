@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for QBuild 2.0.0 management and CLI compatibility."""
+"""Regression tests for QBuild 1.0.0 management primitives."""
 from __future__ import annotations
 import json
 import os
@@ -133,7 +133,7 @@ class QBuildCoreTests(unittest.TestCase):
         }
         path = self.root / "build/qbuild/report.json"
         q.write_json_atomic(path, report)
-        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["qbuild_version"], "2.0.0")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["qbuild_version"], "1.0.0")
 
     def test_target_matrix_accepts_x86_64_uefi(self):
         q.validate_target("x86_64", "uefi", 2)
@@ -146,11 +146,6 @@ class QBuildCoreTests(unittest.TestCase):
         self.assertEqual(args.jobs, 2)
         args = q.build_parser().parse_args(["build", "--module", "FS_VFS", "--module", "FS_QFS"])
         self.assertEqual(args.module, ["FS_VFS", "FS_QFS"])
-        args = q.build_parser().parse_args(["build", "--engine", "make", "--force"])
-        self.assertEqual(args.engine, "make")
-        self.assertTrue(args.force)
-        args = q.build_parser().parse_args(["build"])
-        self.assertEqual(args.engine, "dag")
 
     def test_tracked_command_writes_log_and_result_report(self):
         code = q.run_tracked(

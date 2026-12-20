@@ -29,15 +29,19 @@ def capture(command):
 
 
 def compiler_fingerprint():
-    compiler = shutil.which("clang")
-    if not compiler:
+    versions = {}
+    for name in ("clang", "ld.lld", "llvm-objcopy", "lld-link"):
+        executable = shutil.which(name)
+        if not executable:
+            versions[name] = "not-found"
+            continue
+        result = subprocess.run([executable, "--version"], cwd=ROOT,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, check=False)
+        versions[name] = (result.stdout.strip() or f"exit:{result.returncode}")
+    if versions.get("clang") == "not-found":
         raise RuntimeError("找不到 clang")
-    result = subprocess.run([compiler, "--version"], cwd=ROOT,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, check=False)
-    if result.returncode:
-        raise RuntimeError("无法读取 clang 版本")
-    return result.stdout.strip()
+    return json.dumps(versions, sort_keys=True)
 
 
 def planner_args(selected):
@@ -65,7 +69,7 @@ def generate_manifest(boot, jobs, selected):
     common_inputs = [
         "Makefile", "config/modules.conf", "config/modules.dep",
         "config/modules.status", "tools/qbuild/module_plan.py",
-        "tools/qbuild/build_engine.py",
+        "tools/qbuild/build_engine.py", "tools/qbuild/kernel_build.py",
     ]
     if MODULE_MK.is_file():
         common_inputs.append("build/modules.mk")

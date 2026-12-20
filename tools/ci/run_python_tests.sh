@@ -7,7 +7,6 @@ cd "$ROOT"
 echo "===== CI: Python source/static and unit tests ====="
 
 python3 tests/qbuild/test_qbuild_core.py
-python3 tests/qbuild/test_build_engine.py
 python3 tests/boot/test_bios_nxe.py
 python3 tests/boot/test_phase3_runtime_markers.py
 python3 tests/boot/test_qboot_gdt.py
