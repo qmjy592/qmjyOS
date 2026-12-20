@@ -381,11 +381,37 @@ qm_u64_t ring3_syscall_handler(qm_x86_64_trap_frame_t *frame)
     if (qm_syscall_context_from_x86_64_frame(frame, &context) != QM_OK)
         return (qm_u64_t)QM_ERR_PERMISSION;
 
-    if (qm_process_runtime_validate_user_context(
-            context.user_instruction_pointer, context.user_stack_pointer,
-            context.flags) != QM_OK) {
-        serial_puts("[Ring 3] Invalid syscall return context rejected.\n");
-        return (qm_u64_t)QM_ERR_PERMISSION;
+    {
+        qm_process_runtime_context_reason_t reason = QM_PROCESS_CONTEXT_VALID;
+        qm_status_t validation_status =
+            qm_process_runtime_validate_user_context_ex(
+                context.user_instruction_pointer, context.user_stack_pointer,
+                context.flags, &reason);
+        if (validation_status != QM_OK) {
+            serial_puts("[Ring 3] Invalid syscall return context rejected.\n");
+#if defined(QM_SMP_STRESS)
+            serial_line_begin();
+            serial_puts("[SMP-DIAG] syscall-context status=");
+            serial_put_hex32((uint32_t)validation_status);
+            serial_puts(" reason=");
+            serial_put_hex32((uint32_t)reason);
+            serial_puts(" rip=");
+            serial_put_hex32((uint32_t)(context.user_instruction_pointer >> 32));
+            serial_put_hex32((uint32_t)context.user_instruction_pointer);
+            serial_puts(" rsp=");
+            serial_put_hex32((uint32_t)(context.user_stack_pointer >> 32));
+            serial_put_hex32((uint32_t)context.user_stack_pointer);
+            serial_puts(" flags=");
+            serial_put_hex32((uint32_t)(context.flags >> 32));
+            serial_put_hex32((uint32_t)context.flags);
+            serial_puts(" cr3=");
+            serial_put_hex32((uint32_t)(vm_current_root_physical() >> 32));
+            serial_put_hex32((uint32_t)vm_current_root_physical());
+            serial_puts("\n");
+            serial_line_end();
+#endif
+            return (qm_u64_t)validation_status;
+        }
     }
 
     if (context.number == QM_SYSCALL_TEST_EXIT)
