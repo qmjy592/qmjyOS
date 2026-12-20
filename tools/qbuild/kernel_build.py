@@ -139,13 +139,15 @@ def generate_manifest(boot, jobs, selected):
                 "kernel64-uefi.elf",
                 "build/qboot-uefi/esp/EFI/BOOT/BOOTX64.EFI",
                 "build/qboot-uefi/esp/EFI/QMJYOS/KERNEL64-UEFI.ELF",
+                "build/qboot-uefi/esp/EFI/QMJYOS/BOOT.CFG",
             ]
         tasks.append({
             "id": "final-link-" + boot, "command": final_command, "cwd": ".",
             "compiler": compiler,
             "inputs": common_inputs + ["linker64.ld", "linker32.ld"] +
                 (["boot/uefi/efi_main.c", "boot/common/qboot_config.c",
-                  "kernel/core/boot_info.c", "tests/boot/test_uefi_pe.py",
+                  "kernel/core/boot_info.c", "tools/qboot/make_config.py",
+                  "tests/boot/test_uefi_pe.py",
                   "tests/boot/test_uefi_elf_layout.py"] if boot == "uefi" else []),
             "outputs": final_outputs,
             "environment": {
