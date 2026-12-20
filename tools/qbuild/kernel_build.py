@@ -121,7 +121,11 @@ def generate_manifest(boot, jobs, selected):
             ]
         tasks.append({
             "id": "final-link-" + boot, "command": final_command, "cwd": ".",
-            "compiler": compiler, "inputs": common_inputs + ["linker64.ld", "linker32.ld"],
+            "compiler": compiler,
+            "inputs": common_inputs + ["linker64.ld", "linker32.ld"] +
+                (["boot/uefi/efi_main.c", "boot/common/qboot_config.c",
+                  "kernel/core/boot_info.c", "tests/boot/test_uefi_pe.py",
+                  "tests/boot/test_uefi_elf_layout.py"] if boot == "uefi" else []),
             "outputs": final_outputs,
             "environment": {"QBUILD_COMPILER_FINGERPRINT": fingerprint},
             "deps": dependencies,
