@@ -1,0 +1,415 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+QBOOT_EFI_SERIAL_START
+[QBOOT UEFI] x86_64 firmware application entered
+[QBOOT UEFI] persistent boot config validated
+QBoot: R recovery, N normal; 2s timeout uses configured entry.
+[QBOOT UEFI] boot-menu timeout; using configured entry
+[QBOOT UEFI] kernel ELF file read
+[QBOOT UEFI] ELF64 PT_LOAD image loaded and validated
+[QBOOT UEFI] 4 KiB kernel page tables built with W^X permissions
+[QBOOT UEFI] kernel identity page tables prepared
+[QBOOT UEFI] GOP and ACPI discovery complete
+[QBOOT UEFI] ExitBootServices PASS
+[QBOOT UEFI] qm_boot_info_t validated
+[QBOOT UEFI] kernel handoff via RDI
+[BOOT] UEFI qm_boot_info_t accepted.
+Hello, x86_64 kernel!
+[BOOT] UEFI boot information is active.
+[VM] Paging manager self-test: PASS.
+[SMP] CPU online logical=0 apic=0x00000000
+[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.
+[SMP] MADT parsed; CPUs=0x00000002 LAPIC physical=0xFEE00000
+[SMP] Mapping and initializing BSP LAPIC.
+[SMP] BSP LAPIC initialized.
+[SMP] Starting AP logical=0x00000001 apic=0x00000001
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000001 apic=0x00000001
+[SMP] AP startup sequence completed for enabled CPUs.
+[SMP] LAPIC timer online logical=0x00000001 ticks=0x00000004 eoi=0x00000004
+[SMP] BSP timer ticks unchanged during AP timer validation ticks=0x00000000
+[SMP] IPI BSP->AP logical=0x00000001 rx=0x00000002 eoi=0x00000002
+[SMP] IPI AP->BSP source=0x00000001 target=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI counters logical=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI counters logical=0x00000001 rx=0x00000004 eoi=0x00000004
+0x00000001[SMP] APs online; 0x00000000 startup attempts failed.
+GDT and TSS initialized.
+Physical page allocator: initialized from qm_boot_info_t memory map.
+Physical page allocator self-test: PASS (alloc/free/double-free).
+[MM] Kernel heap initialized (bounded early arena).
+[FS] VFS initialized.
+[FS] RAMFS mounted as root filesystem.
+[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.
+
+[Storage] Enumerating PCI devices and binding IDE backend.
+[PCI] Devices enumerated: 0x00000005; legacy IDE controllers bound: 0x00000000
+[Storage] No usable PCI legacy IDE block device found.
+[KERNEL] Ordered initialization registry: PASS.
+
+[Ring 3] Preparing independent ELF processes for scheduler.
+[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[Ring 3] ELF loader committed private RX segments.
+[Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[Ring 3] Kernel identity mappings remain supervisor-only.
+[Ring 3] Two independent process address spaces prepared.
+Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[SMP] Scheduler-visible online CPUs: 0x00000002
+[Ring 3] User process tasks configured: PASS.
+[SMP-SCHED] queued task 0x0000000A on cpu=0x00000001
+[SMP-SCHED] queued 0x00000001 self-test tasks across 0x00000001 APs.
+[SMP-SCHED] Self-test task queued per AP; arming AP scheduling.
+[SMP-STRESS] start workers=4 cpus=2 burst=32 report_ticks=200
+Starting unified preemptive task scheduler.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[SMP-SCHED] AP scheduler running on cpu=0x00000001
+[SMP-SCHED] task tag=0x00000101 executed on cpu=0x00000001
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+Scheduler: task address-space activation failed; task discarded.
+[Ring 3] Invalid syscall return context rejected.
+[Ring 3] Invalid syscall return context rejected.
+[SMP-STRESS] hb cpu=0x00000001 seq=2 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=3 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=4 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=5 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=6 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=7 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=8 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=9 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=10 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=11 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=12 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=13 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=14 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=15 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=16 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=17 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=18 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=19 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=20 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=21 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=22 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=23 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=24 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=25 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=26 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=27 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=28 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=29 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=30 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=31 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=32 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=33 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=34 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=35 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=36 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=37 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=38 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=39 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=40 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=41 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=42 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=43 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=44 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=45 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=46 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=47 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=48 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=49 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=50 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=51 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=52 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=53 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=54 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=55 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=56 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=57 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=58 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=59 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=60 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=61 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=62 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=63 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=64 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=65 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=66 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=67 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=68 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=69 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=70 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=71 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=72 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=73 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=74 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=75 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=76 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=77 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=78 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=79 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=80 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=81 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=82 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=83 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=84 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=85 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=86 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=87 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=88 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=89 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=90 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=91 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=92 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=93 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=94 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=95 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=96 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=97 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=98 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=99 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=100 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=101 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=102 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=103 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=104 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=105 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=106 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=107 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=108 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=109 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=110 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=111 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=112 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=113 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=114 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=115 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=116 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=117 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=118 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=119 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=120 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=121 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=122 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=123 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=124 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=125 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=126 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=127 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=128 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=129 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=130 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=131 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=132 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=133 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=134 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=135 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=136 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=137 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=138 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=139 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=140 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=141 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=142 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=143 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=144 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=145 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=146 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=147 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=148 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=149 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=150 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=151 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=152 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=153 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=154 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=155 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=156 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=157 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=158 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=159 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=160 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=161 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=162 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=163 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=164 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=165 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=166 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=167 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=168 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=169 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=170 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=171 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=172 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=173 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=174 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=175 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=176 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=177 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=178 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=179 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=180 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=181 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=182 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=183 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=184 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=185 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=186 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=187 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=188 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=189 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=190 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=191 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=192 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=193 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=194 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=195 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=196 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=197 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=198 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=199 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=200 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=201 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=202 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=203 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=204 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=205 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=206 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=207 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=208 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=209 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=210 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=211 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=212 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=213 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=214 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=215 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=216 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=217 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=218 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=219 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=220 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=221 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=222 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=223 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=224 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=225 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=226 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=227 task=1

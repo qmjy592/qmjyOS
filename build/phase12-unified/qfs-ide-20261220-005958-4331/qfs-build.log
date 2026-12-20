@@ -1,0 +1,47 @@
+模块配置与依赖完整性：PASS
+循环依赖检测：PASS
+模块状态清单：PASS
+源码映射存在性：PASS
+对象文件映射唯一性：PASS
+启用模块依赖检查：PASS
+模块总数：59
+源码已映射模块：26
+当前计划模块：21
+状态统计：implemented=1, experimental=26, planned=32
+[QFS IDE BUILD] Compiling isolated common objects.
+[QFS IDE BUILD] Compiling test mode 1.
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (304 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0x64234F0B
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 155648 bytes (304 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/phase12-unified/qfs-ide-20261220-005958-4331/format/qboot-bios.img (164864 bytes)
+[QFS IDE BUILD PASS] format
+[QFS IDE BUILD] Compiling test mode 2.
+tests/qfs_ide_test_main.c:59:13: warning: unused function 'qfs_log_int' [-Wunused-function]
+   59 | static void qfs_log_int(const char *prefix, int value)
+      |             ^~~~~~~~~~~
+1 warning generated.
+[QBOOT IMAGE PASS] Stage 1 signature and size
+[QBOOT IMAGE PASS] Stage 2 size
+[QBOOT IMAGE PASS] Persistent boot config sector and CRC32
+[QBOOT IMAGE PASS] Kernel sector count and LBA (304 sectors, LBA 18)
+[QBOOT IMAGE PASS] Padded kernel CRC32 0x926CD2C1
+[QBOOT IMAGE PASS] Assembled image component layout
+[QBOOT BUILD PASS] Stage 1: 512 bytes
+[QBOOT BUILD PASS] Stage 2: 8192 bytes
+[QBOOT BUILD PASS] Kernel: 155648 bytes (304 sectors)
+[QBOOT BUILD PASS] Persistent config LBA: 17
+[QBOOT BUILD PASS] Default entry: normal
+[QBOOT BUILD PASS] Kernel LBA: 18
+[QBOOT BUILD PASS] Image: build/phase12-unified/qfs-ide-20261220-005958-4331/verify/qboot-bios.img (164864 bytes)
+[QFS IDE BUILD PASS] verify
+[QFS IDE BUILD PASS] Format and verify images generated.
+[QFS IDE BUILD PASS] Normal kernel objects were not modified.

@@ -1,0 +1,6 @@
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+mkdir -p build/tests/phase2-phase3
+clang -std=c11 -Wall -Wextra -Werror -DQM_SPINLOCK_HOST_TEST -I. -Iinclude -Idrivers/pci -o build/tests/phase2-phase3/pci-mmio-intx-test tests/kernel/pci_mmio_intx_test.c drivers/pci/pci_mmio.c drivers/pci/pci_intx.c arch/x86_64/apic/ioapic.c
+./build/tests/phase2-phase3/pci-mmio-intx-test
+PCI MMIO mapping, release tracking and INTx routing: PASS

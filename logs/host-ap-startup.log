@@ -1,0 +1,6 @@
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+mkdir -p build/tests/phase2-phase3
+clang -std=c11 -Wall -Wextra -Werror -I. -Iinclude -o build/tests/phase2-phase3/ap-startup-test tests/kernel/ap_startup_test.c arch/x86_64/smp/ap_startup.c
+./build/tests/phase2-phase3/ap-startup-test
+AP INIT/SIPI bounded startup handshake tests: PASS

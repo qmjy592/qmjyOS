@@ -1,0 +1,11 @@
+[QEMU SMP SCHED] Building UEFI kernel and ESP with SMP_SCHED=1
+[QEMU SMP SCHED] uefi with -smp 2 (120s)
+qemu-system-x86_64: terminating on signal 15 from pid 5376 (timeout)
+[QEMU SMP SCHED] uefi -smp 2: AP tasks executed and heartbeating on cpus 1..1
+[QEMU SMP SCHED PASS] uefi -smp 2; log: build/test-evidence/qemu-smp-sched/uefi-2/serial-20261220-010326-5276.log
+[QEMU SMP SCHED] uefi with -smp 4 (120s)
+qemu-system-x86_64: terminating on signal 15 from pid 5451 (timeout)
+[QEMU SMP SCHED] uefi -smp 4: AP tasks executed and heartbeating on cpus 1..3
+[QEMU SMP SCHED PASS] uefi -smp 4; log: build/test-evidence/qemu-smp-sched/uefi-4/serial-20261220-010326-5276.log
+[QEMU SMP SCHED PASS] AP scheduler executed tasks on every enabled CPU.
+[QEMU SMP SCHED LIMIT] Functional validation only; stress and invariant coverage lives in qemu_smp_stress_test.sh.

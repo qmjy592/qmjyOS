@@ -1,0 +1,8 @@
+fs/partition/mbr.o: fs/partition/mbr.c fs/partition/mbr.h \
+  fs/partition/../../include/qmjy/block.h \
+  fs/partition/../../include/qmjy/types.h \
+  fs/partition/../../include/qmjy/error.h
+fs/partition/mbr.h:
+fs/partition/../../include/qmjy/block.h:
+fs/partition/../../include/qmjy/types.h:
+fs/partition/../../include/qmjy/error.h:

@@ -1,0 +1,11 @@
+mode=qemu
+timestamp=2026-12-20T01:00:54Z
+git_head=0277908e7c20661865cde54ab5badf17f755b27d
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+1bbefc91838a5a0ab6e65de7d21f93923422b27d3422ae77d1057c1c51ccbe2e  kernel.elf
+9240ffeaca08d8407de50ecfed194ce6a03ee7519b7ab094dfdc4d95c85c2270  kernel64.elf
+7db8011ea01bcaf61911be38d133ff9995dae4b4322087461bd3dd33d8a3b118  kernel64.bin

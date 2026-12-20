@@ -1,0 +1,6 @@
+[QEMU SMP STRESS] Building UEFI kernel and ESP with SMP_SCHED=1 SMP_STRESS=1
+[QEMU SMP STRESS] uefi -smp 2 for 180s
+qemu-system-x86_64: terminating on signal 15 from pid 5819 (timeout)
+[QEMU SMP STRESS] uefi -smp 2: 595 serial lines in build/test-evidence/qemu-smp-stress/uefi-2/serial-20261220-011036-5719.log
+[SMP STRESS CHECK FAIL] CPU 0 printed 0 of its own heartbeats (need >= 3)
+[QEMU SMP STRESS FAIL] uefi -smp 2 log failed the invariant check: build/test-evidence/qemu-smp-stress/uefi-2/serial-20261220-011036-5719.log

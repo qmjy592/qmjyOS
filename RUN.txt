@@ -1,0 +1,3 @@
+run=50562169452
+branch=stage3-smp-sched-2026-12-17
+sha=16482c92fbcf5790777baa9e1242291f0f02f65e

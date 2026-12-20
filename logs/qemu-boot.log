@@ -1,0 +1,190 @@
+[FRESH BUILD] Rebuilding QEMU kernel and dependencies.
+python3 tools/qbuild/module_plan.py --make
+模块 Makefile 已生成：build/modules.mk
+clang --target=i386-unknown-none -m32 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c boot/bios/boot.S -o boot/bios/boot.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/boot/entry64.S -o arch/x86_64/boot/entry64.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/gdt/gdt_load.S -o arch/x86_64/gdt/gdt_load.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/ring3_entry.S -o arch/x86_64/cpu/ring3_entry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/descriptor_tables.c -o arch/x86_64/cpu/descriptor_tables.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/usercopy.S -o arch/x86_64/cpu/usercopy.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/cpu/switch.S -o arch/x86_64/cpu/switch.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/idt/idt.c -o arch/x86_64/idt/idt.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/exception.c -o arch/x86_64/interrupts/exception.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/excep.S -o arch/x86_64/interrupts/excep.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/pic.c -o arch/x86_64/interrupts/pic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/timer.c -o arch/x86_64/interrupts/timer.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq.c -o arch/x86_64/interrupts/irq.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/interrupts/irq_entry.S -o arch/x86_64/interrupts/irq_entry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/main.c -o kernel/core/main.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/boot_info.c -o kernel/core/boot_info.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/init_registry.c -o kernel/core/init_registry.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/memory_ops.c -o kernel/core/memory_ops.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/physical/memory.c -o mm/physical/memory.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/paging/paging.c -o mm/paging/paging.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c mm/heap/heap.c -o mm/heap/heap.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/block.c -o drivers/block/block.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/block/ide_pio.c -o drivers/block/ide_pio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci.c -o drivers/pci/pci.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_mmio.c -o drivers/pci/pci_mmio.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/pci/pci_intx.c -o drivers/pci/pci_intx.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/serial/serial.c -o drivers/serial/serial.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c drivers/storage/pci_ide.c -o drivers/storage/pci_ide.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/vfs/vfs.c -o fs/vfs/vfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/partition/mbr.c -o fs/partition/mbr.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/qfs/qfs.c -o fs/qfs/qfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_storage.c -o fs/core/fs_storage.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/ramfs/ramfs.c -o fs/ramfs/ramfs.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c fs/core/fs_init.c -o fs/core/fs_init.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c exec/elf/elf64.c -o exec/elf/elf64.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process.c -o kernel/core/process.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/process_runtime.c -o kernel/core/process_runtime.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/core/user_access.c -o kernel/core/user_access.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/task.c -o sched/core/task.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_cpu.c -o sched/core/sched_cpu.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/sched_stress.c -o sched/core/sched_stress.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/thread_manager.c -o sched/core/thread_manager.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/core/run_queue.c -o sched/core/run_queue.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c sched/policies/round_robin.c -o sched/policies/round_robin.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/cpu_local.c -o arch/x86_64/smp/cpu_local.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/acpi_madt.c -o arch/x86_64/smp/acpi_madt.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_startup.c -o arch/x86_64/smp/ap_startup.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/smp/ap_trampoline.S -o arch/x86_64/smp/ap_trampoline.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/lapic.c -o arch/x86_64/apic/lapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c arch/x86_64/apic/ioapic.c -o arch/x86_64/apic/ioapic.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/syscall.c -o kernel/syscall/syscall.o
+clang --target=x86_64-unknown-none -m64 -mno-red-zone -mno-sse -mno-mmx -ffreestanding -fno-stack-protector -fno-pic -fno-pie -nostdlib -fno-builtin -Wall -O2 -g -MMD -MP -Iinclude -Iarch/x86_64/idt -Iarch/x86_64/interrupts -Imm/physical -Imm/paging -Isched/core -Idrivers/serial -c kernel/syscall/x86_64_abi.c -o kernel/syscall/x86_64_abi.o
+ld.lld -m elf_x86_64 -z max-page-size=0x1000 -T linker64.ld -nostdlib -static -o kernel64.elf arch/x86_64/boot/entry64.o arch/x86_64/gdt/gdt_load.o arch/x86_64/cpu/ring3_entry.o arch/x86_64/cpu/descriptor_tables.o arch/x86_64/cpu/usercopy.o arch/x86_64/cpu/switch.o arch/x86_64/idt/idt.o arch/x86_64/interrupts/exception.o arch/x86_64/interrupts/excep.o arch/x86_64/interrupts/pic.o arch/x86_64/interrupts/timer.o arch/x86_64/interrupts/irq.o arch/x86_64/interrupts/irq_entry.o kernel/core/main.o kernel/core/boot_info.o kernel/core/init_registry.o kernel/core/memory_ops.o mm/physical/memory.o mm/paging/paging.o mm/heap/heap.o drivers/block/block.o drivers/block/ide_pio.o drivers/pci/pci.o drivers/pci/pci_mmio.o drivers/pci/pci_intx.o drivers/serial/serial.o drivers/storage/pci_ide.o fs/vfs/vfs.o fs/partition/mbr.o fs/qfs/qfs.o fs/core/fs_storage.o fs/ramfs/ramfs.o fs/core/fs_init.o exec/elf/elf64.o kernel/core/process.o kernel/core/process_runtime.o kernel/core/user_access.o sched/core/task.o sched/core/sched_cpu.o sched/core/sched_stress.o sched/core/thread_manager.o sched/core/run_queue.o sched/policies/round_robin.o arch/x86_64/smp/cpu_local.o arch/x86_64/smp/acpi_madt.o arch/x86_64/smp/ap_startup.o arch/x86_64/smp/ap_trampoline.o arch/x86_64/apic/lapic.o arch/x86_64/apic/ioapic.o kernel/syscall/syscall.o kernel/syscall/x86_64_abi.o
+llvm-objcopy -O binary kernel64.elf kernel64.bin
+llvm-objcopy -I binary -O elf32-i386 -B i386 kernel64.bin kernel64.o
+ld.lld -m elf_i386 -T linker32.ld -nostdlib -static -o kernel.elf boot/bios/boot.o kernel64.o
+[FRESH BUILD PASS] Mode: qemu
+[FRESH BUILD PASS] Manifest: /home/runner/work/qmjyOS/qmjyOS/build/test-evidence/qemu-boot/build-20261220-010049-4873.txt
+[FRESH BUILD PASS] Build log: /home/runner/work/qmjyOS/qmjyOS/build/test-evidence/qemu-boot/build-20261220-010049-4873.txt.build.log
+mode=qemu
+timestamp=2026-12-20T01:00:54Z
+git_head=0277908e7c20661865cde54ab5badf17f755b27d
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+1bbefc91838a5a0ab6e65de7d21f93923422b27d3422ae77d1057c1c51ccbe2e  kernel.elf
+9240ffeaca08d8407de50ecfed194ce6a03ee7519b7ab094dfdc4d95c85c2270  kernel64.elf
+7db8011ea01bcaf61911be38d133ff9995dae4b4322087461bd3dd33d8a3b118  kernel64.bin
+[QEMU BOOT] Starting qmjyOS x86_64 BIOS kernel...
+[QEMU BOOT] Observation window: 20s
+qemu-system-x86_64: terminating on signal 15 from pid 4983 (timeout)
+----- QEMU serial output -----
+[BOOT] Versioned qm_boot_info_t constructed and validated.
+Hello, x86_64 kernel!
+[MM DEBUG] magic=0x2BADB002 info=0x00009500\n[MM DEBUG] flags=0x0000024F mmap_addr=0x00009000 mmap_length=0x000000A8\n[MM DEBUG] entry 0x00000000 size=0x00000014 base_hi=0x00000000 base_lo=0x00000000 len_hi=0x00000000 len_lo=0x0009FC00 type=0x00000001\n[MM DEBUG] entry 0x00000001 size=0x00000014 base_hi=0x00000000 base_lo=0x0009FC00 len_hi=0x00000000 len_lo=0x00000400 type=0x00000002\n[MM DEBUG] entry 0x00000002 size=0x00000014 base_hi=0x00000000 base_lo=0x000F0000 len_hi=0x00000000 len_lo=0x00010000 type=0x00000002\n[MM DEBUG] entry 0x00000003 size=0x00000014 base_hi=0x00000000 base_lo=0x00100000 len_hi=0x00000000 len_lo=0x0FEE0000 type=0x00000001\n[VM] Paging manager self-test: PASS.
+[SMP] CPU online logical=0 apic=0x00000000
+[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.
+[SMP] MADT parsed; CPUs=0x00000001 LAPIC physical=0xFEE00000
+[SMP] Mapping and initializing BSP LAPIC.
+[SMP] BSP LAPIC initialized.
+[SMP] No additional AP reached online state.
+0x00000000[SMP] APs online; 0x00000000 startup attempts failed.
+GDT and TSS initialized.
+Physical page allocator: initialized from Multiboot mmap.
+Physical page allocator self-test: PASS (alloc/free/double-free).
+[MM] Kernel heap initialized (bounded early arena).
+[FS] VFS initialized.
+[FS] RAMFS mounted as root filesystem.
+[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.
+
+[Storage] Enumerating PCI devices and binding IDE backend.
+[PCI] Devices enumerated: 0x00000006; legacy IDE controllers bound: 0x00000000
+[Storage] No usable PCI legacy IDE block device found.
+[KERNEL] Ordered initialization registry: PASS.
+
+[Ring 3] Preparing independent ELF processes for scheduler.
+[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[Ring 3] ELF loader committed private RX segments.
+[Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[Ring 3] Kernel identity mappings remain supervisor-only.
+[Ring 3] Two independent process address spaces prepared.
+Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[SMP] Scheduler-visible online CPUs: 0x00000001
+[Ring 3] User process tasks configured: PASS.
+Starting unified preemptive task scheduler.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS.
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+[task A] running
+[task B] running
+[task A] running
+[task B] running
+[task B] running
+[task A] running
+------------------------------
+[QEMU BOOT PASS] Found: Hello, x86_64 kernel!
+[QEMU BOOT PASS] Found: [Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[QEMU BOOT PASS] Found: [Ring 3] Basic privilege transition: PASS.
+[QEMU BOOT PASS] Found: [Ring 3] User process tasks configured: PASS.
+[QEMU BOOT PASS] Found: [Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[QEMU BOOT PASS] Found: [Ring 3] Private CR3 activated. Entering CPL3.
+[QEMU BOOT PASS] Found: [Ring 3] ELF process exit and page reclamation: PASS.
+[QEMU BOOT PASS] Found: [Ring 3] Checked write syscall via user-copy: PASS.
+[QEMU BOOT PASS] Found: [Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS.
+[QEMU BOOT PASS] Found: Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[QEMU BOOT PASS] Found: Starting unified preemptive task scheduler.
+[QEMU BOOT PASS] Found: [task A] running
+[QEMU BOOT PASS] Found: [task B] running
+[QEMU BOOT PASS] Kernel remained alive for 20s.
+[QEMU BOOT PASS] BIOS boot, Ring 3 test and PIT-preemptive two-task scheduling verified.
+[QEMU BOOT] Runtime evidence retained: build/test-evidence/qemu-boot/serial-20261220-010049-4873.log

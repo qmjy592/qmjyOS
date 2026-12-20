@@ -1,0 +1,14 @@
+mode=qfs-ide
+timestamp=2026-12-20T01:00:03Z
+git_head=0277908e7c20661865cde54ab5badf17f755b27d
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+9cc825feaf0f357bedb87a9f55b9afdf5b496641e48a59af58412b575f8304a8  build/phase12-unified/qfs-ide-20261220-005958-4331/build/format/kernel64.elf
+4d9ba5e1dbd2418a8e42a8353be2a34e67871b1d728f634169606aa82646f894  build/phase12-unified/qfs-ide-20261220-005958-4331/build/format/kernel64.bin
+a58a5b2c574533382d5741210f23a5935639a5bc2b95838c878c0119bc6905b6  build/phase12-unified/qfs-ide-20261220-005958-4331/build/verify/kernel64.elf
+151ad8a7ad12a5b1ce0af9599d576e04dac4800d6f2d3ed8a9a39c8d65b06032  build/phase12-unified/qfs-ide-20261220-005958-4331/build/verify/kernel64.bin
+927c26a1c5a5e49942235c711548b623b48e6c5d940f5d9dc0431ef6e57e3199  build/phase12-unified/qfs-ide-20261220-005958-4331/format/qboot-bios.img
+b3305baa1df0d12f843d553bf32fd75dcbd084de90f22103096e5e999477ec8c  build/phase12-unified/qfs-ide-20261220-005958-4331/verify/qboot-bios.img
