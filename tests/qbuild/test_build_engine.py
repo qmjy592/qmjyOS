@@ -110,6 +110,16 @@ class BuildEngineTests(unittest.TestCase):
         self.assertEqual(statuses, {"compile": "BUILT", "link": "BUILT"})
         self.assertEqual((self.root / "kernel.bin").read_text(), "changed!")
 
+    def test_environment_change_invalidates_task_cache(self):
+        task = self.task()
+        task["environment"] = {"BUILD_MODE": "normal"}
+        self.assertEqual(self.run_build([task]), 0)
+        self.assertEqual(self.run_build([task]), 0)
+        task["environment"]["BUILD_MODE"] = "diagnostic"
+        self.assertEqual(self.run_build([task]), 0)
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        self.assertEqual(json.loads(report.read_text())["tasks"][0]["status"], "BUILT")
+
     def test_dag_dependency_order(self):
         first = {"id": "first",
                  "command": [sys.executable, "-c", "from pathlib import Path; Path('first.txt').write_text('ready')"],

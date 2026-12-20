@@ -29,9 +29,16 @@ def capture(command):
 
 
 def compiler_fingerprint():
+    names = ["clang", "ld.lld", "llvm-objcopy", "lld-link", "make"]
+    for variable in ("UEFI_CC", "UEFI_LD"):
+        custom = os.environ.get(variable)
+        if custom and custom not in names:
+            names.append(custom)
     versions = {}
-    for name in ("clang", "ld.lld", "llvm-objcopy", "lld-link"):
+    for name in names:
         executable = shutil.which(name)
+        if not executable and Path(name).is_file():
+            executable = str(Path(name).resolve())
         if not executable:
             versions[name] = "not-found"
             continue
@@ -42,6 +49,12 @@ def compiler_fingerprint():
     if versions.get("clang") == "not-found":
         raise RuntimeError("找不到 clang")
     return json.dumps(versions, sort_keys=True)
+
+
+def inherited_build_environment():
+    # Makefile conditionals and command-line overrides affect generated code.
+    names = ("SMP_SCHED", "QBOOT_DEFAULT_ENTRY", "MAKEFLAGS", "UEFI_CC", "UEFI_LD")
+    return {name: os.environ[name] for name in names if name in os.environ}
 
 
 def planner_args(selected):
@@ -66,6 +79,7 @@ def generate_manifest(boot, jobs, selected):
 
     compiler = shutil.which("clang") or "clang"
     fingerprint = compiler_fingerprint()
+    inherited_environment = inherited_build_environment()
     common_inputs = [
         "Makefile", "config/modules.conf", "config/modules.dep",
         "config/modules.status", "tools/qbuild/module_plan.py",
@@ -99,6 +113,7 @@ def generate_manifest(boot, jobs, selected):
             "environment": {
                 "QBUILD_COMPILER_FINGERPRINT": fingerprint,
                 "QBUILD_OBJECT_TARGET": target, "QBUILD_MODULE": module,
+                **inherited_environment,
             },
             "deps": [],
         })
@@ -127,7 +142,10 @@ def generate_manifest(boot, jobs, selected):
                   "kernel/core/boot_info.c", "tests/boot/test_uefi_pe.py",
                   "tests/boot/test_uefi_elf_layout.py"] if boot == "uefi" else []),
             "outputs": final_outputs,
-            "environment": {"QBUILD_COMPILER_FINGERPRINT": fingerprint},
+            "environment": {
+                "QBUILD_COMPILER_FINGERPRINT": fingerprint,
+                **inherited_environment,
+            },
             "deps": dependencies,
         })
 
