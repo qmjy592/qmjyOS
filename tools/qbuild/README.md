@@ -105,7 +105,7 @@ The ASan/UBSan CI target also covers process-runtime, scheduler/address-space, s
 > **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
 
 
-# QBuild 2.0.0 build engine
+## QBuild 2.0.0 DAG build engine
 
 QBuild 2.0.0 keeps the 1.0.0 management CLI and makes the parallel DAG engine the default for qbuild build. The old Make-based path remains available with --engine make. Supported targets remain x86_64 BIOS and initial x86_64 UEFI; AArch64 is explicitly rejected.
 

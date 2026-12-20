@@ -158,6 +158,28 @@ class BuildEngineTests(unittest.TestCase):
         values = engine.depfile_inputs(dep, self.root)
         self.assertIn((self.root / "header with space.h").resolve(), values)
 
+    def test_depfile_header_change_invalidates_task_cache(self):
+        (self.root / "header.h").write_text("one", encoding="utf-8")
+        code = (
+            "from pathlib import Path; "
+            "Path('out.txt').write_text(Path('input.txt').read_text() + Path('header.h').read_text()); "
+            "Path('out.d').write_text('out.txt: input.txt header.h\\n')"
+        )
+        task = {
+            "id": "header-dependent",
+            "command": [sys.executable, "-c", code],
+            "inputs": ["input.txt"], "depfile": "out.d", "outputs": ["out.txt"],
+        }
+        self.assertEqual(self.run_build([task]), 0)
+        self.assertEqual(self.run_build([task]), 0)
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        self.assertEqual(json.loads(report.read_text())["tasks"][0]["status"], "CACHED")
+        (self.root / "header.h").write_text("two", encoding="utf-8")
+        self.assertEqual(self.run_build([task]), 0)
+        report = max(self.reports.glob("engine-*.json"), key=lambda p: p.name)
+        self.assertEqual(json.loads(report.read_text())["tasks"][0]["status"], "BUILT")
+        self.assertEqual((self.root / "out.txt").read_text(), "alpha\ntwo")
+
     def test_empty_output_rejected(self):
         task = {"id": "empty",
                 "command": [sys.executable, "-c", "from pathlib import Path; Path('empty.bin').touch()"],

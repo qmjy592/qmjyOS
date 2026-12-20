@@ -65,6 +65,10 @@ def planner_args(selected):
 
 
 def generate_manifest(boot, jobs, selected):
+    if boot == "uefi":
+        linker = os.environ.get("UEFI_LD", "lld-link").split()[0]
+        if not shutil.which(linker) and not Path(linker).is_file():
+            raise RuntimeError("UEFI 构建需要 lld-link（或设置有效的 UEFI_LD）")
     if run([sys.executable, str(MODULE_PLAN), "--check"]):
         raise RuntimeError("模块计划检查失败")
     full_build = not selected or boot == "uefi"
@@ -80,13 +84,14 @@ def generate_manifest(boot, jobs, selected):
     compiler = shutil.which("clang") or "clang"
     fingerprint = compiler_fingerprint()
     inherited_environment = inherited_build_environment()
-    common_inputs = [
+    object_inputs = ["Makefile", "tools/qbuild/build_engine.py"]
+    final_inputs = [
         "Makefile", "config/modules.conf", "config/modules.dep",
         "config/modules.status", "tools/qbuild/module_plan.py",
         "tools/qbuild/build_engine.py", "tools/qbuild/kernel_build.py",
     ]
     if MODULE_MK.is_file():
-        common_inputs.append("build/modules.mk")
+        final_inputs.append("build/modules.mk")
 
     tasks = []
     for item in objects:
@@ -108,7 +113,7 @@ def generate_manifest(boot, jobs, selected):
             "id": ident,
             "command": ["make", "-s", "-B", "-o", "build/modules.mk", target],
             "cwd": ".", "compiler": compiler,
-            "inputs": common_inputs + [source],
+            "inputs": object_inputs + [source],
             "depfile": target[:-2] + ".d", "outputs": [target],
             "environment": {
                 "QBUILD_COMPILER_FINGERPRINT": fingerprint,
@@ -144,7 +149,7 @@ def generate_manifest(boot, jobs, selected):
         tasks.append({
             "id": "final-link-" + boot, "command": final_command, "cwd": ".",
             "compiler": compiler,
-            "inputs": common_inputs + ["linker64.ld", "linker32.ld"] +
+            "inputs": final_inputs + ["linker64.ld", "linker32.ld"] +
                 (["boot/uefi/efi_main.c", "boot/common/qboot_config.c",
                   "kernel/core/boot_info.c", "tools/qboot/make_config.py",
                   "tests/boot/test_uefi_pe.py",

@@ -460,7 +460,7 @@ def main():
             args.check, args.modules, args.deps,
             args.make, args.objects, args.objects_json
         )):
-            print("QBuild v1.0.0 模块构建计划")
+            print("QBuild v2.0.0 模块构建计划")
             print("==========================")
             print("拓扑排序：")
             for index, module in enumerate(order, 1):

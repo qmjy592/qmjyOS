@@ -594,7 +594,7 @@ def command_disable(root: Path, module: str, cascade: bool) -> None:
 
 def command_doctor(root: Path, strict: bool) -> int:
     required = ("python3", "make", "clang", "ld.lld", "llvm-objcopy")
-    optional = ("qemu-system-x86_64", "git")
+    optional = ("qemu-system-x86_64", "git", "lld-link")
     failed = False
     print(f"QBuild v{VERSION} 环境诊断")
     py_ok = sys.version_info >= (3, 10)
@@ -619,7 +619,16 @@ def command_doctor(root: Path, strict: bool) -> int:
 
 def command_report(root: Path, action: str, target: str | None) -> int:
     folder = root / "build/qbuild/reports"
-    reports = sorted(folder.glob("*.json"), key=lambda p: p.name, reverse=True) if folder.exists() else []
+    if folder.exists():
+        def report_timestamp(path: Path) -> tuple[str, str]:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                return str(data.get("finished_at", "")), path.name
+            except (OSError, json.JSONDecodeError):
+                return "", path.name
+        reports = sorted(folder.glob("*.json"), key=report_timestamp, reverse=True)
+    else:
+        reports = []
     if action == "list":
         if not reports:
             print("暂无构建/测试报告。")
