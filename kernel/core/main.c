@@ -410,7 +410,7 @@ qm_u64_t ring3_syscall_handler(qm_x86_64_trap_frame_t *frame)
             serial_puts("\n");
             serial_line_end();
 #endif
-            return (qm_u64_t)validation_status;
+            return (qm_u64_t)QM_ERR_PERMISSION;
         }
     }
 
