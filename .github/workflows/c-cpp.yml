@@ -197,6 +197,23 @@ jobs:
         run: |
           bash tools/qemu_smp_bringup_test.sh bios
 
+      - name: Verify legacy Make BIOS build compatibility
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot bios \
+            --jobs 4 \
+            --engine make \
+            --force
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("build/qbuild/engine/artifacts.json").read_text(encoding="utf-8"))
+          if state.get("status") != "legacy-make-build-not-verified":
+              raise SystemExit("Legacy Make build did not invalidate the DAG artifact manifest")
+          print("[PASS] Legacy BIOS Make build completed and DAG manifest was invalidated")
+          PY
+
       - name: Upload kernel build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -308,6 +325,23 @@ jobs:
       - name: Verify UEFI AP bring-up with two and four CPUs
         run: |
           bash tools/qemu_smp_bringup_test.sh uefi
+
+      - name: Verify legacy Make UEFI build compatibility
+        run: |
+          sh tools/qbuild/qbuild build \
+            --arch x86_64 \
+            --boot uefi \
+            --jobs 4 \
+            --engine make \
+            --force
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("build/qbuild/engine/artifacts.json").read_text(encoding="utf-8"))
+          if state.get("status") != "legacy-make-build-not-verified":
+              raise SystemExit("Legacy Make build did not invalidate the DAG artifact manifest")
+          print("[PASS] Legacy UEFI Make build completed and DAG manifest was invalidated")
+          PY
 
       - name: Upload UEFI boot artifacts and runtime evidence
         if: always()
