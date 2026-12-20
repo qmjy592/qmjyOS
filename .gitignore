@@ -1,0 +1,68 @@
+# Compiler and linker outputs
+*.o
+*.elf
+*.bin
+*.map
+*.d
+
+# Debug and build logs
+*.log
+/build/
+build.log
+qemu.log
+
+# Local backup directories
+backup_entry_fix/
+backup_ring0/
+local_review_backup_*/
+
+# Historical source snapshots
+*.bak
+*.before
+*.before-*
+*.before_*
+*.orig
+*.rej
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*token*
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+
+# Accidental shell artifacts and local scratch files
+/0
+/done
+/echo
+/fi
+/sed
+/switches++
+/interrupt-review.txt
+/next-review.txt
+/next-step-results.txt
+/REPAIR-REPORT.txt
+/fix.sh
+/Makefile.before-*
+/linker32.ld.before-*
+
+# Host-side test binaries (legacy root paths)
+.memory-host-test
+.paging-host-test
+.vfs-host-test
+.ramfs-host-test
+.qfs-host-test
+.interface-header-test
+.memory-overlap-test
+
+# Python generated files
+__pycache__/
+*.py[cod]

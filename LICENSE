@@ -1,0 +1,194 @@
+# qmjyOS — Proprietary Reference and No Redistribution License
+# qmjyOS — 专有参考与禁止搬运许可证
+
+**Project:** qmjyOS  
+**Copyright Holder:** qmjy592  
+**Copyright © 2026 qmjy592. All Rights Reserved.**
+
+---
+
+# 第一部分：中文版
+
+## 1. 版权所有声明
+
+qmjyOS 项目及其原创源代码、文档、设计方案、系统架构实现、脚本、图形资源及其他原创项目内容，均受适用的著作权法律及相关知识产权法律保护。
+
+版权所有 © 2026 qmjy592。保留所有权利。
+
+## 2. 允许的行为
+
+在遵守适用法律及本声明的前提下，允许任何个人或组织：
+
+1. 阅读、浏览和学习本项目公开的源代码及文档。
+2. 将本项目作为学习操作系统开发、计算机体系结构及相关技术的参考资料。
+3. 参考本项目公开的技术思路、设计理念、架构思想和一般性实现方法。
+4. 在不复制本项目受保护表达内容的前提下，独立研究和实现具有相似技术目标的功能。
+5. 在法律允许的合理使用范围内，对本项目进行适当引用，但应注明项目名称及来源。
+
+**参考不等于授权复制。学习不等于获得项目使用权。**
+
+## 3. 禁止的行为
+
+未经版权所有者事先书面许可，任何个人、组织或实体不得：
+
+### 3.1 代码复制与抄袭
+
+- 直接复制、抄录或大规模改写本项目的原创源代码。
+- 将本项目代码直接移植到其他项目、操作系统或商业产品中。
+- 通过简单改名、变量替换、格式调整等方式规避代码复制限制。
+- 将本项目的原创实现包装成自己的独立成果。
+
+### 3.2 项目搬运与重新发布
+
+- 完整搬运、镜像、克隆后重新发布本项目。
+- 未经许可将本项目上传至其他代码托管平台或网站，并作为自己的项目发布。
+- 擅自重新打包、重新命名、重新分发本项目或其主要组成部分。
+- 将本项目的源代码、构建产物或资源文件作为其他项目的主要内容发布。
+- 未经授权建立本项目的非官方分支并对外宣称获得官方认可。
+
+### 3.3 文档与设计抄袭
+
+- 大量复制本项目的 README、技术文档、开发计划、设计说明和其他原创文字内容。
+- 直接搬运本项目的系统架构图、设计图、界面资源及其他原创素材。
+- 仅通过修改名称、措辞、排版或图片等方式，将本项目的原创文档伪装成自己的成果。
+
+### 3.4 商业使用
+
+未经书面许可，不得将本项目受保护的原创代码、文档、资源或其他项目内容用于商业产品、商业服务、收费分发或其他商业用途。
+
+### 3.5 署名与版权标识
+
+- 删除、修改或隐藏原有版权声明及作者信息。
+- 冒用 qmjyOS 或版权所有者的名义发布未经授权的版本。
+- 声称拥有本项目的全部或部分原创成果。
+- 使第三方误以为未经授权的项目版本是官方版本或获得了官方认可。
+
+## 4. 独立开发与技术借鉴
+
+本声明不旨在禁止正常的技术学习、学术研究、独立开发或对一般性技术思想的研究。
+
+任何人均可在法律允许的范围内学习本项目所展示的技术原理和设计思路。
+
+但不得以参考、学习、研究或重构为名，实质性复制本项目受版权保护的代码、文字、图形资源或其他原创表达。
+
+独立开发者应当自行完成实现，并确保其成果不侵犯本项目及其他权利人的知识产权。
+
+## 5. 第三方组件
+
+本项目可能包含或使用第三方软件、工具、库、代码及其他资源。
+
+这些第三方内容不一定归 qmjyOS 版权所有者所有，其使用和分发应遵循各自适用的许可证及授权条件。
+
+本声明不改变第三方组件原有的许可权利和义务。
+
+## 6. 授权申请
+
+如需复制、修改、移植、分发、商业使用或以其他方式使用本项目受限制的内容，请事先联系版权所有者并取得明确的书面许可。
+
+未经许可，不得将沉默、公开展示或未及时回复视为授权。
+
+## 7. 免责声明
+
+本项目按“现状”（AS IS）提供。在适用法律允许的范围内，版权所有者不对项目的适用性、可靠性、安全性或特定用途作出明示或默示保证。
+
+## 8. 法律适用
+
+本声明应在适用的著作权及知识产权法律允许的范围内解释和执行。任何条款均不旨在排除法律规定不得排除的权利或例外。
+
+---
+
+# Part II: English Version
+
+## 1. Copyright Notice
+
+The qmjyOS project, including its original source code, documentation, design materials, architectural implementations, scripts, graphical assets, and other original project materials, is protected by applicable copyright and intellectual property laws.
+
+Copyright © 2026 qmjy592. All Rights Reserved.
+
+## 2. Permitted Activities
+
+Subject to applicable law and this notice, individuals and organizations may:
+
+1. Access, read, and study the publicly available source code and documentation.
+2. Use the project as a learning and reference resource for operating system development, computer architecture, and related technologies.
+3. Study and reference the general technical concepts, design principles, architectural ideas, and implementation approaches demonstrated by the project.
+4. Independently research and implement functionality with similar technical objectives, provided that protected expression from this project is not copied.
+5. Make appropriate quotations within legally permitted limits, with proper attribution to qmjyOS and its source.
+
+**Reference does not constitute permission to copy. Learning does not grant ownership or usage rights.**
+
+## 3. Prohibited Activities
+
+Without prior written permission from the copyright holder, no individual, organization, or entity may:
+
+### 3.1 Code Copying and Plagiarism
+
+- Directly copy, reproduce, or substantially rewrite original source code from this project.
+- Port or incorporate project code into another project, operating system, or commercial product.
+- Circumvent copying restrictions through superficial changes such as renaming identifiers, replacing variables, or reformatting code.
+- Present original implementations from this project as independently developed work.
+
+### 3.2 Project Redistribution and Republishing
+
+- Reproduce, mirror, clone for republication, or redistribute the project as a whole.
+- Upload and republish the project on other code hosting platforms or websites as one's own project without authorization.
+- Repackage, rename, or redistribute the project or substantial portions of it without permission.
+- Use the project's source code, build artifacts, or assets as the primary content of another published project without authorization.
+- Create or distribute unauthorized branches while falsely implying official status or endorsement.
+
+### 3.3 Documentation and Design Plagiarism
+
+- Substantially reproduce the project's README files, technical documentation, development plans, design descriptions, or other original written materials.
+- Reproduce original architecture diagrams, design illustrations, interface assets, or other original creative materials without permission.
+- Present copied documentation or designs as original work merely by changing names, wording, formatting, or images.
+
+### 3.4 Commercial Use
+
+Without prior written permission, no person or entity may use the project's protected original code, documentation, assets, or other project materials in commercial products, commercial services, paid distributions, or other commercial activities.
+
+### 3.5 Attribution and Ownership Notices
+
+- Remove, modify, or conceal existing copyright notices or author attribution.
+- Publish unauthorized versions under the name of qmjyOS or its copyright holder.
+- Claim ownership of all or part of the project's original work.
+- Misrepresent an unauthorized version as an official release or an officially endorsed project.
+
+## 4. Independent Development and Technical Reference
+
+This notice is not intended to prohibit legitimate technical learning, academic research, independent development, or the study of general technical ideas.
+
+Anyone may study the technical principles and design concepts demonstrated by this project to the extent permitted by applicable law.
+
+However, reference, learning, research, or reimplementation must not be used as a pretext for substantially reproducing copyright-protected code, text, graphical assets, or other original expression from this project.
+
+Independent developers must produce their own implementations and ensure that their work does not infringe the intellectual property rights of this project or any other rights holder.
+
+## 5. Third-Party Components
+
+This project may include or depend on third-party software, tools, libraries, code, or other materials.
+
+Such third-party materials are not necessarily owned by the qmjyOS copyright holder. Their use and redistribution are governed by their respective licenses and authorization terms.
+
+Nothing in this notice overrides the original license terms applicable to third-party components.
+
+## 6. Permission Requests
+
+Anyone wishing to copy, modify, port, distribute, commercially use, or otherwise use restricted materials from this project must obtain explicit prior written permission from the copyright holder.
+
+Silence, public availability, or failure to respond does not constitute permission.
+
+## 7. Disclaimer
+
+This project is provided "AS IS", without warranties of any kind, express or implied, to the extent permitted by applicable law. The copyright holder makes no guarantees regarding fitness for a particular purpose, reliability, security, or suitability.
+
+## 8. Governing Law
+
+This notice shall be interpreted and enforced to the extent permitted by applicable copyright and intellectual property laws. Nothing herein is intended to exclude rights or exceptions that cannot legally be excluded.
+
+---
+
+**Copyright © 2026 qmjy592. All Rights Reserved.**
+
+**Unauthorized copying, plagiarism, redistribution, republishing, or commercial exploitation of protected project materials is prohibited without prior written permission.**
+
+**未经书面许可，禁止擅自复制、抄袭、搬运、重新发布或商业利用本项目受保护的原创内容。**
