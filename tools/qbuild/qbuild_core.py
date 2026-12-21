@@ -730,7 +730,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"QBuild {VERSION}")
             return 0
         if command == "info":
-            validate_target(args.arch, args.boot, args.jobs)\n            print(f"qmjyOS QBuild v{VERSION}\\n构建引擎：DAG + SHA-256 cache\\n当前内核目标：{args.arch} + {args.boot.upper()}\\n模块配置：config/modules.conf\\n依赖关系：config/modules.dep\\n实现状态：config/modules.status\\n报告目录：build/qbuild/reports\\n快照目录：build/qbuild/snapshots")
+            validate_target(args.arch, args.boot, args.jobs)
+            print(
+                f"qmjyOS QBuild v{VERSION}\n"
+                "构建引擎：DAG + SHA-256 cache\n"
+                f"当前内核目标：{args.arch} + {args.boot.upper()}\n"
+                "模块配置：config/modules.conf\n"
+                "依赖关系：config/modules.dep\n"
+                "实现状态：config/modules.status\n"
+                "报告目录：build/qbuild/reports\n"
+                "快照目录：build/qbuild/snapshots"
+            )
             return 0
         if command == "config":
             if args.action in ("validate", None):
@@ -759,7 +769,13 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         if command in ("modules", "deps", "plan"):
             flag = {"modules": "--modules", "deps": "--deps", "plan": "--show"}[command]
-            plan_args = ["--check", flag]\n            if command == "plan":\n                validate_target(args.arch, args.boot, args.jobs)\n                plan_args.extend(["--boot", args.boot])\n                for module_name in args.module:\n                    plan_args.extend(["--module", module_name])\n            result = module_tool(root, *plan_args)
+            plan_args = ["--check", flag]
+            if command == "plan":
+                validate_target(args.arch, args.boot, args.jobs)
+                plan_args.extend(["--boot", args.boot])
+                for module_name in args.module:
+                    plan_args.extend(["--module", module_name])
+            result = module_tool(root, *plan_args)
             return result.returncode
         if command == "module":
             config, deps, status = load_configuration(root)
