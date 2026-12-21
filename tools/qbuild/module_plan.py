@@ -299,7 +299,9 @@ def validate(config, deps, status):
     return mapped
 
 
-def make_plan(config, deps, selected_names, mapped):
+def make_plan(config, deps, selected_names, mapped, boot="bios"):
+    if boot not in {"bios", "uefi"}:
+        fail("不支持的启动目标：" + str(boot))
     if selected_names:
         unknown = sorted(set(selected_names) - set(config))
         if unknown:
@@ -310,6 +312,17 @@ def make_plan(config, deps, selected_names, mapped):
             module for module, state in config.items()
             if state == "enabled"
         }
+    # Firmware selection is part of the module plan, not merely a Makefile
+    # side effect. UEFI always includes its optional loader and excludes BIOS
+    # boot-sector objects; BIOS does the inverse.
+    if boot == "uefi":
+        roots.discard("QBOOT_BIOS")
+        roots.add("QBOOT_UEFI")
+    else:
+        if "QBOOT_UEFI" in roots:
+            fail("QBOOT_UEFI 不能参与 BIOS 构建计划")
+        if not selected_names and config.get("QBOOT_BIOS") != "disabled":
+            roots.add("QBOOT_BIOS")
 
     selected = set()
 
@@ -319,7 +332,8 @@ def make_plan(config, deps, selected_names, mapped):
         state = config[module]
         if state == "disabled":
             fail(f"模块 {module} 已禁用，不能参与构建")
-        if not selected_names and state != "enabled":
+        if (not selected_names and state != "enabled"
+                and not (boot == "uefi" and module == "QBOOT_UEFI")):
             fail(f"启用模块依赖 {module}，但它不是 enabled")
         selected.add(module)
         for requirement in deps[module]:
@@ -390,6 +404,8 @@ def main():
     parser.add_argument("--make", action="store_true")
     parser.add_argument("--objects", action="store_true")
     parser.add_argument("--objects-json", action="store_true")
+    parser.add_argument("--boot", choices=("bios", "uefi"), default="bios",
+                        help="按 BIOS 或 UEFI 固件选择启动模块")
     parser.add_argument("--module", action="append", default=[])
     args = parser.parse_args()
 
@@ -399,7 +415,7 @@ def main():
         status = read_status()
         mapped = validate(config, deps, status)
         order, objects32, objects64, userspace_sources, efi_sources = make_plan(
-            config, deps, args.module, mapped
+            config, deps, args.module, mapped, args.boot
         )
 
         if args.check:
@@ -466,6 +482,7 @@ def main():
             for index, module in enumerate(order, 1):
                 print(f"  {index:02d}. {module}")
             print()
+            print(f"启动目标：x86_64 + {args.boot.upper()}")
             print(f"参与计划模块：{len(order)}")
             print(f"32 位对象文件：{len(objects32)}")
             print(f"64 位对象文件：{len(objects64)}")
