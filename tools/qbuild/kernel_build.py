@@ -57,8 +57,8 @@ def inherited_build_environment():
     return {name: os.environ[name] for name in names if name in os.environ}
 
 
-def planner_args(selected):
-    command = [sys.executable, str(MODULE_PLAN)]
+def planner_args(selected, boot):
+    command = [sys.executable, str(MODULE_PLAN), "--boot", boot]
     for module in selected:
         command.extend(["--module", module])
     return command
@@ -72,10 +72,10 @@ def generate_manifest(boot, jobs, selected):
     if run([sys.executable, str(MODULE_PLAN), "--check"]):
         raise RuntimeError("模块计划检查失败")
     full_build = not selected or boot == "uefi"
-    if full_build and run([sys.executable, str(MODULE_PLAN), "--make"]):
+    if full_build and run([sys.executable, str(MODULE_PLAN), "--make", "--boot", boot]):
         raise RuntimeError("模块 Makefile 生成失败")
 
-    raw = capture(planner_args([] if full_build else selected) + ["--objects-json"])
+    raw = capture(planner_args([] if full_build else selected, boot) + ["--objects-json"])
     object_plan = json.loads(raw)
     objects = object_plan.get("objects", [])
     if not isinstance(objects, list):

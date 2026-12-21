@@ -508,7 +508,7 @@ def command_build(root: Path, args: argparse.Namespace, selected: list[str]) -> 
         if selected and any(module not in {"QBOOT", "QBOOT_UEFI"} for module in selected):
             raise ValueError("UEFI 启动目标需要完整内核映像；请勿使用局部内核模块选择")
         plan_result = run_tracked(
-            root, "plan", [sys.executable, str(root / "tools/qbuild/module_plan.py"), "--make"], context
+            root, "plan", [sys.executable, str(root / "tools/qbuild/module_plan.py"), "--make", "--boot", "uefi"], context
         )
         if plan_result != 0:
             return plan_result
@@ -730,7 +730,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"QBuild {VERSION}")
             return 0
         if command == "info":
-            print(f"qmjyOS QBuild v{VERSION}\n构建引擎：DAG + SHA-256 cache\n当前内核目标：x86_64 + BIOS\n模块配置：config/modules.conf\n依赖关系：config/modules.dep\n实现状态：config/modules.status\n报告目录：build/qbuild/reports\n快照目录：build/qbuild/snapshots")
+            validate_target(args.arch, args.boot, args.jobs)
+            print(
+                f"qmjyOS QBuild v{VERSION}\n"
+                "构建引擎：DAG + SHA-256 cache\n"
+                f"当前内核目标：{args.arch} + {args.boot.upper()}\n"
+                "模块配置：config/modules.conf\n"
+                "依赖关系：config/modules.dep\n"
+                "实现状态：config/modules.status\n"
+                "报告目录：build/qbuild/reports\n"
+                "快照目录：build/qbuild/snapshots"
+            )
             return 0
         if command == "config":
             if args.action in ("validate", None):
@@ -759,7 +769,13 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         if command in ("modules", "deps", "plan"):
             flag = {"modules": "--modules", "deps": "--deps", "plan": "--show"}[command]
-            result = module_tool(root, "--check", flag)
+            plan_args = ["--check", flag]
+            if command == "plan":
+                validate_target(args.arch, args.boot, args.jobs)
+                plan_args.extend(["--boot", args.boot])
+                for module_name in args.module:
+                    plan_args.extend(["--module", module_name])
+            result = module_tool(root, *plan_args)
             return result.returncode
         if command == "module":
             config, deps, status = load_configuration(root)
@@ -781,7 +797,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "doctor":
             return command_doctor(root, args.strict)
         if command == "self-test":
-            for name in ("test_qbuild_core.py", "test_build_engine.py"):
+            for name in ("test_qbuild_core.py", "test_build_engine.py", "test_module_plan.py"):
                 tests = root / "tests/qbuild" / name
                 result = subprocess.run([sys.executable, str(tests)], cwd=root, check=False)
                 if result.returncode:
