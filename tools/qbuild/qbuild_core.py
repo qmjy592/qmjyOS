@@ -781,7 +781,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "doctor":
             return command_doctor(root, args.strict)
         if command == "self-test":
-            for name in ("test_qbuild_core.py", "test_build_engine.py"):
+            for name in ("test_qbuild_core.py", "test_build_engine.py", "test_module_plan.py"):
                 tests = root / "tests/qbuild" / name
                 result = subprocess.run([sys.executable, str(tests)], cwd=root, check=False)
                 if result.returncode:
