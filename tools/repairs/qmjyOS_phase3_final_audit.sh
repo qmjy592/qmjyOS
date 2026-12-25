@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/data/data/com.termux/files/usr/bin/bash
 # qmjyOS Phase 3 comprehensive audit - read-only, evidence-oriented.
 # Run from any directory; all reports stay under the repository's build/ tree.
 set +e

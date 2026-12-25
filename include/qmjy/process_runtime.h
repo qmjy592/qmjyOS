@@ -72,14 +72,6 @@ qm_status_t qm_process_runtime_wait(qm_process_handle_t parent,
 qm_status_t qm_process_runtime_activate(qm_process_handle_t id);
 /* Switch the active runtime to id, or to the shared kernel root when id is 0. */
 qm_status_t qm_process_runtime_switch(qm_process_handle_t id);
-/*
- * Retire the current user record because the owning CPU is switching to a
- * kernel task.  The process state is left alone: a preempted process is still
- * RUNNING from the process layer's point of view, its task is simply not
- * executing.  Only the CPU that owns the record (the BSP, which is the only
- * CPU user tasks are allowed on) may call this.
- */
-qm_status_t qm_process_runtime_leave_kernel(void);
 qm_status_t qm_process_runtime_block_current(void);
 qm_status_t qm_process_runtime_wake(qm_process_handle_t id);
 qm_status_t qm_process_runtime_exit_current(qm_s32_t exit_code);

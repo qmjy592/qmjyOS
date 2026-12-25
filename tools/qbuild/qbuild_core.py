@@ -24,7 +24,6 @@ DEFAULT_TEST_TARGETS = (
     "test-qbuild", "test-memory", "test-paging", "test-heap", "test-vfs", "test-ramfs",
     "test-qfs", "test-interfaces", "test-kernel-foundation", "test-elf64",
     "test-process", "test-process-runtime", "test-scheduler-aspace",
-    "test-smp-scheduler",
     "test-thread-lifecycle", "test-block-device",
     # QM_USERCOPY_R1_20261121
     "test-user-access-fault", "test-syscall-x86_64-abi",
@@ -32,7 +31,6 @@ DEFAULT_TEST_TARGETS = (
     "test-x86_64-tss-descriptor", "test-acpi-madt",
     "test-scheduler-policy", "test-usercopy-source",
     "test-pci", "test-pci-ide-qfs", "test-pci-msi", "test-pci-resource",
-    "test-pci-mmio-intx",
     "test-lapic", "test-ioapic",
     "test-qboot-source", "test-qboot-config", "test-python", "test-services",
 )

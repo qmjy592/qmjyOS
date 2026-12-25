@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 #include "paging.h"
-#include "sched_cpu.h"
 
 #define TASK_KERNEL_DEMO_COUNT 2U
 #define TASK_USER_PROCESS_SLOTS 8U
@@ -48,14 +47,6 @@ struct task {
     uint64_t kernel_group_id;
     uint64_t thread_handle;
     uint32_t priority;
-    /* Logical CPU that owns this task and its ready-queue entry. */
-    uint32_t home_cpu;
-    /*
-     * 1 while this task is present exactly once on its owner run queue.
-     * Guarded by the task table lock, so a duplicate wake can never create a
-     * second queue entry and a task can never run on two CPUs at once.
-     */
-    uint32_t queued;
 };
 
 void task_init(void);
@@ -76,35 +67,11 @@ int task_wake_process(uint64_t process_id);
 int task_create_kernel_thread(void (*entry)(void *), void *argument,
                               uint32_t priority, uint64_t group_id,
                               uint64_t thread_handle, uint32_t *out_task_id);
-int task_set_home_cpu(uint32_t task_id, uint32_t cpu_id);
-int task_migrate(uint32_t task_id, uint32_t cpu_id);
-uint32_t task_home_cpu(uint32_t task_id);
-/*
- * Diagnostics for host tests: 1 while the task sits on a run queue.  A task
- * that is RUNNING must never be queued, and a task that is queued must never
- * be seen twice; the stress build counts the second case as "dup".
- */
-int task_is_queued(uint32_t task_id);
-int task_resched_cpu(uint32_t cpu_id);
-uint32_t task_cpu_runnable(uint32_t cpu_id);
-void task_set_ipi_transport(qm_sched_ipi_fn send, void *context);
-int task_smp_scheduler_enabled(void);
-int task_start_ap_scheduler(uint32_t cpu_id);
-/* BSP arms AP scheduling once the global scheduler and demo tasks are set. */
-void task_smp_scheduler_arm(void);
-int task_smp_scheduler_ready(void);
-/* Queues one demo task per online AP and reports it over the serial line. */
-int task_smp_selftest_start(uint32_t tasks_per_ap);
-uint64_t task_smp_demo_runs(uint32_t cpu_id);
-/* One AP dispatch step; the AP loop calls this, host tests drive it directly. */
-int task_ap_dispatch_once(uint32_t cpu_id);
 int task_scheduler_is_started(void);
-uint64_t task_scheduler_ticks(void);
 void task_start(void) __attribute__((noreturn));
 void task_yield(void);
 void task_preempt_timer_tick(void);
 void task_preempt_timer_tick_from_cpl3(void);
-void task_reschedule_point(void);
 uint64_t task_cpl3_preemption_count(void);
 void task_exit(void) __attribute__((noreturn));
 extern struct task *current_task;

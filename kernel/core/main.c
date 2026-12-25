@@ -719,17 +719,6 @@ static qm_boot_memory_region_t g_kernel_memory_regions[QM_BOOT_MAX_MEMORY_REGION
 
 static qm_lapic_t g_bsp_lapic;
 
-qm_lapic_t *qm_ap_bsp_lapic(void)
-{
-    return &g_bsp_lapic;
-}
-
-static qm_status_t kernel_resched_ipi(void *context, uint32_t cpu_id)
-{
-    (void)context;
-    return qm_ap_send_fixed_ipi(cpu_id, QM_LAPIC_RESCHED_VECTOR);
-}
-
 _Static_assert(QM_LAPIC_MMIO_VIRTUAL_BASE == VM_KERNEL_MMIO_BASE,
                "LAPIC and VM kernel MMIO bases must match");
 
@@ -1546,7 +1535,6 @@ static void kernel_run_after_boot_info(void)
     }
 
     task_init();
-    task_set_ipi_transport(kernel_resched_ipi, NULL);
     if (g_ring3_process_ids[0] != 0 &&
         task_configure_user_process(TASK_USER_FIRST_ID,
             g_ring3_process_ids[0],
@@ -1565,13 +1553,6 @@ static void kernel_run_after_boot_info(void)
     }
     if (g_ring3_process_ids[0] != 0 && g_ring3_process_ids[1] != 0)
         serial_puts("[Ring 3] User process tasks configured: PASS.\n");
-    if (task_smp_scheduler_enabled()) {
-        if (task_smp_selftest_start(1U) == 0)
-            serial_puts("[SMP-SCHED] Self-test task queued per AP; arming AP scheduling.\n");
-        else
-            serial_puts("[SMP-SCHED] WARNING: self-test task setup failed.\n");
-        task_smp_scheduler_arm();
-    }
     serial_puts("Starting unified preemptive task scheduler.\n");
     /* New task trampolines enable interrupts only after their context is active. */
     task_start();

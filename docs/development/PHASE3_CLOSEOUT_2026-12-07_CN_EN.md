@@ -120,17 +120,3 @@ BIOS 与 OVMF QEMU `-smp 2/4` 矩阵通过当前 `tools/qemu_smp_bringup_test.sh
 The uploaded archive does not contain `.git` or the `build/` evidence directory. It therefore cannot provide a commit diff or carry the raw runtime logs. The archive also contains historical Phase 2/3 packages and repair scripts; these should remain clearly historical and must not be blindly staged as current Phase 3 deliverables.
 
 Before pushing, stage only reviewed source, tests, CI and maintained documentation. Exclude generated binaries, local build evidence unless deliberately published as release artifacts, backup files (`*.bak-*`, `*.before-*`), temporary repair scripts, nested package snapshots, and stray zero-byte shell-token files. Preserve the user's existing Git history and unrelated worktree changes.
-
-## Scheduler SMP core and PCI MMIO/INTx update — 2026-12-17 / 调度器 SMP 基础与 PCI MMIO/INTx 更新
-
-A per-CPU scheduler state layer now exists in `sched/core/sched_cpu.[ch]`: each logical CPU owns its run queue, current task, idle task and pending-reschedule flag. Task state transitions, ready-queue ownership and thread slot claims are taken under a table spinlock; `struct task` gained `home_cpu`; `task_migrate()` moves only ready or blocked tasks; wakeups enqueue on the owner CPU and request a reschedule. A new fixed reschedule vector (`0xF2`) plus `qm_ap_send_fixed_ipi()` deliver cross-core wakeups, and `task_start_ap_scheduler()` gives an AP its own idle context and scheduler loop.
-
-AP scheduling stays **disabled** by default (`QMjy_SMP_SCHED_ENABLED = 0`); the validated single-core path and the AP timer/IPI test path are unchanged when the flag is off. Host evidence for this work is `test-smp-scheduler` (per-CPU isolation, reschedule accounting, affinity/migration rules, two-CPU enqueue stress). No QEMU/OVMF run and no kernel build were produced for it, so the Phase 3 scheduler gates below remain open.
-
-调度器现在具备每 CPU 状态层、任务表锁、亲和性与迁移、跨核唤醒及重调度 IPI、AP 调度入口；AP 调度默认关闭，单核已验证路径行为不变。对应主机测试为 `test-smp-scheduler`。本次未产生 QEMU/OVMF 运行与内核构建证据，因此第三阶段调度相关门槛仍未关闭。
-
-Phase 4 gained a PCI BAR-to-MMIO mapping layer (`drivers/pci/pci_mmio.[ch]`, including page-aligned size rounding and reference counting) and INTx swizzle/IOAPIC routing (`drivers/pci/pci_intx.[ch]`), with host evidence in `test-pci-mmio-intx`. ACPI `_PRT` parsing, driver integration, AHCI/NVMe and DMA backends remain outstanding.
-
-第四阶段新增 PCI BAR 到 MMIO 映射层（含页对齐尺寸计算与引用计数）与 INTx 旋转及 IOAPIC 路由，主机测试为 `test-pci-mmio-intx`。ACPI `_PRT` 解析、驱动接入、AHCI/NVMe 与 DMA 后端仍未完成。
-
-Details and the evidence boundary are recorded in `docs/development/PHASE3_SMP_SCHED_AND_PHASE4_PCI_2026-12-17_CN_EN.md`.

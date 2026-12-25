@@ -4,7 +4,6 @@
 #include <stdint.h>
 #include "qmjy/error.h"
 #include "qmjy/smp.h"
-#include "../apic/lapic.h"
 
 #define QM_AP_STARTUP_VECTOR_LIMIT 0x100U
 #define QM_AP_STARTUP_POLL_LIMIT 100U
@@ -71,11 +70,5 @@ qm_status_t qm_ap_startup_install(
     const uint8_t *trampoline_code,
     uint32_t trampoline_size);
 uint32_t qm_ap_startup_trampoline_vector(void);
-
-/* Sends a fixed-delivery IPI to a logical CPU from the caller's own LAPIC. */
-qm_status_t qm_ap_send_fixed_ipi(uint32_t logical_id, uint8_t vector);
-
-/* Provided by the BSP bootstrap so APs can borrow its LAPIC for IPI sends. */
-qm_lapic_t *qm_ap_bsp_lapic(void) __attribute__((weak));
 
 #endif

@@ -273,38 +273,6 @@ int main(void)
     assert(process_info.state == QM_PROCESS_RUNNING);
     assert(qm_process_query(second, &process_info) == QM_OK);
     assert(process_info.state == QM_PROCESS_READY);
-    /*
-     * Regression for the Ring 3 boot failure: the timer preempts a user task,
-     * which keeps its process RUNNING.  The CPU then switches to a kernel task.
-     * That transition must retire the runtime record without changing the
-     * process state, and switching the process back in must be accepted while
-     * it is still RUNNING.  Before this, switch(0) tried to mark a RUNNING
-     * process READY, failed, rolled CR3 back to the user root and the scheduler
-     * discarded the user task ("task address-space activation failed").
-     */
-    assert(qm_process_runtime_leave_kernel() == QM_OK);
-    assert(vm_current_root_physical() == vm_root_physical());
-    assert(qm_process_query(first, &process_info) == QM_OK);
-    assert(process_info.state == QM_PROCESS_RUNNING);
-    assert(qm_process_runtime_switch(first) == QM_OK);
-    assert(vm_current_root_physical() == first_info.root_physical);
-    assert(qm_process_query(first, &process_info) == QM_OK);
-    assert(process_info.state == QM_PROCESS_RUNNING);
-    /* Leaving twice in a row is a no-op, not corruption. */
-    assert(qm_process_runtime_leave_kernel() == QM_OK);
-    assert(qm_process_runtime_leave_kernel() == QM_OK);
-    assert(vm_current_root_physical() == vm_root_physical());
-    /*
-     * Re-dispatch of a process that was only preempted, then the ordinary
-     * block/wake cycle: every step must leave record, CR3 and task agreeing.
-     */
-    assert(qm_process_runtime_switch(first) == QM_OK);
-    assert(vm_current_root_physical() == first_info.root_physical);
-    assert(qm_process_runtime_block_current() == QM_OK);
-    assert(vm_current_root_physical() == vm_root_physical());
-    assert(qm_process_runtime_wake(first) == QM_OK);
-    assert(qm_process_runtime_switch(first) == QM_OK);
-    assert(vm_current_root_physical() == first_info.root_physical);
     {
         uint8_t rejected_copy[4] = {0};
         assert(qm_process_runtime_copy_from_user(NULL, 0x40000000ULL, 1U) ==

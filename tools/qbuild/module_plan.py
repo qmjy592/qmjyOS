@@ -52,8 +52,6 @@ SOURCES_64 = {
     ],
     "DRIVER_PCI": [
         ("drivers/pci/pci.c", "drivers/pci/pci.o"),
-        ("drivers/pci/pci_mmio.c", "drivers/pci/pci_mmio.o"),
-        ("drivers/pci/pci_intx.c", "drivers/pci/pci_intx.o"),
     ],
     "DRIVER_STORAGE": [
         ("drivers/storage/pci_ide.c", "drivers/storage/pci_ide.o"),
@@ -82,8 +80,6 @@ SOURCES_64 = {
     ],
     "SCHEDULER": [
         ("sched/core/task.c", "sched/core/task.o"),
-        ("sched/core/sched_cpu.c", "sched/core/sched_cpu.o"),
-        ("sched/core/sched_stress.c", "sched/core/sched_stress.o"),
         ("sched/core/thread_manager.c", "sched/core/thread_manager.o"),
         ("sched/core/run_queue.c", "sched/core/run_queue.o"),
     ],

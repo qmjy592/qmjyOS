@@ -38,16 +38,6 @@ qm_status_t qm_process_runtime_switch(uint64_t process_id)
     return QM_OK;
 }
 
-/*
- * Host stub of the real transition: retiring the record means the CPU really
- * returns to the shared kernel root, so the mock must move the same state the
- * kernel moves (paging.c keeps a real active root here, it is not a no-op).
- */
-qm_status_t qm_process_runtime_leave_kernel(void)
-{
-    return (qm_status_t)vm_activate();
-}
-
 qm_status_t qm_process_runtime_block_current(void)
 {
     return QM_OK;
@@ -199,47 +189,6 @@ int main(void)
     assert(current_task != NULL && current_task->id == 1U);
     task_yield();
     assert(current_task != NULL && current_task->id == 0U);
-
-    /*
-     * Queue ownership invariant, repeated block/wake/switch interleaving:
-     * a task is never queued while RUNNING and a wakeup is never lost.  This is
-     * the loop the dup accounting used to trip over: a wake that arrived while
-     * the task was still parking left a stale queue entry behind, and the next
-     * yield enqueued the task a second time.
-     */
-    for (unsigned round = 0; round < 2000U; ++round) {
-        assert(task_get_state(1U) == TASK_READY);
-        assert(task_is_queued(1U) == 1);
-        task_yield(); /* run task 1 */
-        assert(current_task != NULL && current_task->id == 1U);
-        assert(task_get_state(1U) == TASK_RUNNING);
-        assert(task_is_queued(1U) == 0);
-        assert(task_block_current() == 0);
-        assert(task_get_state(1U) == TASK_BLOCKED);
-        assert(task_is_queued(1U) == 0);
-        assert(current_task != NULL && current_task->id == 0U);
-        assert(task_wake_task(1U) == 0);
-        assert(task_get_state(1U) == TASK_READY);
-        assert(task_is_queued(1U) == 1);
-    }
-    /*
-     * A wake that lands on a task which is still running only sets the pending
-     * flag; it must not touch the run queue, and the task must stay dispatchable
-     * exactly once when it does yield.
-     */
-    task_yield();
-    assert(current_task != NULL && current_task->id == 1U);
-    assert(task_is_queued(1U) == 0);
-    assert(task_wake_task_pending(1U) == 0);
-    assert(task_is_queued(1U) == 0);
-    assert(task_get_state(1U) == TASK_RUNNING);
-    task_yield();
-    assert(current_task != NULL && current_task->id == 0U);
-    assert(task_get_state(1U) == TASK_READY);
-    assert(task_is_queued(1U) == 1);
-    assert(task_wake_task(1U) != 0); /* already READY: no second queue entry */
-    assert(task_is_queued(1U) == 1);
-    /* Leave task 1 parked-blocked so the following cases keep their baseline. */
 
     /* Return to the kernel root before destroying either test address space. */
     assert(task_set_address_space(0, NULL) == 0);
